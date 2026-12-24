@@ -4,7 +4,8 @@
   "compatibility_date": "2026-10-01",
   // Only this folder is ever published. Nothing else in the repo goes public.
   "assets": { "directory": "./site/public" },
-  // No public address until a domain is added here on purpose.
+  // The site's only public address.
+  "routes": [{ "pattern": "purpleutter.com", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false
 }
