@@ -799,6 +799,8 @@ def main():
     add("sheet", cmd_sheet, "rebuild the contact sheet")
     add("brief", cmd_brief, "write script briefs", (("runs",), {"nargs": "+"}))
     a = p.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)  # so a long search shows its progress
     a.fn(Store(a.root), a)
 
 

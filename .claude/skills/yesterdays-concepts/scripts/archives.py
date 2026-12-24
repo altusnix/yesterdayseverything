@@ -256,7 +256,8 @@ def search_loc(term, limit, years=None, film=False):
     for u in urls:
         data = fetch_json(query(u, q=term, fo="json", c=limit, at="results", dates=dates,
                                 fa=None if film else "online-format:image"), group="loc", gap=LOC_GAP)
-        rows.append([r for r in data.get("results") or [] if "/item/" in str(r.get("id"))])
+        rows.append([r for r in data.get("results") or [] if "/item/" in str(r.get("id"))
+                     and "afc2001001" not in str(r.get("id"))])  # family photos of veterans, who may be living
     mixed = [r for pair in itertools.zip_longest(*rows) for r in pair if r]  # so maps and photos both get in
     return [loc_item(r) for r in mixed[:limit]]
 

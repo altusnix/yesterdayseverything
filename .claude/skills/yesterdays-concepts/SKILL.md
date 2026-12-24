@@ -70,7 +70,7 @@ Show the terms as a short table of shot type, term and archive, and let the user
 
 ## 4. Search
 
-Run `collect.py search <plan>`. The Library of Congress allows 20 requests a minute, so a full run takes several minutes. Allow for that in the command's time limit.
+Run `collect.py search <plan>`. The Library of Congress allows 20 requests a minute, so a full run takes 10 to 20 minutes, or longer when it's busy. Run it in the background with no short time limit, because a run that's cut off keeps nothing. Tell the user how long it may take, and don't start a second search while it runs.
 
 Then do the guided searches for sources that suit the episode. Open each item's own page and copy its rights wording exactly. Add it with `collect.py add latest <item file>`. Fields are in `references/plan-format.md`.
 
