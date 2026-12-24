@@ -24,4 +24,5 @@ idea, researched, scripted, script_approved, produced, uploaded_private, publish
 ## Code
 - Keep each step in its own module, so a tool can be swapped if it shuts down or changes price.
 - Put paid API calls behind a test mode, and log what each run uses.
+- Claude API calls on this Mac use the `ant auth login` sign-in. Treat a blank value in `.env` as not set, so a blank `ANTHROPIC_API_KEY` never overrides it.
 - Never hardcode a key. List new variables in `.env.example` with no values.

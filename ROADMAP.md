@@ -37,7 +37,7 @@ Everything else can wait.
 - [ ] **You:** api.data.gov key, optional. It’s free and only used to search Smithsonian images
 - [ ] **You:** pick a newsletter tool, a book affiliate program and a music source
 - [x] **Claude:** set up `.env` and a checker, `scripts/check-env.sh`
-- [ ] **You:** paste your Claude Console key into `.env`
+- [x] **You:** sign in to Claude Console with `ant auth login`, so no key is needed on this Mac
 
 ## 3. Voice and look · by Jan 10
 

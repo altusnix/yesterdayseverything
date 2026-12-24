@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/.." || exit 1
 file="${1:-.env}"
 [ -f "$file" ] || { echo "No $file found. Copy .env.example to .env first."; exit 1; }
-optional=" DATA_GOV_API_KEY "
+optional=" ANTHROPIC_API_KEY DATA_GOV_API_KEY "
 missing=0
 
 while IFS= read -r line; do
