@@ -1,0 +1,25 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f7f3ea; --text: #23201b; --muted: #5a5348; --line: #d5ccb9; --link: #7a3414;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1b1916; --text: #f1ebdf; --muted: #b9af9e; --line: #423c33; --link: #f0a37c; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1.125rem/1.6 Georgia, "Times New Roman", serif; }
+header, main, footer { max-width: 42rem; margin: 0 auto; padding: 0 1.25rem; }
+header { padding-top: 1.5rem; }
+main { padding-block: 2.5rem 3rem; }
+h1 { font-size: clamp(2.25rem, 8vw, 3.75rem); line-height: 1.08; margin: 0 0 1rem; text-wrap: balance; }
+h2 { font-size: 1.5rem; line-height: 1.25; margin: 2.5rem 0 .5rem; }
+p, ul { margin: 0 0 1rem; }
+ul { padding-left: 1.25rem; }
+li { margin-bottom: .4rem; }
+.lead { font-size: 1.3rem; line-height: 1.5; }
+.muted { color: var(--muted); }
+a { color: var(--link); text-underline-offset: .2em; overflow-wrap: break-word; }
+a:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 2px; }
+nav a, footer a { display: inline-block; padding: .4rem 0; margin-right: 1.25rem; }
+footer { border-top: 1px solid var(--line); padding-block: 1rem 2.5rem; font-size: 1rem; }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--bg); padding: .5rem 1rem; }
