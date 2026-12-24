@@ -64,7 +64,8 @@ Everything else can wait.
 ## 4. Build the pipeline · Jan 11 to Feb 21
 - [x] **Claude:** install FFmpeg and the GitHub CLI, then add the pipeline folders and 50-episode backlog (prompt 1)
 - [ ] **Claude:** research, script and fact-check (prompts 2–4)
-- [ ] **Claude:** archive images and rights log (prompt 5)
+- [ ] **Claude:** read Mixkit’s video licenses before using any of its clips
+- [ ] **Claude:** archive images, archive film, stock filler and rights log (prompt 5)
 - [ ] **Claude:** narration and video render (prompts 6–7)
 - [ ] **Claude:** thumbnails from your Photoshop templates, metadata and private upload (prompts 8–9)
 - [ ] **Claude:** script and upload approvals (prompt 10)
@@ -108,13 +109,14 @@ Everything else can wait.
 - **Narration:** trying Chatterbox first. ElevenLabs Free doesn’t allow commercial use.
 - **Later episodes:** not planning that far ahead yet.
 - **Website:** at purpleutter.com.
+- **Footage:** archives first, from the [Library of Congress](https://www.loc.gov/free-to-use/public-domain-films-from-the-national-film-registry) and [Prelinger Archives](https://help.archive.org/help/prelinger-archive/). Pexels, Coverr, Pixabay and Mixkit fill gaps. Every clip’s link and license goes in `rights.json`. Details are in “Film and stock footage” in the plan.
 - **Order:** admin first. The research agent, scripts and voice are on hold until Robyn says go.
 
 ## Decisions I need from you
 - Where do you approve uploads without Slack? I’d use a second GitHub pull request. Merging it approves the upload.
 
 ## Different from the business plan
-Your business plan file hasn’t changed. These come from what you’ve told me since.
+The plan now has your footage sources, added Dec 24. The rest of it hasn’t changed. These differences come from what you’ve told me since.
 - **Design tools:** Photoshop and Illustrator do most of the work your plan gives Figma. Figma is optional, and only in the one file you gave me.
 - **Voice and approvals:** Chatterbox instead of a paid ElevenLabs clone, and no Slack.
 - **Title card:** Remotion animates it instead of Figma Motion.

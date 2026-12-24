@@ -290,6 +290,8 @@ A code-first stack you already know: Claude agents in a GitHub repo, Remotion fo
 | Fact-check | A second Claude pass | Re-reads each source against each claim | Pennies per episode |
 | Voice | ElevenLabs professional voice clone via API | Narration plus word timings for captions | In the $22 plan |
 | Archive visuals | LOC, Smithsonian, NOAA, NTSB | Public-domain photos, maps and documents | Free |
+| Archive film | LOC film set, Prelinger Archives | Real historical footage | Free |
+| Modern stock video | Pexels, Coverr, Pixabay, Mixkit | Filler shots when the archives have a gap | Free |
 | Maps and charts | D3 or SVG in React, with Census and USGS data | Drawn scenes | Free |
 | AI stills | Vertex AI image model | Scenes no archive photo covers, labeled | About $0.067 an image |
 | AI video (optional) | Veo 3.1 Lite | Short motion accents | $0.05 a second at 1080p ([Vertex AI](https://cloud.google.com/vertex-ai/generative-ai/pricing)) |
@@ -340,6 +342,23 @@ Most of each episode is archive images and code-drawn maps. AI video and images 
 | CapCut | Quick manual Shorts | Free tier |
 | Descript | Edit your own recorded narration by editing its transcript | Free tier |
 | Premiere Pro | Works, but adds nothing Resolve doesn't | Subscription |
+
+### Film and stock footage
+
+Start with the archives. Use modern stock only to fill gaps.
+
+| Source | Use it for | License | Watch for |
+| --- | --- | --- | --- |
+| [Library of Congress film set](https://www.loc.gov/free-to-use/public-domain-films-from-the-national-film-registry) | Real historical film | Offered as public domain | Read the rights note on each film's page, and on anything outside this set |
+| [Prelinger Archives](https://help.archive.org/help/prelinger-archive/) | Old films on the Internet Archive | Commercial reuse is allowed under the license on each film's page. Credit is requested, not required | Skip a film with no license shown. Don't copy its descriptions or shot lists, which need permission for commercial use |
+| [Pexels](https://www.pexels.com/license/) | Modern filler shots | Free for commercial use, no credit required | Don't show recognizable people in a bad light or imply they endorse the channel |
+| [Coverr](https://coverr.co/license) | Modern filler shots | Free for commercial use, no credit required for website downloads | Logos and trademarks aren't covered. Neither are the sponsored Shutterstock and iStock clips |
+| [Pixabay](https://pixabay.com/service/license-summary/) | Modern filler shots | Free for commercial use, no credit required | Logos and recognizable people. Some of its music can trigger Content ID claims |
+| [Mixkit](https://mixkit.co/license/) | Modern filler shots | Has separate Free and Restricted video licenses | Read the clip's license before downloading. Its terms aren't confirmed yet |
+
+- **Stock is filler only.** Never use it as footage of a real event, or let it pass for the real place or person.
+- **Save the link and license for every clip** in `rights.json`. It helps with copyright claims and feeds the on-screen sources.
+- **Add something of your own.** YouTube can refuse ads on [reused footage](https://support.google.com/youtube/answer/1311392?hl=en) without significant commentary, changes or educational value. The narration and storytelling have to carry each clip.
 
 ## Pipeline architecture
 
@@ -452,9 +471,11 @@ When it passes, open a GitHub pull request titled "Script: {title}" with the scr
 
 ```text
 Build agents/assets. Runs after the script pull request is merged (status script_approved).
-For each visual note in script.md, search the Library of Congress, Smithsonian Open Access and NOAA Photo Library for matching images and maps.
+For each visual note in script.md, search the Library of Congress, Smithsonian Open Access and NOAA Photo Library for matching images and maps. For film, search the Library of Congress and the Prelinger Archives.
 Accept an image only if its rights statement says public domain, CC0, or no known restrictions. Save the statement verbatim.
 Write rights.json: asset file, source url, collection, rights statement, date retrieved.
+Accept a Prelinger film only if its page shows a license that allows commercial use. Save the license name and link.
+For modern filler shots the archives can't cover, use Pexels, Coverr, Pixabay or Mixkit. Check the license on each clip and log it in rights.json too.
 For scenes with no archive match, generate an image with Vertex AI and mark it ai_generated: true with the prompt used.
 Download everything to assets/ at full resolution. Never use stock footage of real events, news clips or broadcast video.
 ```
@@ -573,6 +594,7 @@ The biggest risk is not a lawsuit. It's a channel that looks mass-produced and n
 | A factual error in a published video | Medium | Fact-check agent plus your review; corrections log on the site; pinned correction comment |
 | Defamation or privacy claim | Low | Stick to cases 75+ years old and public institutions; name no living private person |
 | Copyright claim or Content ID match | Medium | Rights log for every asset; no news or broadcast clips; licensed music only |
+| Ads refused for reused footage | Medium | Narration and storytelling over every clip; no long unedited stretches ([YouTube Help](https://support.google.com/youtube/answer/1311392?hl=en)) |
 | Missing AI disclosure | Low | Upload agent sets the AI-content flag from the rights log; on-screen labels ([YouTube Help](https://support.google.com/youtube/answer/14328491?hl=en)) |
 | Uploader sign-in expires and uploads fail | Medium | Set the Google sign-in app to Production; alert in Slack on any token error |
 | An AI tool shuts down or changes price | Medium | Keep each step behind its own module; OpenAI shut down the Sora 2 video API in September 2026 with no direct replacement ([OpenAI](https://developers.openai.com/api/docs/models/sora-2)) |
@@ -600,5 +622,8 @@ Prices and rules as of December 11, 2026. Recheck prices before buying; AI tool 
 - [Michigan Treasury: 2026 income tax rate](https://www.michigan.gov/treasury/news/2026/04/15/state-individual-income-tax-rate-for-2026-tax-year-determined)
 - [Michigan LLC fees (LARA schedule)](https://www.lilachbullock.com/michigan-llc/)
 - [Library of Congress: Free to Use and Reuse](https://loc.gov/free-to-use)
+- [Library of Congress: public domain films](https://www.loc.gov/free-to-use/public-domain-films-from-the-national-film-registry)
+- [Internet Archive: Prelinger Archives](https://help.archive.org/help/prelinger-archive/)
+- Stock video licenses, checked December 24, 2026: [Pexels](https://www.pexels.com/license/), [Coverr](https://coverr.co/license) and [Pixabay](https://pixabay.com/service/license-summary/). [Mixkit](https://mixkit.co/license/) still needs a read
 - [NTSB website policies](https://www.ntsb.gov/about/policies/pages/policies.aspx)
 - Earlier research: the Automated AI YouTube channel report and the YouTube genre playbook
