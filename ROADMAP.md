@@ -112,6 +112,7 @@ Everything else can wait.
 - **Brand kit:** stays in `~/Desktop/Yesterdays Everything/Branding`. Claude works from that copy and never changes it.
 - **Design files:** Photoshop files stay on your Mac. We’re not using Google Drive or Adobe storage.
 - **Footage:** archives first, from the [Library of Congress](https://www.loc.gov/free-to-use/public-domain-films-from-the-national-film-registry) and [Prelinger Archives](https://help.archive.org/help/prelinger-archive/). Pexels, Coverr, Pixabay and Mixkit fill gaps. Every clip’s link and license goes in `rights.json`. Details are in “Film and stock footage” in the plan.
+- **Naming people:** people who have died can be named, with sources. Living people only for their public role. Living private people stay unnamed unless they agree or the story truly needs it. The full rules are in `.claude/rules/sources-and-scripts.md`.
 - **Order:** admin first. The research agent, scripts and voice are on hold until Robyn says go.
 
 ## Decisions I need from you
@@ -121,6 +122,7 @@ Everything else can wait.
 The plan now has your footage sources, added Dec 24. The rest of it hasn’t changed. These differences come from what you’ve told me since.
 - **Design tools:** Photoshop and your brand kit do most of the work your plan gives Figma. Figma is optional, and only in the one file you gave me.
 - **Voice and approvals:** Chatterbox instead of a paid ElevenLabs clone, and no Slack.
+- **Naming people:** the plan covers only people who died long ago. Your newer rules, under “Decisions made”, replace that.
 - **Title card:** Remotion animates it instead of Figma Motion.
 - **Thumbnails:** they need Photoshop open on your Mac, so that step can’t run on GitHub’s machines.
 

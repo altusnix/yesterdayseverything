@@ -30,8 +30,13 @@ Change a status only with `episode:move` or `moveEpisode()`, never by editing `s
 ## House rules
 
 - Every factual claim in a script has a source id from `sources.json`.
-- Only cover people who died long ago, or public institutions. Name no living private person.
-- No realistic AI image or voice of a real person. The one exception is the narration, which is a clone of Robyn's own voice.
+- Naming real people, in full under "People and crimes" in `.claude/rules/sources-and-scripts.md`:
+  - People who have died: name them freely, with a source for each fact.
+  - Living people with a public role in the story: name them for what they publicly did, with a source.
+  - Living private people: leave the name out unless they agree or the story truly needs it.
+  - Crime or wrongdoing by a living person: court records or official findings only, in their exact words, and Robyn's OK first.
+  - Disputed facts: say that accounts differ.
+- No realistic AI version of a real person's face or voice. The one exception is the narration, which is a clone of Robyn's own voice. Archive photos of people need cleared rights.
 - Label every AI-made realistic scene "AI reconstruction".
 - Use only assets with a recorded rights status of public domain, CC0 or licensed.
 - Narration is warm and plain, with short sentences, no em dashes and no hype words.
