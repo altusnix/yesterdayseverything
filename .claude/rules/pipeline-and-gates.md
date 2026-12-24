@@ -3,6 +3,8 @@
 ## Episode files
 Each `episodes/{slug}/` folder holds `brief.md`, `sources.json`, `script.md`, `claims.json`, `factcheck.md`, `rights.json`, `assets/`, `narration.mp3`, `timings.json`, `timeline.json`, `render.mp4`, `thumbs/`, `metadata.json` and `status.json`.
 
+Finished videos also go to `~/Desktop/Yesterdays Everything/Videos/`, named `{slug}.mp4`, with Shorts as `{slug}-short-1.mp4` and `{slug}-short-2.mp4`. Never overwrite a finished video without asking. Audio, video and `assets/` never go in git.
+
 ## Status order
 idea, researched, scripted, script_approved, produced, uploaded_private, publish_approved, scheduled, published
 

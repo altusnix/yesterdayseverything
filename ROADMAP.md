@@ -4,12 +4,12 @@ Everything your business plan needs, in order, with its own target dates. Boxes 
 
 Last updated Dec 24, 2026.
 
-## Do these first
-They hold up the most other work.
-- [ ] **You:** buy yesterdayseverything.com and finish the name checks
-- [x] **You:** open the Google, GitHub and Claude accounts
-- [ ] **You:** record your voice
-- [x] **Claude:** connect the project folder to GitHub
+## Do these now
+Everything else can wait.
+- [ ] **You:** check that Cloudflare hasn’t published the repo’s files
+- [ ] **You:** search the channel name with Michigan and USPTO, then buy yesterdayseverything.com
+- [ ] **You:** record about a minute of your voice as a WAV
+- [ ] **Claude:** finish installing Chatterbox, then make a sample in your voice
 
 ## Already done
 - [x] Channel name chosen and YouTube handle claimed
@@ -20,9 +20,7 @@ They hold up the most other work.
 - [x] Adobe project and Figma file chosen
 
 ## 1. Name and business · by Jan 10
-- [ ] **You:** search the name with Michigan and USPTO
-- [ ] **You:** choose sole proprietorship or LLC. Your plan says form the LLC before the channel earns, so it can wait
-- [ ] **You:** if LLC: file with LARA ($50), get the free EIN and file an assumed name if the LLC name differs ($25)
+- [ ] **You:** finish the name checks and buy the domain
 - [ ] **You:** open a business bank account and put every subscription on its card
 - [ ] **You:** start one income and expense spreadsheet and keep receipts
 - [ ] **You:** get media liability insurance quotes
@@ -36,7 +34,6 @@ They hold up the most other work.
 - [x] **You:** Claude Console API key with a monthly spending limit
 - [x] **You:** private GitHub repo: https://github.com/altusnix/yesterdayseverything
 - [x] **You:** Cloudflare, linked to the GitHub repo
-- [ ] **You:** check that Cloudflare hasn’t published the repo’s files, before the next push
 - [ ] **You:** vidIQ or TubeBuddy
 - [ ] **You:** api.data.gov key, optional. It’s free and only used to search Smithsonian images
 - [ ] **You:** pick a newsletter tool, a book affiliate program and a music source
@@ -45,9 +42,10 @@ They hold up the most other work.
 ## 3. Voice and look · by Jan 10
 
 **Voice**
-- [ ] **You:** decide how episodes are narrated (see Decisions)
-- [ ] **You:** record a short test read in a quiet room
-- [ ] **Claude:** check its sound and loudness
+- [ ] **Claude:** install Chatterbox, the free voice model, on your Mac
+- [ ] **You:** record about a minute of reading in a quiet room, saved as a WAV
+- [ ] **Claude:** make a sample in your voice, then a longer one to check it holds up
+- [ ] **You:** approve the sample, or choose to record the episodes yourself
 
 **Look**
 - [ ] **You:** save the test file into your Adobe project and leave it open in Photoshop 2026
@@ -94,27 +92,28 @@ They hold up the most other work.
 - [ ] **You:** turn on fan funding when you reach its lower bar
 - [ ] **You:** apply to the Partner Program, link AdSense and submit your W-9 that day
 - [ ] **Claude:** build a one-page media kit for sponsors once views are steady
-- [ ] **You:** if you form the LLC, file its $25 statement by Feb 15 each year it’s due
+- [ ] **You:** decide on the LLC again before the channel earns. Your plan has the filing steps and fees
 - [ ] **You:** look at a trademark once the name has an audience
 
 ## Decisions made
+- **LLC:** not now, maybe later.
+- **Finished videos:** saved in `~/Desktop/Yesterdays Everything/Videos`.
 - **ElevenLabs:** Free plan only, no upgrade.
 - **Slack:** not using it.
+- **Narration:** trying Chatterbox first. ElevenLabs Free doesn’t allow commercial use.
+- **Later episodes:** not planning that far ahead yet.
 
 ## Decisions I need from you
-- How should episodes be narrated? ElevenLabs Free doesn’t allow commercial use, so it can’t voice a channel that earns. I’d record your own voice.
 - Where do you approve uploads without Slack? I’d use a second GitHub pull request. Merging it approves the upload.
-- LLC now, or closer to earning?
-- Where should finished videos live? GitHub rejects files over 100 MB. I’d start with a folder on your Mac plus a backup drive.
-- Should episodes 30–33 stay? They may name living athletes, which your house rules don’t allow.
 
 ## Different from the business plan
 Your business plan file hasn’t changed. These come from what you’ve told me since.
 - **Design tools:** Photoshop and Illustrator do most of the work your plan gives Figma. Figma is optional, and only in the one file you gave me.
-- **Voice and approvals:** no paid ElevenLabs clone and no Slack. The replacements are under Decisions.
+- **Voice and approvals:** Chatterbox instead of a paid ElevenLabs clone, and no Slack.
 - **Title card:** Remotion animates it instead of Figma Motion.
 - **Thumbnails:** they need Photoshop open on your Mac, so that step can’t run on GitHub’s machines.
 
 ## Checked Dec 24
 - **Uploads:** I had warned that YouTube might lock API uploads to private. Google’s [revision history](https://developers.google.com/youtube/data/revision_history) says that limit ended Nov 2, 2026. Some older Google pages still show it, so we’ll test with one upload.
+- **Backups:** this Mac has no Time Machine backup set up, so finished videos would exist in one place only.
 - **ElevenLabs Free:** its [help center](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform) says Free has no commercial license, and published audio must credit ElevenLabs in the title.
