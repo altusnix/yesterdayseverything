@@ -29,8 +29,7 @@ Everything else can wait.
 - [x] **You:** YouTube Brand Account, verified by phone for long uploads and custom thumbnails
 - [x] **You:** Google Cloud project and sign-in keys, saved in `.env`
 - [x] **You:** YouTube sign-in, with the Google app published so the token lasts
-- [ ] **You:** click Verify for purpleutter.com in Search Console. Both Google codes are live and need to stay
-- [ ] **You:** wait 24 hours after that, then retry Google’s branding check
+- [x] **You:** Google’s ownership and branding checks for purpleutter.com. Keep both Google codes on the site
 - [ ] **You:** turn on Vertex AI, only when we get to images. It needs billing
 - [x] **You:** Claude account, with a Yesterday’s Everything project in the Claude app
 - [x] **You:** Claude Console API key with a monthly spending limit
