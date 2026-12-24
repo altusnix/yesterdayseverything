@@ -6,7 +6,6 @@ Last updated Dec 24, 2026.
 
 ## Do these now
 Everything else can wait.
-- [ ] **You:** check that Cloudflare hasn’t published the repo’s files
 - [ ] **You:** search the channel name with Michigan and USPTO, then buy yesterdayseverything.com
 - [ ] **Claude:** add the pipeline folders and episode backlog (prompt 1)
 
@@ -29,12 +28,15 @@ Everything else can wait.
 - [x] **You:** dedicated Google account with two-step verification
 - [x] **You:** YouTube Brand Account, verified by phone for long uploads and custom thumbnails
 - [x] **You:** Google Cloud project and sign-in keys, saved in `.env`
-- [ ] **You:** set the sign-in app to Personal or In production, then run `scripts/youtube_login.py` once
+- [x] **You:** YouTube sign-in, with the Google app published so the token lasts
+- [ ] **You:** click Verify for purpleutter.com in Search Console. Both Google codes are live and need to stay
+- [ ] **You:** wait 24 hours after that, then retry Google’s branding check
 - [ ] **You:** turn on Vertex AI, only when we get to images. It needs billing
 - [x] **You:** Claude account, with a Yesterday’s Everything project in the Claude app
 - [x] **You:** Claude Console API key with a monthly spending limit
 - [x] **You:** private GitHub repo: https://github.com/altusnix/yesterdayseverything
 - [x] **You:** Cloudflare, linked to the GitHub repo
+- [x] **Claude:** put the home, contact, privacy and terms pages live at https://purpleutter.com. Only `site/public` is published
 - [x] **You:** Midjourney account. It can’t be connected, so you make images by hand and save them in `design/midjourney/`
 - [ ] **You:** vidIQ or TubeBuddy
 - [x] **You:** api.data.gov key, for searching Smithsonian images
@@ -106,6 +108,7 @@ Everything else can wait.
 - **Slack:** not using it.
 - **Narration:** trying Chatterbox first. ElevenLabs Free doesn’t allow commercial use.
 - **Later episodes:** not planning that far ahead yet.
+- **Website:** at purpleutter.com.
 
 ## Decisions I need from you
 - Where do you approve uploads without Slack? I’d use a second GitHub pull request. Merging it approves the upload.
