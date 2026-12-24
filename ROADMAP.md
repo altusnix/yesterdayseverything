@@ -8,8 +8,7 @@ Last updated Dec 24, 2026.
 Everything else can wait.
 - [ ] **You:** check that Cloudflare hasn’t published the repo’s files
 - [ ] **You:** search the channel name with Michigan and USPTO, then buy yesterdayseverything.com
-- [ ] **You:** record about a minute of your voice as a WAV
-- [ ] **Claude:** finish installing Chatterbox, then make a sample in your voice
+- [ ] **Claude:** add the pipeline folders, episode backlog and `.env` checklist (prompt 1)
 
 ## Already done
 - [x] Channel name chosen and YouTube handle claimed
@@ -41,8 +40,9 @@ Everything else can wait.
 
 ## 3. Voice and look · by Jan 10
 
-**Voice**
-- [ ] **Claude:** install Chatterbox, the free voice model, on your Mac
+**Voice** (paused, pick up later)
+- [x] **Claude:** install Chatterbox and its voice model on your Mac, in `~/ChatterboxTTS`
+- [ ] **Claude:** confirm it runs, using its default voice
 - [ ] **You:** record about a minute of reading in a quiet room, saved as a WAV
 - [ ] **Claude:** make a sample in your voice, then a longer one to check it holds up
 - [ ] **You:** approve the sample, or choose to record the episodes yourself
