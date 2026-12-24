@@ -1,0 +1,57 @@
+# File formats
+
+Write these to a temporary folder. The script keeps its own copy of what it needs.
+
+## Plan, for `check` and `search`
+
+```json
+{
+  "episode": "Sears houses",
+  "slug": "sears-houses",
+  "playlist": "Housing",
+  "look": "navy",
+  "filters": {"years": [1908, 1940], "avoid": ["Aladdin"]},
+  "concept": {
+    "fact": "A whole house came by train, in up to 30,000 pieces.",
+    "idea": "The boxcar as the delivery truck for a house",
+    "today": "",
+    "details": ["1908 to 1940", "Honor Bilt"],
+    "facts": [
+      {"id": "S1", "text": "Up to 30,000 pieces came in one or two boxcars.", "quote": "", "source": "Hagley Museum",
+       "url": "https://hagley.org/node/770", "checked": false, "doubt": "Secondary source"}
+    ],
+    "outline": [{"title": "Cold open", "about": "The boxcar arrives", "shots": ["wide"], "assets": [4]}],
+    "shorts": ["The instruction book for a house"]
+  },
+  "terms": [
+    {"term": "boxcar freight", "backup": "boxcar", "keyword": "boxcar", "added": "freight", "shot": "wide",
+     "archives": ["loc", "commons"], "years": [1900, 1945]}
+  ]
+}
+```
+
+- `slug`: short, lowercase, with hyphens. It starts every file name, so keep it the same for every run of an episode.
+- `playlist`: the folder name in Playlists Assets. Homes goes in `Housing`.
+- `look`: `navy`, `torn` or `press`, from `channel-notes.md`.
+- `filters.years` is optional, and a term's own `years` replaces it. Archives with poor dates return less with a year filter.
+- `filters.avoid`: words that keep a result off the board when they're in its title. Keep this short and exact.
+- `shot`: `wide`, `aerial-map`, `people`, `details`, `documents`, `then-now`, `film` or `shorts`.
+- `archives`: `loc`, `newspapers`, `nasa`, `smithsonian`, `commons`, `prelinger`, `newsreels`. The last two hold only film. Leave it out for a sensible default.
+- `keyword` is the subject and `added` is the word from the "Words to add" list. The stats compare them, so fill both in.
+- In the outline, `assets` are board numbers and `shots` pulls in every saved pick of that type.
+
+## Guided find, for `add`
+
+```json
+{"title": "", "url": "", "collection": "", "rights": "exact wording from the item page", "archive": "noaa",
+ "shot": "aerial-map", "term": "the search you used", "keyword": "", "added": "", "creator": "", "date": "",
+ "file": "direct link to the largest file", "thumb": "", "width": 0, "height": 0, "kind": "image"}
+```
+
+`kind` is `image`, `video` or `document`. The first seven fields are required.
+
+## Permission lead, for `permission`
+
+```json
+{"title": "", "url": "", "collection": "", "contact": "", "fee": "", "episode": "", "why": "what it would prove"}
+```

@@ -1,0 +1,46 @@
+# Sources and rights
+
+## Automatic sources
+The script searches these. Names in code style go in a term's `archives` list.
+
+| Archive | Good for | Notes |
+| --- | --- | --- |
+| `loc` | Photos, maps, catalogs, films | No key. 20 searches a minute, and going over blocks you for an hour. The script paces itself |
+| `newspapers` | Chronicling America headlines and pages | Runs through the Library of Congress, so it shares that limit |
+| `nasa` | Apollo 1, satellite views | Each item is marked "check first", because NASA's search gives no rights line |
+| `smithsonian` | Objects for thumbnails | CC0 only. Uses `DATA_GOV_API_KEY`, or a slow shared demo key without it |
+| `commons` | Wide mix, good for Ponzi | Rights differ by file |
+| `prelinger` | Industrial and home films | Only films with a license on their page |
+| `newsreels` | Universal Newsreels, 1929 to 1967 | Universal gave the copyright to the US government. Some reels hold other people's material, so each is "check first" |
+
+## Guided sources
+Search the web with the site named, open the item's own page, then add it with the script's `add` command. Never add something from a search result alone.
+
+| Archive | Search | Good for |
+| --- | --- | --- |
+| NOAA, NTSB, Coast Guard, Reclamation, Army Corps, Park Service | `site:noaa.gov`, `site:ntsb.gov`, `site:uscg.mil`, `site:usbr.gov`, `site:usace.army.mil`, `site:nps.gov` | Reports, charts, ships, dams. Some hold contractor or donated photos |
+| National Archives | `site:catalog.archives.gov` | Federal photos, film, records |
+| DVIDS | `site:dvidshub.net` | Recent Coast Guard and military footage |
+| USGS topoView | `site:ngmdb.usgs.gov` | Old maps of towns, shorelines, mines |
+| Google Patents | `site:patents.google.com` | Patent drawings |
+| HathiTrust | `site:hathitrust.org` | Scanned catalogs, reports. Full view only |
+| Flickr Commons | `site:flickr.com/commons` | "No known restrictions" is not a guarantee |
+| DPLA | `site:dp.la` | A pointer to other libraries. Judge the holding library's page |
+| Michigan digital newspapers | `site:digmichnews.cmich.edu` | Local headlines, by title |
+| Detroit Public Library, Reuther Library, Archives of Michigan, Bentley, Alpena | `site:digitalcollections.detroitpubliclibrary.org`, `site:reuther.wayne.edu`, `site:michiganology.org`, `site:bentley.umich.edu` | Leads for the permission list. Expect to ask or pay |
+| Pexels, Coverr, Pixabay, Mixkit | the site's own search | Filler only |
+
+Prelinger films already tested as public domain: Detroit: City on the Move (1965), Detroit News Newsreel (1917), Our Home Town: Levittown, Pa. (1954), Iron Country (1952). Skip the home movies of the Mackinac Bridge under construction and the Soo Locks. They show no license.
+
+## Rights marks
+
+| Mark | Means |
+| --- | --- |
+| **Use** | Public domain, CC0 or no known restrictions, in the archive's own words |
+| **Check first** | A commercial license that needs credit, unclear wording, or a recognizable person. Ask the user before saving |
+| **Skip** | NC, ND, editorial only, rights unknown with no other basis, news and broadcast clips |
+
+- US date rule: work published before 1931 is public domain in 2026. The year moves up each January 1, and the script works it out. It goes by publication, not the date a photo was taken, so a date alone never earns "Use".
+- Avoid recognizable living people and private individuals. The script can't see faces, so check the picture.
+- Theater newsreels are fine when their rights are. Television news and broadcast clips are not.
+- Save the link, collection, exact rights wording, date and creator for every asset.

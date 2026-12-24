@@ -1,0 +1,738 @@
+#!/usr/bin/env python3
+"""YesterdaysConcepts: search archives, build the picture board, save picks, keep the history.
+
+Run `python3 collect.py -h` for the commands. SKILL.md says when to use each one.
+"""
+import argparse
+import csv
+import datetime
+import hashlib
+import io
+import json
+import os
+import re
+import sys
+import unicodedata
+from collections import Counter, defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import archives as ar  # noqa: E402
+import board  # noqa: E402
+
+DEFAULT_ROOT = "~/Desktop/Yesterdays Everything/Playlists Assets"
+SHOTS = {"wide": "Wide", "aerial-map": "Aerial or map", "people": "People at work", "details": "Close details",
+         "documents": "Documents", "then-now": "Then and now", "film": "Film", "shorts": "Shorts"}
+USES = ["Thumbnail", "Shorts", "Full-screen video", "Slow zoom", "On-screen document", "Banner", "Small insert"]
+REASONS = ["wrong era", "wrong place", "too generic", "bad quality", "already seen", "other"]
+RECENT_DAYS = 30
+TYPES = {b"\xff\xd8\xff": ".jpg", b"\x89PNG": ".png", b"GIF8": ".gif", b"II*\x00": ".tif", b"MM\x00*": ".tif",
+         b"%PDF": ".pdf", b"\x1aE\xdf\xa3": ".webm", b"OggS": ".ogv", b"\x00\x00\x01\xba": ".mpg"}
+
+
+def now():
+    return datetime.datetime.now().replace(microsecond=0)
+
+
+def slug(value, words=8):
+    plain = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode().lower()
+    return "-".join(re.findall(r"[a-z0-9]+", plain)[:words]) or "untitled"
+
+
+def norm(term):
+    return " ".join(sorted(re.findall(r"\w+", term.lower())))
+
+
+def stop(message):
+    raise SystemExit(message)
+
+
+def write_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    temp = path + ".tmp"
+    with open(temp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1, ensure_ascii=False)
+    os.replace(temp, path)
+
+
+def read_json(path, default=None):
+    if not os.path.exists(path):
+        return default
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+class Store:
+    """Everything the skill remembers, in one folder beside the playlists."""
+
+    def __init__(self, root):
+        self.root = os.path.abspath(os.path.expanduser(root))
+        if not os.path.isdir(self.root):
+            stop(f"Can't find the assets folder: {self.root}\nPass its location with --root.")
+        self.dir = os.path.join(self.root, "Search history")
+        self.path = os.path.join(self.dir, "history.json")
+        self.data = read_json(self.path, {"searches": [], "items": {}, "runs": [], "permissions": [], "alert_year": None})
+
+    def save(self):
+        write_json(self.path, self.data)
+
+    def run_dir(self, run_id):
+        if not re.fullmatch(r"[a-z0-9-]+", run_id):
+            stop(f"Not a run name: {run_id}")
+        return os.path.join(self.dir, "runs", run_id)
+
+    def run(self, run_id):
+        if run_id == "latest":
+            if not self.data["runs"]:
+                stop("No runs yet.")
+            run_id = self.data["runs"][-1]
+        data = read_json(os.path.join(self.run_dir(run_id), "run.json"))
+        return data or stop(f"No run called {run_id}")
+
+    def save_run(self, run):
+        write_json(os.path.join(self.run_dir(run["id"]), "run.json"), run)
+
+    def last_search(self, key):
+        return next((s for s in reversed(self.data["searches"]) if s["key"] == key), None)
+
+
+def filters_text(plan, term):
+    f = plan.get("filters") or {}
+    years = term.get("years", f.get("years"))
+    return years, f"years {years[0]}-{years[1]}" if years else "any year"
+
+
+def search_key(term, archive, filters, film):
+    return "|".join([norm(term), archive, filters, "film" if film else "still"])
+
+
+def days_since(stamp):
+    return (now() - datetime.datetime.fromisoformat(stamp)).days
+
+
+def term_archives(term):
+    film = term["shot"] == "film"
+    names = term.get("archives") or (["prelinger", "newsreels", "loc"] if film else ["loc", "commons", "smithsonian"])
+    for n in names:
+        if n not in ar.SEARCHES:
+            stop(f"Unknown archive '{n}'. Choose from: {', '.join(ar.SEARCHES)}")
+    return [n for n in names if film or n not in ar.FILM_ONLY], film
+
+
+def read_plan(path):
+    plan = read_json(path) or stop(f"Can't find {path}")
+    for need in ("episode", "slug", "playlist", "concept", "terms"):
+        if not plan.get(need):
+            stop(f"The plan is missing '{need}'. See references/plan-format.md")
+    if plan["slug"] != slug(plan["slug"], 20) or os.path.basename(plan["playlist"]) != plan["playlist"] or plan["playlist"].startswith("."):
+        stop("The plan's slug must be lowercase words with hyphens, and its playlist must be one folder name.")
+    for t in plan["terms"]:
+        if t.get("shot") not in SHOTS or not t.get("term"):
+            stop(f"Every term needs words and a shot from: {', '.join(SHOTS)}. Problem: {t}")
+    return plan
+
+
+def missing_shots(plan):
+    return [s for s in SHOTS if s not in {t["shot"] for t in plan["terms"]}]
+
+
+# --- Commands ---------------------------------------------------------------
+
+def cmd_check(store, a):
+    """Before a search: which terms ran lately, and which found nothing."""
+    plan = read_plan(a.plan)
+    lines = []
+    for t in plan["terms"]:
+        _, filters = filters_text(plan, t)
+        names, film = term_archives(t)
+        for n in names:
+            old = store.last_search(search_key(t["term"], n, filters, film))
+            if old and days_since(old["at"]) < RECENT_DAYS:
+                lines.append(f"REPEAT   {t['term']!r} in {n}: ran {days_since(old['at'])} days ago, found {old['found']}. Replace it.")
+            elif old and not old["found"]:
+                lines.append(f"DEAD END {t['term']!r} in {n}: found nothing last time. Try a shorter term.")
+    for s in missing_shots(plan):
+        lines.append(f"MISSING  no term for {SHOTS[s]}. Every run covers all eight shot types.")
+    print("\n".join(lines) or "All terms are new and all eight shot types are covered.")
+
+
+def suggest_uses(it, shot):
+    """A first guess from kind, shape and size. Claude adds Thumbnail after looking at the picture."""
+    if it["kind"] == "video":
+        return ["Full-screen video"]
+    w, h, uses = it["width"], it["height"], []
+    if shot == "documents" or it["kind"] == "document" or re.search(r"\b(map|chart|patent|plan)\b", it["title"], re.I):
+        uses.append("On-screen document")
+    if w and h:
+        ratio = w / h
+        if ratio < 0.85:
+            uses.append("Shorts")
+        elif ratio >= 1.2 and w >= 1280 and "On-screen document" not in uses:
+            uses.append("Full-screen video")
+        if ratio >= 2 and w >= 2000:
+            uses.append("Banner")
+        if max(w, h) >= 3000:
+            uses.append("Slow zoom")
+        if max(w, h) < 1280:
+            uses.append("Small insert")
+    return uses or ["Small insert"]
+
+
+def look_hash(data):
+    """A fingerprint that survives resizing. Needs Pillow; without it the check is skipped."""
+    try:
+        from PIL import Image
+        img = Image.open(io.BytesIO(data)).convert("L").resize((9, 8))
+        px = list(img.tobytes())
+        return f"{sum((px[r * 9 + c] > px[r * 9 + c + 1]) << (r * 8 + c) for r in range(8) for c in range(8)):016x}"
+    except Exception:  # an unreadable picture just goes unchecked
+        return None
+
+
+def alike(a, b):
+    return bool(a and b) and bin(int(a, 16) ^ int(b, 16)).count("1") <= 4
+
+
+def get_thumb(run_dir, n, url):
+    if not url:
+        return None, None
+    try:
+        data = ar.fetch(url, group="thumb", gap=0.15, timeout=25, binary=True)
+    except ar.ArchiveError:
+        return None, None
+    ext = next((e for sig, e in TYPES.items() if data.startswith(sig)), None)
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        ext = ".webp"
+    if ext not in (".jpg", ".png", ".gif", ".webp") or len(data) > 1_500_000:
+        return None, None
+    name = f"thumbs/{n:03}{ext}"
+    os.makedirs(os.path.join(run_dir, "thumbs"), exist_ok=True)
+    with open(os.path.join(run_dir, name), "wb") as f:
+        f.write(data)
+    return name, look_hash(data)
+
+
+def add_result(store, run, it, how, removed):
+    """Put one result on the board, or count why it was left off. Returns the board row if new."""
+    known = store.data["items"].get(it["uid"])
+    row = next((r for r in run["results"] if r["uid"] == it["uid"]), None)
+    if row:
+        row["found_by"].append(how)
+        return None
+    avoid = [w for w in (run["filters"].get("avoid") or []) if re.search(rf"\b{re.escape(w)}\b", it["title"], re.I)]
+    if avoid:
+        removed["on your avoid list"] += 1
+        return None
+    if it["status"] == "skip":
+        removed["rights: " + it["why"]] += 1
+        store.data["items"].setdefault(it["uid"], {**brief_item(it), "state": "skipped", "first": run["at"]})
+        return None
+    state = (known or {}).get("state", "new")
+    if state == "new" and known:
+        state = "seen"
+    row = {"n": len(run["results"]) + 1, **it, "shot": how["shot"], "found_by": [how], "state": state,
+           "saved_as": (known or {}).get("saved_as"), "uses": suggest_uses(it, how["shot"]), "alike": None}
+    row["thumb_file"], row["look"] = get_thumb(store.run_dir(run["id"]), row["n"], it["thumb"])
+    if row["look"]:
+        twin = next((r for r in run["results"] if alike(r.get("look"), row["look"])), None)
+        old = None if twin else next((v for u, v in store.data["items"].items()
+                                      if u != it["uid"] and v.get("state") == "saved" and alike(v.get("look"), row["look"])), None)
+        row["alike"] = f"No. {twin['n']}" if twin else (old or {}).get("saved_as")
+    run["results"].append(row)
+    store.data["items"][it["uid"]] = {**(known or {}), **brief_item(it), "look": row["look"],
+                                      "state": known["state"] if known else "seen", "first": (known or {}).get("first", run["at"])}
+    return row
+
+
+def brief_item(it):
+    return {k: it[k] for k in ("title", "url", "year", "archive", "why", "status")}
+
+
+def cmd_search(store, a):
+    plan = read_plan(a.plan)
+    if missing_shots(plan) and not a.partial:
+        stop("Every run covers all eight shot types. Missing: " + ", ".join(SHOTS[s] for s in missing_shots(plan)))
+    at = now()
+    base = f"{at:%Y-%m-%d}-{plan['slug']}"
+    n, run_id = 1, base
+    while os.path.exists(store.run_dir(run_id)):
+        n, run_id = n + 1, f"{base}-{n + 1}"
+    run = {"id": run_id, "at": at.isoformat(), "episode": plan["episode"], "slug": plan["slug"], "playlist": plan["playlist"],
+           "look": plan.get("look", "navy"), "concept": plan["concept"], "filters": plan.get("filters") or {},
+           "results": [], "searches": [], "problems": []}
+    down = Counter()
+    for t in plan["terms"]:
+        years, filters = filters_text(plan, t)
+        names, film = term_archives(t)
+        for name in names:
+            tries = [t["term"]] + ([t["backup"]] if t.get("backup") else [])
+            for words in tries:
+                key = search_key(words, name, filters, film)
+                old = store.last_search(key)
+                if old and days_since(old["at"]) < RECENT_DAYS and not a.again:
+                    print(f"skipped  {words!r} in {name}: ran {days_since(old['at'])} days ago")
+                    run["searches"].append({"term": words, "archive": name, "shot": t["shot"], "skipped": True})
+                    if old["found"]:
+                        break
+                    continue
+                if down[name] >= 2:
+                    break
+                try:
+                    found = ar.SEARCHES[name](words, a.limit, years=years, film=film)
+                except (ar.ArchiveError, KeyError, TypeError, ValueError, AttributeError) as e:
+                    down[name] += 1
+                    run["problems"].append(f"{name}: {words!r} failed ({str(e) or type(e).__name__})")
+                    print(f"FAILED   {words!r} in {name}: {e}")
+                    break
+                removed, new, seen, usable = Counter(), 0, 0, 0
+                for pos, it in enumerate(found, 1):
+                    how = {"term": words, "keyword": t.get("keyword", t["term"]), "added": t.get("added", ""),
+                           "filters": filters, "archive": name, "shot": t["shot"], "position": pos, "date": run["at"][:10]}
+                    before = it["uid"] in store.data["items"]
+                    dup = any(r["uid"] == it["uid"] for r in run["results"])
+                    row = add_result(store, run, it, how, removed)
+                    usable += it["status"] != "skip"
+                    if dup:
+                        removed["duplicate in this run"] += 1
+                    elif row:
+                        new += not before
+                        seen += before
+                rec = {"key": key, "at": run["at"], "run": run_id, "term": words, "keyword": t.get("keyword", t["term"]),
+                       "added": t.get("added", ""), "archive": name, "filters": filters, "shot": t["shot"],
+                       "found": len(found), "usable": usable, "new": new, "seen": seen, "removed": dict(removed)}
+                store.data["searches"].append(rec)
+                run["searches"].append(rec)
+                print(f"found {len(found):3} usable {usable:3} new {new:3}  {words!r} in {name}")
+                if found:
+                    break
+    for shot, label in SHOTS.items():
+        if not any(r["shot"] == shot for r in run["results"]):
+            tried = sorted({s["term"] for s in run["searches"] if s["shot"] == shot})
+            run["problems"].append(f"{label}: nothing found. Tried {', '.join(tried) or 'no terms'}")
+    store.data["runs"].append(run_id)
+    finish(store, run)
+    print(f"\n{len(run['results'])} on the board. Run name: {run_id}")
+    for p in run["problems"]:
+        print("NOTE " + p)
+    print(readiness(run)["line"])
+
+
+def finish(store, run):
+    store.save_run(run)
+    store.save()
+    out = os.path.join(store.run_dir(run["id"]), "board.html")
+    board.write(out, run, stats(store, run), readiness(run), store.root, SHOTS, USES, REASONS)
+    write_csv(store)
+    print("Board: " + out)
+
+
+def cmd_test(store, a):
+    """Idea test: a quick count for each suggested fact. Not logged as a search."""
+    ideas = read_json(a.ideas) or stop(f"Can't find {a.ideas}")
+    for idea in ideas:
+        seen, big, by, failed = set(), 0, Counter(), []
+        for words in idea["terms"][:3]:
+            for name in idea.get("archives") or ["commons", "loc"]:
+                try:
+                    for it in ar.SEARCHES[name](words, 8):
+                        if it["status"] == "skip" or it["uid"] in seen:
+                            continue
+                        seen.add(it["uid"])
+                        by[it["status"]] += 1
+                        big += max(it["width"], it["height"]) >= 1920
+                except (ar.ArchiveError, KeyError, TypeError, ValueError, AttributeError) as e:
+                    failed.append(f"{name} ({e})")
+        print(f"{idea['idea']}\n  {len(seen)} usable: {by['use']} free to use, {by['check']} to check first, {big} large"
+              + (f"\n  Couldn't reach: {', '.join(sorted(set(failed)))}" if failed else ""))
+
+
+def cmd_add(store, a):
+    """Add something found by guided search, after its own page was opened."""
+    run = store.run(a.run)
+    f = read_json(a.item) or stop(f"Can't find {a.item}")
+    for need in ("title", "url", "collection", "rights", "archive", "shot", "term"):
+        if not str(f.get(need) or "").strip():
+            stop(f"Missing '{need}'. Copy the rights wording from the item's own page.")
+    if f["shot"] not in SHOTS or f.get("kind", "image") not in ("image", "video", "document"):
+        stop("The shot or kind isn't one the skill uses.")
+    it = ar.item(slug(f["archive"]), hashlib.sha256(f["url"].encode()).hexdigest()[:12],
+                 **{k: f.get(k) for k in ("title", "creator", "date", "collection", "url", "thumb", "file", "width", "height", "rights")},
+                 kind=f.get("kind", "image"))
+    removed = Counter()
+    how = {"term": f["term"], "keyword": f.get("keyword", f["term"]), "added": f.get("added", ""), "filters": "guided search",
+           "archive": f["archive"], "shot": f["shot"], "position": f.get("position") or "", "date": now().isoformat()[:10]}
+    before = it["uid"] in store.data["items"]
+    row = add_result(store, run, it, how, removed)
+    rec = {"key": search_key(f["term"], slug(f["archive"]), "guided search", it["kind"] == "video"), "at": now().isoformat(),
+           "run": run["id"], **{k: how[k] for k in ("term", "keyword", "added", "archive", "filters", "shot")}, "found": 1,
+           "usable": int(it["status"] != "skip"), "new": int(bool(row) and not before), "seen": int(bool(row) and before), "removed": dict(removed)}
+    store.data["searches"].append(rec)
+    run["searches"].append(rec)
+    finish(store, run)
+    print(f"Added as No. {row['n']}, marked {row['status']}: {row['why']}" if row else f"Not added: {dict(removed) or 'already on the board'}")
+
+
+def pick_rows(run, numbers):
+    rows = {r["n"]: r for r in run["results"]}
+    missing = [n for n in numbers if n not in rows]
+    if missing:
+        stop(f"Not on this board: {missing}")
+    return [rows[n] for n in numbers]
+
+
+def cmd_use(store, a):
+    run = store.run(a.run)
+    for change in a.changes:
+        n, _, names = change.partition("=")
+        uses = [u for u in USES if u.lower() in [x.strip().lower() for x in names.split(",")]]
+        if not n.isdigit() or not uses:
+            stop(f"Write it like 12=Thumbnail,Shorts. Uses: {', '.join(USES)}")
+        pick_rows(run, [int(n)])[0]["uses"] = uses
+    finish(store, run)
+
+
+def folder_for(row):
+    if row["kind"] == "video":
+        return "Videos"
+    return "Documents" if row["kind"] == "document" or row["shot"] == "documents" else "Images"
+
+
+def source_file(row):
+    if row["archive"] in ar.FILM_ONLY:
+        return ar.film_file(row["uid"].split(":", 1)[1])
+    if row["archive"] == "nasa":
+        return ar.nasa_file(row["uid"].split(":", 1)[1])
+    return row["file"] or stop(f"No. {row['n']} has no file link. Open {row['url']} and save it by hand.")
+
+
+def credits(row):
+    word = {"video": "film", "document": "document"}.get(row["kind"], "photo")
+    holder = re.sub(r",.*", "", row["collection"]) or row["archive"]
+    credit = f"Archive {word}, {holder}"
+    if re.search(r"\bcc[ -]by", row["rights"], re.I) and row["creator"]:
+        credit += f", {row['creator']}"
+    parts = [row["title"], row["creator"], row["date"], row["collection"], row["rights"][:160], row["url"]]
+    return credit, ". ".join(p.rstrip(".") for p in parts if p)
+
+
+def cmd_save(store, a):
+    run = store.run(a.run)
+    failed = 0
+    for row in pick_rows(run, a.numbers):
+        known = store.data["items"].get(row["uid"], {})
+        if known.get("saved_as"):
+            print(f"No. {row['n']}: already saved as {known['saved_as']}")
+            row["state"], row["saved_as"] = "saved", known["saved_as"]
+            continue
+        if row["status"] == "check" and row["n"] not in a.confirmed:
+            print(f"No. {row['n']}: check first. {row['why']}. Rights wording: {row['rights'] or 'none given'}. {row['url']}")
+            failed += 1
+            continue
+        try:
+            data = ar.fetch(source_file(row), group="file", gap=1, timeout=1500, binary=True)
+        except (ar.ArchiveError, SystemExit) as e:
+            print(f"No. {row['n']}: not saved. {e}")
+            failed += 1
+            continue
+        ext = next((x for sig, x in TYPES.items() if data.startswith(sig)), None)
+        if data[4:8] == b"ftyp":
+            ext = ".mp4"
+        elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+            ext = ".webp"
+        if not ext:
+            print(f"No. {row['n']}: not saved. The archive sent something that isn't a picture, film or PDF.")
+            failed += 1
+            continue
+        digest = hashlib.sha256(data).hexdigest()
+        twin = next((v for v in store.data["items"].values() if v.get("sha256") == digest), None)
+        if twin:
+            print(f"No. {row['n']}: the same file is already saved as {twin['saved_as']}")
+            continue
+        folder = os.path.join(store.root, run["playlist"], folder_for(row))
+        os.makedirs(folder, exist_ok=True)
+        stem, k = f"{run['slug']}-{row['shot']}-{slug(row['title'])}", 1
+        name = stem + ext
+        while os.path.exists(os.path.join(folder, name)):
+            k += 1
+            name = f"{stem}-{k}{ext}"
+        with open(os.path.join(folder, name), "xb") as f:
+            f.write(data)
+        rel = f"{run['playlist']}/{folder_for(row)}/{name}"
+        credit, source = credits(row)
+        log_path = os.path.join(store.root, run["playlist"], "rights.json")
+        log = read_json(log_path, [])
+        how = row["found_by"][0]
+        log.append({
+            "file": f"{folder_for(row)}/{name}", "title": row["title"], "creator": row["creator"], "date": row["date"],
+            "collection": row["collection"], "source_url": row["url"], "rights_statement": row["rights"], "rights_basis": row["why"],
+            "date_retrieved": now().isoformat()[:10], "ai_generated": False, "confirmed_by_user": row["status"] == "check",
+            "episode": run["episode"], "shot": SHOTS[row["shot"]], "suggested_uses": row["uses"], "on_screen_credit": credit,
+            "description_source": source, "found_by": how, "also_found_by": row["found_by"][1:]})
+        write_json(log_path, log)
+        row["state"], row["saved_as"] = "saved", rel
+        store.data["items"][row["uid"]] = {**known, "state": "saved", "saved_as": rel, "sha256": digest, "look": row.get("look"), "run": run["id"]}
+        store.save()  # after each file, so a stopped run never forgets what it saved
+        print(f"No. {row['n']}: saved {rel} ({len(data) / 1e6:.1f} MB)")
+    finish(store, run)
+    print(readiness(run)["line"])
+    if failed:
+        print(f"{failed} not saved. See above.")
+
+
+def cmd_pass(store, a):
+    run = store.run(a.run)
+    for p in a.passes:
+        n, _, why = p.partition("=")
+        why = why.replace("-", " ").strip().lower() or "other"
+        if not n.isdigit() or why not in REASONS:
+            stop(f"Write it like 5=wrong-era. Reasons: {', '.join(REASONS)}")
+        row = pick_rows(run, [int(n)])[0]
+        if row["state"] == "saved":
+            stop(f"No. {n} is already saved, so it can't be passed on.")
+        row["state"], row["passed_for"] = "passed", why
+        store.data["items"][row["uid"]].update(state="passed", passed_for=why)
+    finish(store, run)
+
+
+def cmd_permission(store, a):
+    f = read_json(a.item) or stop(f"Can't find {a.item}")
+    for need in ("title", "url", "collection", "contact", "why"):
+        if not str(f.get(need) or "").strip():
+            stop(f"Missing '{need}'. Write 'not listed' for a contact you couldn't find.")
+    if any(p["url"] == f["url"] for p in store.data["permissions"]):
+        stop("Already on the permission list.")
+    store.data["permissions"].append({**f, "added": now().isoformat()[:10], "status": "not asked"})
+    store.save()
+    lines = ["# Permission list", "", "You send these requests. Nothing is sent for you."]
+    for p in store.data["permissions"]:
+        lines += ["", f"## {p['title']}", "", f"- Collection: {p['collection']}", f"- Link: {p['url']}", f"- For: {p.get('episode', '')}",
+                  f"- Why it's worth asking: {p['why']}", f"- Contact: {p['contact']}", f"- Fee: {p.get('fee') or 'not listed'}",
+                  f"- Status: {p['status']}", "", "Draft request:", "",
+                  f"> Hello, I make Yesterday's Everything, a history channel on YouTube. I'd like to use \"{p['title']}\" ({p['url']}) "
+                  f"in an episode{' about ' + p['episode'] if p.get('episode') else ''}. The channel plans to earn money from ads. "
+                  "Could you tell me if that's allowed, what it costs, how to credit it, and how to get the largest file? Thank you."]
+    out = os.path.join(store.dir, "permission-list.md")
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    print("Permission list: " + out)
+
+
+def cmd_alert(store, a):
+    """Once a year: items passed over only because they were too recent."""
+    cut = ar.public_domain_before()
+    last = store.data.get("alert_year")
+    if last == cut and not a.again:
+        print(f"Already checked this year. Work published before {cut} is public domain in the US.")
+        return
+    opened = [v for v in store.data["items"].values()
+              if v.get("year") and v.get("state") != "saved" and v.get("status") != "use" and (last or cut - 1) <= v["year"] < cut]
+    store.data["alert_year"] = cut
+    store.save()
+    print(f"Work published before {cut} is now public domain in the US.")
+    for v in opened:
+        print(f"- {v['title']} ({v['year']}) {v['url']}")
+    print("Confirm each one was published that year. The date a photo was taken isn't enough." if opened
+          else "Nothing you skipped before has just opened up.")
+
+
+def readiness(run):
+    good = [r for r in run["results"] if r["state"] != "passed"]
+    filled = {s: [r for r in good if r["shot"] == s] for s in SHOTS}
+    full = [s for s in SHOTS if filled[s]]
+    thumb = [r["n"] for r in good if "Thumbnail" in r["uses"]]
+    if len(full) >= 6 and thumb:
+        call = "Ready"
+    elif len(full) >= 4 or thumb:
+        call = "Needs another search"
+    else:
+        call = "Move it later"
+    return {"call": call, "filled": len(full), "empty": [SHOTS[s] for s in SHOTS if not filled[s]], "thumbs": thumb,
+            "line": f"Readiness: {call}. {len(full)} of 8 shot types filled. Thumbnail images: "
+                    + (", ".join(f"No. {n}" for n in thumb) or "none marked yet")}
+
+
+def tally(searches, field, picks):
+    rows = defaultdict(lambda: Counter())
+    for s in searches:
+        if s.get("skipped") or not s.get(field):
+            continue
+        for k in ("found", "usable", "new", "seen"):
+            rows[s[field]][k] += s[k]
+        rows[s[field]]["searches"] += 1
+    for how in picks:
+        if how.get(field):
+            rows[how[field]]["picked"] += 1
+    return sorted(({"name": k, **{c: v[c] for c in ("searches", "found", "usable", "new", "seen", "picked")}} for k, v in rows.items()),
+                  key=lambda r: (-r["picked"], -r["usable"], r["name"]))
+
+
+def all_picks(store):
+    out = []
+    for run_id in store.data["runs"]:
+        for r in store.run(run_id)["results"]:
+            # A pick reused by a later run counts once, for the run that saved it.
+            if r.get("saved_as") and store.data["items"].get(r["uid"], {}).get("run") == run_id:
+                out.append((run_id, r))
+    return out
+
+
+def stats(store, run=None):
+    picks = [(i, r) for i, r in all_picks(store) if not run or i == run["id"]]
+    if run and run["id"] not in store.data["runs"]:
+        picks = []
+    searches = run["searches"] if run else store.data["searches"]
+    hows = [r["found_by"][0] for _, r in picks]
+    removed = Counter()
+    for s in searches:
+        removed.update(s.get("removed") or {})
+    passed = Counter(r.get("passed_for") for r in run["results"] if r.get("passed_for")) if run else \
+        Counter(v["passed_for"] for v in store.data["items"].values() if v.get("passed_for"))
+    return {"terms": tally(searches, "term", hows), "keywords": tally(searches, "keyword", hows), "added": tally(searches, "added", hows),
+            "archives": tally(searches, "archive", hows), "removed": removed.most_common(), "passed": passed.most_common(),
+            "runs": len(store.data["runs"]), "picks": len(picks)}
+
+
+def write_csv(store):
+    """The running spreadsheet: one row for each asset, one for each search."""
+    os.makedirs(store.dir, exist_ok=True)
+
+    def cell(v):  # a leading = + - @ would run as a formula in a spreadsheet
+        v = "" if v is None else str(v)
+        return "'" + v if v[:1] in "=+-@" else v
+
+    with open(os.path.join(store.dir, "assets.csv"), "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(["run", "date", "episode", "playlist", "no", "title", "state", "passed for", "rights mark", "shot type", "suggested uses",
+                    "search term", "keyword", "added word", "filters", "archive", "result position", "also found by", "saved as", "link"])
+        for run_id in store.data["runs"]:
+            run = store.run(run_id)
+            for r in run["results"]:
+                h = r["found_by"][0]
+                w.writerow(map(cell, [run_id, run["at"][:10], run["episode"], run["playlist"], r["n"], r["title"], r["state"], r.get("passed_for"),
+                                      r["status"], SHOTS[r["shot"]], ", ".join(r["uses"]), h["term"], h["keyword"], h["added"], h["filters"],
+                                      h["archive"], h["position"], "; ".join(f"{x['term']} ({x['archive']})" for x in r["found_by"][1:]),
+                                      r.get("saved_as"), r["url"]]))
+    picked = Counter((i, r["found_by"][0]["term"], r["found_by"][0]["archive"]) for i, r in all_picks(store))
+    with open(os.path.join(store.dir, "searches.csv"), "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(["run", "date", "search term", "keyword", "added word", "archive", "filters", "shot type", "found", "usable", "new",
+                    "already seen", "picked", "removed"])
+        for s in store.data["searches"]:
+            w.writerow(map(cell, [s["run"], s["at"][:10], s["term"], s["keyword"], s["added"], s["archive"], s["filters"], SHOTS[s["shot"]],
+                                  s["found"], s["usable"], s["new"], s["seen"], picked[(s["run"], s["term"], s["archive"])],
+                                  "; ".join(f"{k}: {v}" for k, v in s["removed"].items())]))
+
+
+def cmd_stats(store, a):
+    """What worked before, for building suggestions."""
+    s = stats(store)
+    print(f"{s['runs']} runs, {s['picks']} picks." + (" The sample is small, so treat this as a hint." if s["runs"] < 5 else ""))
+    for name in ("archives", "added", "keywords", "terms"):
+        print(f"\n{name.upper()} (picked / usable / found)")
+        for r in s[name][:12]:
+            print(f"  {r['name']}: {r['picked']} / {r['usable']} / {r['found']}")
+    print("\nFOUND NOTHING: " + (", ".join(sorted({x["term"] for x in store.data["searches"] if not x["found"]})) or "none"))
+    print("PASSED ON FOR: " + (", ".join(f"{k} ({v})" for k, v in s["passed"]) or "none"))
+
+
+def cmd_brief(store, a):
+    """The script brief: a Markdown file for prompting the video script."""
+    for run_id in a.runs:
+        run = store.run(run_id)
+        c, L = run["concept"], []
+        facts = c.get("facts") or []
+        solid, doubt = [f for f in facts if f.get("checked")], [f for f in facts if not f.get("checked")]
+
+        def line(f):
+            quote = f" \"{f['quote']}\"" if f.get("quote") else ""
+            return f"- [{f['id']}] {f['text']}{quote} ({f.get('source', '')}, {f.get('url', '')})" + (f" **Why:** {f['doubt']}" if f.get("doubt") else "")
+
+        saved = [r for r in run["results"] if r["state"] == "saved"]
+        logs = {x["file"]: x for x in read_json(os.path.join(store.root, run["playlist"], "rights.json"), [])}
+
+        def asset(r):
+            log = logs.get(r["saved_as"].split("/", 1)[1], {})
+            return f"- `{r['saved_as']}`: {r['title']}. {SHOTS[r['shot']]}. On screen: \"{log.get('on_screen_credit') or credits(r)[0]}\""
+
+        L += [f"# Script brief: {run['episode']}", "", f"Playlist: {run['playlist']}. Made {now():%B %-d, %Y}.", "", "## Concept", "",
+              f"- **Surprising fact:** {c.get('fact', '')}", f"- **Subject idea:** {c.get('idea', '')}", f"- **Why it matters today:** {c.get('today', '')}"]
+        if c.get("details"):
+            L.append(f"- **Years, places, people and old names:** {', '.join(c['details'])}")
+        L += ["", "## Checked facts", "", *(map(line, solid) if solid else ["None yet. Check the facts below against a primary source first."])]
+        L += ["", "## Needs checking before it goes in the script", "", *(map(line, doubt) if doubt else ["Nothing."])]
+        L += ["", "## Story outline", ""]
+        used = set()
+        for i, ch in enumerate(c.get("outline") or [], 1):
+            rows = [r for r in saved if r["n"] in (ch.get("assets") or []) or r["shot"] in (ch.get("shots") or [])]
+            used |= {r["n"] for r in rows}
+            L += [f"{i}. **{ch['title']}:** {ch.get('about', '')}", *("   " + asset(r) for r in rows)]
+        if not c.get("outline"):
+            L.append("Not written yet.")
+        rest = [r for r in saved if r["n"] not in used]
+        L += ["", "## Other saved pictures and film", "", *(map(asset, rest) if rest else ["None." if saved else "No picks saved yet."])]
+        L += ["", "## Two Shorts", "", *([f"- {s}" for s in c.get("shorts") or []] or ["Not written yet."])]
+        rules = ["3,000 to 4,000 words, for a 20 to 30 minute video.",
+                 "Cold open with the most surprising true fact, three to five chapters, then a short ending that ties back to today.",
+                 "End every factual sentence with its source tag, like [S3]. Use only the facts and tags in this brief.",
+                 "Leave out anything under \"Needs checking\", or mark it [CHECK].",
+                 "Warm and plain. Short sentences, no em dashes, no hype words.",
+                 "Never invent a source, quote, date or number. Where sources disagree, say so.",
+                 "Name no living private person.",
+                 "Add a visual note wherever a listed picture or clip fits, using its file name and on-screen credit.",
+                 "Also write two Shorts of about 150 words each: one surprising fact, and one map or photo moment."]
+        L += ["", "## Script rules", "", *[f"- {r}" for r in rules], "", "## Ready-to-paste prompt", "", "Paste this with the whole brief attached or above it.", "",
+              "```text", f"Write the full narration script for a Yesterday's Everything episode: {run['episode']}.",
+              "Use the attached script brief as your only source of facts.", f"Build it around this surprising fact: {c.get('fact', '')}",
+              "Follow the story outline and every script rule in the brief.",
+              "Finish with a list of any claims you were unsure about, so I can check them.", "```", ""]
+        folder = os.path.join(store.root, run["playlist"], "Concepts")
+        os.makedirs(folder, exist_ok=True)
+        stem, k = f"{run['slug']}-{now():%Y-%m-%d}", 1
+        name = stem + ".md"
+        while os.path.exists(os.path.join(folder, name)):
+            k += 1
+            name = f"{stem}-{k}.md"
+        with open(os.path.join(folder, name), "x", encoding="utf-8") as f:
+            f.write("\n".join(L))
+        print("Script brief: " + os.path.join(folder, name))
+
+
+def cmd_concept(store, a):
+    """Replace the concept on a run, after facts are checked or the outline is written."""
+    run = store.run(a.run)
+    run["concept"] = read_json(a.concept) or stop(f"Can't find {a.concept}")
+    finish(store, run)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--root", default=os.environ.get("YE_ASSETS", DEFAULT_ROOT), help="the Playlists Assets folder")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    def add(name, fn, about, *args):
+        s = sub.add_parser(name, help=about)
+        s.set_defaults(fn=fn)
+        for names, kw in args:
+            s.add_argument(*names, **kw)
+
+    run = (("run",), {"help": "a run name, or 'latest'"})
+    add("stats", cmd_stats, "what past searches found")
+    add("alert", cmd_alert, "what just became public domain", (("--again",), {"action": "store_true"}))
+    add("test", cmd_test, "count images for each suggested fact", (("ideas",), {}))
+    add("check", cmd_check, "find repeats in a plan before searching", (("plan",), {}))
+    add("search", cmd_search, "run a plan and build the board", (("plan",), {}), (("--limit",), {"type": int, "default": 6}),
+        (("--again",), {"action": "store_true", "help": "run searches from the last 30 days again"}),
+        (("--partial",), {"action": "store_true", "help": "a follow-up search that covers only some shot types"}))
+    add("add", cmd_add, "add a guided search find to a board", run, (("item",), {}))
+    add("use", cmd_use, "set suggested uses, like 12=Thumbnail,Shorts", run, (("changes",), {"nargs": "+"}))
+    add("save", cmd_save, "save picks by number", run, (("numbers",), {"type": int, "nargs": "+"}),
+        (("--confirmed",), {"type": int, "nargs": "+", "default": [], "help": "'check first' numbers the user has approved"}))
+    add("pass", cmd_pass, "record passes, like 5=wrong-era", run, (("passes",), {"nargs": "+"}))
+    add("permission", cmd_permission, "add to the permission list", (("item",), {}))
+    add("concept", cmd_concept, "update a run's concept", run, (("concept",), {}))
+    add("brief", cmd_brief, "write script briefs", (("runs",), {"nargs": "+"}))
+    a = p.parse_args()
+    a.fn(Store(a.root), a)
+
+
+if __name__ == "__main__":
+    main()
