@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/wrangler.json",
   "name": "yesterdayseverything",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2026-10-01",
   // Only this folder is ever published. Nothing else in the repo goes public.
   "assets": { "directory": "./site/public" },
   // No public address until a domain is added here on purpose.
