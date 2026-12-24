@@ -56,7 +56,6 @@ Everything else can wait.
 **Look**
 - [x] **You:** design the logo and banner
 - [x] **Claude:** build a localhost page for looking through the brand kit
-- [ ] **You:** copy the `Branding` folder into your [Drive folder](https://drive.google.com/drive/folders/1QLs4w9Hy2ipHX6nSt8OP0YrCwqqkPK52) as a backup
 - [ ] **You:** make three layered thumbnail templates in Photoshop. The kit’s blanks are flat JPGs
 - [ ] **You:** design the title card, lower thirds and map style as stills. The kit has openings and labels to start from, but no map style
 - [ ] **Claude:** script the thumbnail exports from your templates
@@ -111,7 +110,7 @@ Everything else can wait.
 - **Later episodes:** not planning that far ahead yet.
 - **Website:** at purpleutter.com.
 - **Brand kit:** stays in `~/Desktop/Yesterdays Everything/Branding`. Claude works from that copy and never changes it.
-- **Design files:** Photoshop files stay on your Mac, with finished copies in your [Drive folder](https://drive.google.com/drive/folders/1QLs4w9Hy2ipHX6nSt8OP0YrCwqqkPK52). We don’t rely on Adobe storage.
+- **Design files:** Photoshop files stay on your Mac. We’re not using Google Drive or Adobe storage.
 - **Footage:** archives first, from the [Library of Congress](https://www.loc.gov/free-to-use/public-domain-films-from-the-national-film-registry) and [Prelinger Archives](https://help.archive.org/help/prelinger-archive/). Pexels, Coverr, Pixabay and Mixkit fill gaps. Every clip’s link and license goes in `rights.json`. Details are in “Film and stock footage” in the plan.
 - **Order:** admin first. The research agent, scripts and voice are on hold until Robyn says go.
 
@@ -127,5 +126,5 @@ The plan now has your footage sources, added Dec 24. The rest of it hasn’t cha
 
 ## Checked Dec 24
 - **Uploads:** I had warned that YouTube might lock API uploads to private. Google’s [revision history](https://developers.google.com/youtube/data/revision_history) says that limit ended Nov 2, 2026. Some older Google pages still show it, so we’ll test with one upload.
-- **Backups:** this Mac has no Time Machine backup set up, so finished videos would exist in one place only.
+- **Backups:** this Mac has no Time Machine backup set up, so finished videos and your brand kit exist in one place only.
 - **ElevenLabs Free:** its [help center](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform) says Free has no commercial license, and published audio must credit ElevenLabs in the title.

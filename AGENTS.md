@@ -38,7 +38,7 @@ Change a status only with `episode:move` or `moveEpisode()`, never by editing `s
 - Never upgrade a plan, start a subscription or buy anything. Only Robyn does that.
 - Use only this Figma file: https://www.figma.com/design/6PA962ouHc5oZ4pE8tz0Ep/Yesterday-s-Everything. Never open, edit or create any other Figma file. It's on a free plan, so don't rely on paid Figma features.
 - All design work follows Robyn's brand kit in `~/Desktop/Yesterdays Everything/Branding/yesterdays-everything-brand-kit/`. Read its `README.md` first, then the page for the look you're using. Use one look per video, and never redraw the logo. Read the kit from there. Don't change it or copy it into this repo.
-- Photoshop files stay on Robyn's Mac, in `design/`, which git ignores for PSDs. Robyn puts finished copies in Google Drive: https://drive.google.com/drive/folders/1QLs4w9Hy2ipHX6nSt8OP0YrCwqqkPK52. Don't rely on Adobe cloud storage.
+- Photoshop files stay on Robyn's Mac, in `design/`, which git ignores for PSDs. Don't use Google Drive or Adobe cloud storage for them.
 - Secrets come from environment variables only. Never commit or print one.
 - Every pipeline agent checks `PIPELINE_ENABLED` first and stops if it is off.
 - Nothing renders or uploads before Robyn merges the script. Nothing goes public before Robyn approves the upload.
