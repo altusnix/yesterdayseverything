@@ -18,6 +18,7 @@ from collections import Counter, defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import archives as ar  # noqa: E402
 import board  # noqa: E402
+import sheet  # noqa: E402
 
 DEFAULT_ROOT = "~/Desktop/Yesterdays Everything/Playlists Assets"
 SHOTS = {"wide": "Wide", "aerial-map": "Aerial or map", "people": "People at work", "details": "Close details",
@@ -70,7 +71,22 @@ class Store:
             stop(f"Can't find the assets folder: {self.root}\nPass its location with --root.")
         self.dir = os.path.join(self.root, "Search history")
         self.path = os.path.join(self.dir, "history.json")
+        self.wait_for_turn()
         self.data = read_json(self.path, {"searches": [], "items": {}, "runs": [], "permissions": [], "alert_year": None})
+
+    def wait_for_turn(self):
+        """One command at a time, so saving picks during a search can't lose either one's history."""
+        try:
+            import fcntl
+            os.makedirs(self.dir, exist_ok=True)
+            self.lock = open(os.path.join(self.dir, ".lock"), "w")
+            try:
+                fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                print("Another search or save is still running. Waiting for it to finish.", flush=True)
+                fcntl.flock(self.lock, fcntl.LOCK_EX)
+        except (ImportError, OSError):
+            pass  # some folders don't support locks
 
     def save(self):
         write_json(self.path, self.data)
@@ -111,7 +127,7 @@ def days_since(stamp):
 
 def term_archives(term):
     film = term["shot"] == "film"
-    names = term.get("archives") or (["prelinger", "newsreels", "loc"] if film else ["loc", "commons", "smithsonian"])
+    names = term.get("archives") or (["prelinger", "newsreels", "loc"] if film else ["loc", "commons", "smithsonian", "dpla"])
     for n in names:
         if n not in ar.SEARCHES:
             stop(f"Unknown archive '{n}'. Choose from: {', '.join(ar.SEARCHES)}")
@@ -128,6 +144,8 @@ def read_plan(path):
     for t in plan["terms"]:
         if t.get("shot") not in SHOTS or not t.get("term"):
             stop(f"Every term needs words and a shot from: {', '.join(SHOTS)}. Problem: {t}")
+        if "pixabay" in (t.get("archives") or []) and not plan.get("filler"):
+            stop("Pixabay is filler only. Add \"filler\": true to the plan if the user allowed filler in prompt 4.")
     return plan
 
 
@@ -271,18 +289,24 @@ def cmd_search(store, a):
                 if old and days_since(old["at"]) < RECENT_DAYS and not a.again:
                     print(f"skipped  {words!r} in {name}: ran {days_since(old['at'])} days ago")
                     run["searches"].append({"term": words, "archive": name, "shot": t["shot"], "skipped": True})
-                    if old["found"]:
+                    if old["usable"]:
                         break
                     continue
                 if down[name] >= 2:
                     break
                 try:
                     found = ar.SEARCHES[name](words, a.limit, years=years, film=film)
+                except ar.NoKey as e:
+                    down[name] = 2
+                    run["problems"].append(str(e))
+                    print(f"NO KEY   {e}")
+                    break
                 except (ar.ArchiveError, KeyError, TypeError, ValueError, AttributeError) as e:
                     down[name] += 1
                     run["problems"].append(f"{name}: {words!r} failed ({str(e) or type(e).__name__})")
                     print(f"FAILED   {words!r} in {name}: {e}")
                     break
+                down[name] = 0
                 removed, new, seen, usable = Counter(), 0, 0, 0
                 for pos, it in enumerate(found, 1):
                     how = {"term": words, "keyword": t.get("keyword", t["term"]), "added": t.get("added", ""),
@@ -302,7 +326,7 @@ def cmd_search(store, a):
                 store.data["searches"].append(rec)
                 run["searches"].append(rec)
                 print(f"found {len(found):3} usable {usable:3} new {new:3}  {words!r} in {name}")
-                if found:
+                if usable:
                     break
     for shot, label in SHOTS.items():
         if not any(r["shot"] == shot for r in run["results"]):
@@ -323,6 +347,32 @@ def finish(store, run):
     board.write(out, run, stats(store, run), readiness(run), store.root, SHOTS, USES, REASONS)
     write_csv(store)
     print("Board: " + out)
+    write_sheet(store)
+
+
+def write_sheet(store):
+    """One card for each asset ever found, from the run that saved it, or else the latest run that found it."""
+    rows = {}
+    for run_id in store.data["runs"]:
+        run = store.run(run_id)
+        for r in run["results"]:
+            old, known = rows.get(r["uid"]), store.data["items"].get(r["uid"], {})
+            credit, source = credits(r)
+            row = {**r, "run": run_id, "episode": run["episode"], "playlist": run["playlist"], "credit": credit, "source": source,
+                   "state": known.get("state", r["state"]), "saved_as": known.get("saved_as"), "bytes": known.get("bytes"),
+                   "saved_on": known.get("saved_on"), "passed_for": known.get("passed_for") if known.get("state") == "passed" else None, "also_on": []}
+            if old:
+                keep, other = (old, row) if known.get("run") == old["run"] else (row, old)
+                keep["also_on"] = [*old["also_on"], *row["also_on"], f"No. {other['n']} on {other['run']}"]
+                row = keep
+            rows[r["uid"]] = row
+    out = os.path.join(store.root, "Contact sheet.html")
+    sheet.write(out, list(rows.values()), stats(store), store.root, SHOTS, USES, f"{now():%B %-d, %Y}")
+    print("Contact sheet: " + out)
+
+
+def cmd_sheet(store, a):
+    write_sheet(store)
 
 
 def cmd_test(store, a):
@@ -383,8 +433,9 @@ def cmd_use(store, a):
     run = store.run(a.run)
     for change in a.changes:
         n, _, names = change.partition("=")
-        uses = [u for u in USES if u.lower() in [x.strip().lower() for x in names.split(",")]]
-        if not n.isdigit() or not uses:
+        asked = [re.sub(r"\W+", " ", x).strip().lower() for x in names.split(",")]
+        uses = [u for u in USES if re.sub(r"\W+", " ", u).lower() in asked]
+        if not n.isdigit() or not uses or len(uses) != len(set(asked)):
             stop(f"Write it like 12=Thumbnail,Shorts. Uses: {', '.join(USES)}")
         pick_rows(run, [int(n)])[0]["uses"] = uses
     finish(store, run)
@@ -401,10 +452,15 @@ def source_file(row):
         return ar.film_file(row["uid"].split(":", 1)[1])
     if row["archive"] == "nasa":
         return ar.nasa_file(row["uid"].split(":", 1)[1])
-    return row["file"] or stop(f"No. {row['n']} has no file link. Open {row['url']} and save it by hand.")
+    if row["archive"] == "dvids":
+        return ar.dvids_file(row["uid"].split(":", 1)[1])
+    return row["file"] or stop(f"No. {row['n']} has no file link. Open {row['url']}, download it, then run: save <run> {row['n']} --from <the file>")
 
 
 def credits(row):
+    if row["title"].startswith("Filler:"):  # never call a modern stock clip an archive photo
+        parts = [row["title"], row["creator"], row["collection"], row["rights"][:160], row["url"]]
+        return "Illustration only, " + row["collection"], ". ".join(p.rstrip(".") for p in parts if p)
     word = {"video": "film", "document": "document"}.get(row["kind"], "photo")
     holder = re.sub(r",.*", "", row["collection"]) or row["archive"]
     credit = f"Archive {word}, {holder}"
@@ -417,6 +473,8 @@ def credits(row):
 def cmd_save(store, a):
     run = store.run(a.run)
     failed = 0
+    if a.source and (len(a.numbers) != 1 or not os.path.isfile(os.path.expanduser(a.source))):
+        stop("--from takes one number and one file that exists.")
     for row in pick_rows(run, a.numbers):
         known = store.data["items"].get(row["uid"], {})
         if known.get("saved_as"):
@@ -428,7 +486,11 @@ def cmd_save(store, a):
             failed += 1
             continue
         try:
-            data = ar.fetch(source_file(row), group="file", gap=1, timeout=1500, binary=True)
+            if a.source:
+                with open(os.path.expanduser(a.source), "rb") as f:
+                    data = f.read()
+            else:
+                data = ar.fetch(source_file(row), group="file", gap=1, timeout=1500, binary=True)
         except (ar.ArchiveError, SystemExit) as e:
             print(f"No. {row['n']}: not saved. {e}")
             failed += 1
@@ -457,6 +519,9 @@ def cmd_save(store, a):
         with open(os.path.join(folder, name), "xb") as f:
             f.write(data)
         rel = f"{run['playlist']}/{folder_for(row)}/{name}"
+        wide, high = ar.measure(data)
+        if wide:
+            row["width"], row["height"] = wide, high
         credit, source = credits(row)
         log_path = os.path.join(store.root, run["playlist"], "rights.json")
         log = read_json(log_path, [])
@@ -466,10 +531,11 @@ def cmd_save(store, a):
             "collection": row["collection"], "source_url": row["url"], "rights_statement": row["rights"], "rights_basis": row["why"],
             "date_retrieved": now().isoformat()[:10], "ai_generated": False, "confirmed_by_user": row["status"] == "check",
             "episode": run["episode"], "shot": SHOTS[row["shot"]], "suggested_uses": row["uses"], "on_screen_credit": credit,
-            "description_source": source, "found_by": how, "also_found_by": row["found_by"][1:]})
+            "description_source": source, "width": row["width"], "height": row["height"], "bytes": len(data), "found_by": how, "also_found_by": row["found_by"][1:]})
         write_json(log_path, log)
         row["state"], row["saved_as"] = "saved", rel
-        store.data["items"][row["uid"]] = {**known, "state": "saved", "saved_as": rel, "sha256": digest, "look": row.get("look"), "run": run["id"]}
+        store.data["items"][row["uid"]] = {**known, "state": "saved", "saved_as": rel, "sha256": digest, "look": row.get("look"),
+                                           "run": run["id"], "bytes": len(data), "saved_on": now().isoformat()[:10]}
         store.save()  # after each file, so a stopped run never forgets what it saved
         print(f"No. {row['n']}: saved {rel} ({len(data) / 1e6:.1f} MB)")
     finish(store, run)
@@ -587,7 +653,7 @@ def stats(store, run=None):
     passed = Counter(r.get("passed_for") for r in run["results"] if r.get("passed_for")) if run else \
         Counter(v["passed_for"] for v in store.data["items"].values() if v.get("passed_for"))
     return {"terms": tally(searches, "term", hows), "keywords": tally(searches, "keyword", hows), "added": tally(searches, "added", hows),
-            "archives": tally(searches, "archive", hows), "removed": removed.most_common(), "passed": passed.most_common(),
+            "archives": tally(searches, "archive", hows), "filters": tally(searches, "filters", hows), "removed": removed.most_common(), "passed": passed.most_common(),
             "runs": len(store.data["runs"]), "picks": len(picks)}
 
 
@@ -725,10 +791,12 @@ def main():
     add("add", cmd_add, "add a guided search find to a board", run, (("item",), {}))
     add("use", cmd_use, "set suggested uses, like 12=Thumbnail,Shorts", run, (("changes",), {"nargs": "+"}))
     add("save", cmd_save, "save picks by number", run, (("numbers",), {"type": int, "nargs": "+"}),
-        (("--confirmed",), {"type": int, "nargs": "+", "default": [], "help": "'check first' numbers the user has approved"}))
+        (("--confirmed",), {"type": int, "nargs": "+", "default": [], "help": "'check first' numbers the user has approved"}),
+        (("--from",), {"dest": "source", "help": "a file the user already downloaded, for one number"}))
     add("pass", cmd_pass, "record passes, like 5=wrong-era", run, (("passes",), {"nargs": "+"}))
     add("permission", cmd_permission, "add to the permission list", (("item",), {}))
     add("concept", cmd_concept, "update a run's concept", run, (("concept",), {}))
+    add("sheet", cmd_sheet, "rebuild the contact sheet")
     add("brief", cmd_brief, "write script briefs", (("runs",), {"nargs": "+"}))
     a = p.parse_args()
     a.fn(Store(a.root), a)

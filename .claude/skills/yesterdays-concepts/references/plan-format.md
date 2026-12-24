@@ -35,8 +35,9 @@ Write these to a temporary folder. The script keeps its own copy of what it need
 - `look`: `navy`, `torn` or `press`, from `channel-notes.md`.
 - `filters.years` is optional, and a term's own `years` replaces it. Archives with poor dates return less with a year filter.
 - `filters.avoid`: words that keep a result off the board when they're in its title. Keep this short and exact.
+- `filler`: true only if the user allowed filler in prompt 4. `pixabay` needs it.
 - `shot`: `wide`, `aerial-map`, `people`, `details`, `documents`, `then-now`, `film` or `shorts`.
-- `archives`: `loc`, `newspapers`, `nasa`, `smithsonian`, `commons`, `prelinger`, `newsreels`. The last two hold only film. Leave it out for a sensible default.
+- `archives`: `loc`, `newspapers`, `nasa`, `smithsonian`, `commons`, `dpla`, `dvids`, `pixabay`, `prelinger`, `newsreels`. The last two hold only film. Leave it out for a sensible default.
 - `keyword` is the subject and `added` is the word from the "Words to add" list. The stats compare them, so fill both in.
 - In the outline, `assets` are board numbers and `shots` pulls in every saved pick of that type.
 

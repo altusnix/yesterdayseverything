@@ -3,6 +3,7 @@ import datetime
 import io
 import json
 import os
+import struct
 import sys
 import tempfile
 import unittest
@@ -31,6 +32,8 @@ class Rights(unittest.TestCase):
             "https://creativecommons.org/licenses/by-nc/3.0/": "skip", "CC BY-ND 2.0": "skip", "Editorial use only": "skip",
             "Not in the public domain": "check", "Publication may be restricted.": "check", "Rights unknown": "skip", "": "check",
             "All rights reserved": "skip", "Rights status not evaluated": "check",
+            "http://rightsstatements.org/vocab/NoC-US/1.0/": "use", "http://rightsstatements.org/vocab/InC/1.0/": "skip",
+            "http://rightsstatements.org/vocab/NoC-NC/1.0/": "skip", "http://rightsstatements.org/vocab/CNE/1.0/": "check",
         }.items():
             self.assertEqual(ar.judge(words)[0], want, words)
 
@@ -40,6 +43,55 @@ class Rights(unittest.TestCase):
 
     def test_a_date_alone_never_means_use(self):
         self.assertEqual(ar.judge("", 1900)[0], "check")
+
+
+class Archives(unittest.TestCase):
+    def test_sizes_are_read_from_the_file(self):
+        self.assertEqual(ar.measure(b"\x89PNG\r\n\x1a\n" + b"\0\0\0\rIHDR" + struct.pack(">II", 640, 480)), (640, 480))
+        tif = b"II*\0" + struct.pack("<IH", 8, 2) + struct.pack("<HHII", 256, 4, 1, 3292) + struct.pack("<HHIHH", 257, 3, 1, 4096, 0)
+        self.assertEqual(ar.measure(tif), (3292, 4096))
+        self.assertEqual(ar.measure(JPG + b"nonsense"), (0, 0))
+
+    def test_a_missing_key_is_named_and_nothing_is_sent(self):
+        with mock.patch.object(ar, "setting", lambda n: ""), mock.patch.object(ar, "fetch", side_effect=AssertionError):
+            for search in (ar.search_dpla, ar.search_dvids):
+                with self.assertRaises(ar.NoKey):
+                    search("ship", 3)
+
+    def answer(self, data):
+        return mock.patch.object(ar, "setting", lambda n: "k"), mock.patch.object(ar, "fetch_json", lambda url, **kw: data)
+
+    def test_dpla(self):
+        docs = [{"id": "a1", "dataProvider": {"name": "A library"}, "isShownAt": "http://lib.test/1", "object": "http://lib.test/t.jpg",
+                 "rights": "http://rightsstatements.org/vocab/NoC-US/1.0/",
+                 "sourceResource": {"title": ["Ore boat"], "date": [{"displayDate": "1912"}], "creator": ["Someone"]}},
+                {"id": "a2", "sourceResource": {"title": "Kept", "rights": ["All rights reserved"]}}]
+        key, web = self.answer({"docs": docs})
+        with key, web:
+            a, b = ar.search_dpla("ore boat", 5)
+        self.assertEqual((a["title"], a["year"], a["collection"], a["status"], a["file"]), ("Ore boat", 1912, "A library", "use", ""))
+        self.assertEqual(b["status"], "skip")
+
+    def test_dvids(self):
+        key, web = self.answer({"results": [{"id": "image:1", "title": "Cutter", "date": "1958-11-19T00:00:00Z", "credit": "Courtesy Photo",
+                                             "unit_name": "Coast Guard", "width": "4000", "height": 3000, "thumbnail": "https://d.test/t.jpg",
+                                             "url": "https://www.dvidshub.net/image/1"}]})
+        with key, web:
+            a, = ar.search_dvids("cutter", 5)
+        self.assertEqual((a["status"], a["width"], a["year"]), ("check", 4000, 1958))
+        key, web = self.answer({"results": {"files": [{"src": "https://d.test/s.mp4", "type": "video/mp4", "size": 5},
+                                                      {"src": "https://d.test/b.mp4", "type": "video/mp4", "size": 50}]}})
+        with key, web:
+            self.assertEqual(ar.dvids_file("video:1"), "https://d.test/b.mp4")
+
+
+    def test_pixabay_is_marked_filler_and_credited_honestly(self):
+        key, web = self.answer({"hits": [{"id": 5, "pageURL": "https://pixabay.com/photos/5", "tags": "boxcar, train", "user": "Sam",
+                                          "webformatURL": "https://p.test/w.jpg", "largeImageURL": "https://p.test/l.jpg"}]})
+        with key, web:
+            a, = ar.search_pixabay("boxcar", 1)
+        self.assertEqual((a["title"], a["status"], a["file"]), ("Filler: boxcar, train", "check", "https://p.test/l.jpg"))
+        self.assertEqual(collect.credits(a)[0], "Illustration only, Pixabay")
 
 
 class Runs(unittest.TestCase):
@@ -91,6 +143,13 @@ class Runs(unittest.TestCase):
     def test_every_shot_type_is_required(self):
         with self.assertRaises(SystemExit):
             self.do("search", self.file({**plan(), "terms": plan()["terms"][:3]}))
+
+    def test_filler_needs_the_users_yes(self):
+        p = plan()
+        p["terms"][0]["archives"] = ["pixabay"]
+        with self.assertRaises(SystemExit):
+            self.do("search", self.file(p))
+        self.do("search", self.file({**p, "filler": True}))
 
     def test_search_uses_backup_and_drops_duplicates_and_skips(self):
         self.do("search", self.file(plan()))
@@ -163,15 +222,56 @@ class Runs(unittest.TestCase):
         self.assertIn("1 picks", out)
         self.assertIn("wrong era (1)", out)
 
+    def sheet(self):
+        with open(os.path.join(self.root, "Contact sheet.html"), encoding="utf-8") as f:
+            return f.read()
+
+    def test_contact_sheet_lists_each_asset_once_with_its_data(self):
+        path = self.file(plan())
+        self.do("search", path)
+        n = self.number("wide")
+        self.do("save", "latest", n)
+        self.do("search", path, "--again")
+        page = self.sheet()
+        rows = {r["uid"] for r in self.latest()["results"]}
+        self.assertEqual(page.count('<article class="card"'), len(rows))
+        self.assertEqual(page.count('data-status="Saved"'), 1)
+        for words in ("Public domain", "wide term", "any year", "Housing/Images/test-houses-wide", "Archive photo", "Also on"):
+            self.assertIn(words, page)
+        self.assertNotIn("deleted since", page)
+        images = os.path.join(self.root, "Housing", "Images")
+        os.remove(os.path.join(images, os.listdir(images)[0]))
+        self.do("sheet")
+        self.assertIn("deleted since", self.sheet())
+
+    def test_a_missing_key_does_not_stop_the_run(self):
+        def none(*a, **k):
+            raise ar.NoKey("DPLA isn't connected yet")
+        p = plan()
+        for t in p["terms"][:3]:
+            t["archives"] = ["dpla", "commons"]
+        with mock.patch.dict(ar.SEARCHES, {"dpla": none}):
+            out = self.do("search", self.file(p))
+        self.assertEqual(out.count("NO KEY"), 1)
+        self.assertFalse(any(x["archive"] == "dpla" for x in collect.Store(self.root).data["searches"]))
+
+    def test_a_file_the_user_downloaded_can_be_saved(self):
+        self.do("search", self.file(plan()))
+        path = os.path.join(self.tmp.name, "mine.jpg")
+        with open(path, "wb") as f:
+            f.write(JPG + b"mine")
+        self.assertIn("saved Housing", self.do("save", "latest", self.number("wide"), "--from", path))
+
     def test_titles_cannot_break_the_board(self):
         evil = [ar.item("commons", "e", title="x", url="javascript:alert(1)", rights="CC0", creator="")]
         evil[0]["title"] = '<script>alert(1)</script>'
         with mock.patch.dict(ar.SEARCHES, {n: lambda *a, **k: [dict(evil[0])] for n in ar.SEARCHES}):
             self.do("search", self.file(plan()))
         with open(os.path.join(self.root, "Search history", "runs", self.latest()["id"], "board.html")) as f:
-            page = f.read()
-        self.assertNotIn("<script>alert", page)
-        self.assertNotIn('href="javascript', page)
+            pages = f.read(), self.sheet()
+        for page in pages:
+            self.assertNotIn("<script>alert", page)
+            self.assertNotIn('href="javascript', page)
 
 
 if __name__ == "__main__":

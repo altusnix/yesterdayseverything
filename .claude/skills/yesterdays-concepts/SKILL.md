@@ -1,6 +1,6 @@
 ---
 name: yesterdays-concepts
-description: Concept builder and asset collector for the Yesterday's Everything YouTube channel. Asks four short prompts with researched suggestions, turns the answers into a concept, searches free archives for photos, maps, documents and film, and builds a picture board to pick from. Use it whenever the user wants to find a concept, story angle, images, footage, B-roll or thumbnail pictures for an episode or playlist, asks for a new asset search, wants to save or pass on numbered picks from a board, asks for search stats, or wants to export a concept or script brief.
+description: Concept builder and asset collector for the Yesterday's Everything YouTube channel. Asks four short prompts with researched suggestions, turns the answers into a concept, searches free archives for photos, maps, documents and film, and builds a picture board to pick from. Use it whenever the user wants to find a concept, story angle, images, footage, B-roll or thumbnail pictures for an episode or playlist, asks for a new asset search, wants to save or pass on numbered picks from a board, asks for search stats or a contact sheet, or wants to export a concept or script brief.
 ---
 
 # YesterdaysConcepts
@@ -105,7 +105,9 @@ The board's button copies a line like "Save 3, 8. Pass on 5 (too generic)." Run:
 
 "Check first" items aren't saved until the user approves that item. Show them the rights wording and the problem, then add `--confirmed 8`. Never confirm for them.
 
-Files keep their original shape, at the largest size the archive gives. They go in the playlist's `Images`, `Videos` or `Documents` folder, and each gets an entry in that playlist's `rights.json` with its on-screen credit and description line. Nothing is overwritten and nothing saves twice. Don't write to `Scripts` or `Icons`.
+If an item has no direct file, which is common for DPLA, give the user its page. Once they've downloaded it, run `collect.py save latest 8 --from <the file>`.
+
+Files keep their original shape, at the largest size the archive gives. The Library of Congress often gives a large TIF. Photoshop and Preview open those. They go in the playlist's `Images`, `Videos` or `Documents` folder, and each gets an entry in that playlist's `rights.json` with its on-screen credit and description line. Nothing is overwritten and nothing saves twice. Don't write to `Scripts` or `Icons`.
 
 This skill doesn't change an episode's status or its `episodes/` folder. Those wait until the script is approved.
 
@@ -118,6 +120,10 @@ When the user asks to export the concept, or once picks are saved:
 3. Run `collect.py brief latest`, or name several runs for a batch.
 
 It saves a Markdown file in the playlist's `Concepts` folder, ending in a ready-to-paste prompt. If the user wants to edit it online, offer a Claude Doc too. Don't write the script here.
+
+## Contact sheet
+
+`Contact sheet.html`, in the assets folder, shows every asset ever found, with a medium picture, its file, size, rights wording, credits, suggested uses, search term, keyword, added word, filters, archive and how those searches did. It opens on saved picks and can filter to the rest. It rebuilds itself after every search, save and pass. Run `collect.py sheet` to rebuild it by hand, such as after files were moved. Offer to open it once picks are saved, or when the user asks to see everything. It prints to PDF from the browser.
 
 ## Stats
 

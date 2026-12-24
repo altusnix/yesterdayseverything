@@ -1,9 +1,11 @@
 """Archive searches and the rights check. Standard library only, plus the curl command."""
 import datetime
 import html
+import itertools
 import json
 import os
 import re
+import struct
 import subprocess
 import time
 import urllib.parse
@@ -16,21 +18,32 @@ class ArchiveError(Exception):
     pass
 
 
-def fetch(url, group="", gap=0.0, timeout=60, binary=False):
-    """GET with curl. `gap` is the least number of seconds between calls in one group."""
+class NoKey(ArchiveError):
+    """The archive needs a free key that isn't in .env yet."""
+
+
+def fetch(url, group="", gap=0.0, timeout=60, binary=False, part=None, retry=True):
+    """GET with curl. `gap` is the least number of seconds between calls in one group. `part` is a byte range, like (0, 999)."""
+    url = urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]")
     wait = _last.get(group, 0) + gap - time.time()
     if gap and wait > 0:
         time.sleep(wait)
     _last[group] = time.time()
     done = subprocess.run(
         ["curl", "-sSL", "--proto", "=https,http", "--max-time", str(timeout), "-A", AGENT,
-         "-w", "\n%{http_code}", "--", url],
+         *(["-r", f"{part[0]}-{part[1]}"] if part else []), "-w", "\n%{http_code} %header{retry-after}", "--", url],
         capture_output=True)
     if done.returncode:
         raise ArchiveError(done.stderr.decode("utf-8", "replace").strip()[:200] or "no answer")
-    body, _, code = done.stdout.rpartition(b"\n")
-    if code != b"200":
-        raise ArchiveError(f"HTTP {code.decode()}")
+    body, _, tail = done.stdout.rpartition(b"\n")
+    code, _, later = tail.decode("ascii", "replace").partition(" ")
+    if code in ("429", "502", "503", "504") and retry:  # busy: wait as long as it asks, once
+        wait = int(later) if later.strip().isdigit() else 10
+        if wait <= 90:
+            time.sleep(wait + 1)
+            return fetch(url, group, gap, timeout, binary, part, retry=False)
+    if code not in ("200", "206"):
+        raise ArchiveError(f"HTTP {code}" + (", too many requests. Try again later" if code == "429" else ""))
     return body if binary else body.decode("utf-8", "replace")
 
 
@@ -79,8 +92,9 @@ SKIP = [
     (r"no-?\s?deriv|\bnd\b|-nd(-|\b)", "no changes allowed"),
     (r"editorial use only", "editorial use only"),
     (r"all rights reserved", "all rights reserved"),
+    (r"rightsstatements\.org/\w+/inc", "in copyright"),
 ]
-USE = r"public\s?domain|\bcc0\b|no known (copyright )?restriction|no known copyright|publicdomain/(mark|zero)|\bpd-|u\.?s\.? government work"
+USE = r"public\s?domain|\bcc0\b|no known (copyright )?restriction|no known copyright|publicdomain/(mark|zero)|\bpd-|u\.?s\.? government work|rightsstatements\.org/\w+/(noc-us|nkc)\b"
 DOUBT = r"not (in the )?public domain|may be (restricted|protected)|might be|rights status not evaluated|unless otherwise|except"
 LICENSED = r"\bcc[ -]by|creativecommons\.org/licenses/by"
 
@@ -110,11 +124,47 @@ def item(archive, key, **f):
     status, why = f.pop("verdict", None) or judge(f.get("rights"), year)
     return {
         "uid": f"{archive}:{key}", "archive": archive, "title": text(f.get("title"))[:240] or "Untitled",
-        "creator": text(f.get("creator"))[:200], "date": text(f.get("date"))[:80], "year": year,
+        "creator": text(f.get("creator"))[:200], "date": re.sub(r"^(\d{4})-01-01(T.*)?$", r"\1", text(f.get("date"))[:80]), "year": year,
         "collection": text(f.get("collection"))[:200], "url": https(f.get("url")), "thumb": https(f.get("thumb")),
         "file": https(f.get("file")), "width": int(f.get("width") or 0), "height": int(f.get("height") or 0),
         "kind": kind, "rights": text(f.get("rights"))[:1200], "status": status, "why": why,
     }
+
+
+def measure(data, more=None):
+    """Width and height from the first bytes of a picture, or 0, 0. `more(start, end)` reads further into the file."""
+    try:
+        if data[:8] == b"\x89PNG\r\n\x1a\n":
+            return struct.unpack(">II", data[16:24])
+        if data[:4] == b"GIF8":
+            return struct.unpack("<HH", data[6:10])
+        if data[:2] == b"\xff\xd8":
+            at = 2
+            while at < len(data):
+                if data[at] != 0xFF:
+                    return 0, 0
+                mark = data[at + 1]
+                if mark == 0xFF:
+                    at += 1
+                    continue
+                if 0xC0 <= mark <= 0xCF and mark not in (0xC4, 0xC8, 0xCC):
+                    h, w = struct.unpack(">HH", data[at + 5:at + 9])
+                    return w, h
+                at += 2 + struct.unpack(">H", data[at + 2:at + 4])[0]
+        if data[:4] in (b"II*\x00", b"MM\x00*"):
+            e = "<" if data[:2] == b"II" else ">"
+            at, size = struct.unpack(e + "I", data[4:8])[0], {}
+            if more and at + 2000 > len(data):  # a TIF can keep its details at the very end
+                data, at = more(at, at + 1999), 0
+            for i in range(struct.unpack(e + "H", data[at:at + 2])[0]):
+                row = data[at + 2 + i * 12:at + 14 + i * 12]
+                tag, kind = struct.unpack(e + "HH", row[:4])
+                if tag in (256, 257):
+                    size[tag] = struct.unpack(e + ("H" if kind == 3 else "I"), row[8:10] if kind == 3 else row[8:12])[0]
+            return size.get(256, 0), size.get(257, 0)
+    except (struct.error, IndexError):
+        pass
+    return 0, 0
 
 
 # --- Automatic archives -----------------------------------------------------
@@ -123,48 +173,89 @@ LOC_GAP = 3.3  # keeps under 20 a minute
 
 
 def loc_file(resources):
-    """The largest picture or film listed on a Library of Congress item page."""
-    best = ("", 0, 0, "image")
+    """The largest picture or film on a Library of Congress item page, and a medium one for the preview."""
+    best, medium, master = ("", 0, 0, "image"), "", ("", 0)
     for res in resources or []:
         for group in res.get("files") or []:
             for f in group if isinstance(group, list) else [group]:
                 mime, url = f.get("mimetype") or "", f.get("url") or ""
+                w, h = int(f.get("width") or 0), int(f.get("height") or 0)
                 if not url:
                     continue
-                w, h = int(f.get("width") or 0), int(f.get("height") or 0)
                 if mime.startswith("video/mp4"):
-                    return url, w, h, "video"
-                if mime in ("image/jpeg", "image/tiff", "image/png", "image/gif") and w * h >= best[1] * best[2]:
+                    return url, w, h, "video", ""
+                if mime == "image/tiff" and not w * h and int(f.get("size") or 0) > master[1]:
+                    master = (url, int(f.get("size") or 0))
+                if mime in ("image/jpeg", "image/tiff", "image/png", "image/gif"):
                     # Same size in two formats: a JPEG opens everywhere.
-                    if w * h > best[1] * best[2] or mime == "image/jpeg" or not best[0]:
+                    if w * h > best[1] * best[2] or not best[0] or (w * h == best[1] * best[2] and mime == "image/jpeg"):
                         best = (url, w, h, "image")
-    return best
+                    if mime == "image/jpeg" and 400 <= max(w, h) <= 1100 and not medium:
+                        medium = url
+        if best[0] or master[0]:
+            break  # later pages of the same item, such as the backs of prints
+    if master[0]:  # the archive doesn't list the size of its master scans, so read it from the file
+        try:
+            def read(start, end):
+                return fetch(master[0], group="tile", gap=0.3, timeout=30, binary=True, part=(start, end))
+
+            w, h = measure(read(0, 4095), read)
+            if w * h > best[1] * best[2]:
+                best = (master[0], w, h, "image")
+        except ArchiveError:
+            pass
+    return (*best, medium)
+
+
+def preview(images):
+    """The first preview at least 400 pixels long, from links that end like #h=512&w=640."""
+    images = [i for i in images or [] if isinstance(i, str) and "/text-services/" not in i and ".svg" not in i]
+
+    def longest(url):
+        return max([int(n) for n in re.findall(r"[hw]=(\d+)", url.partition("#")[2])] or [0])
+
+    return next((i for i in images if longest(i) >= 400), images[-1] if images else "")
+
+
+def loc_collection(rec, row):
+    """"Library of Congress, Prints and Photographs Division", without the address or catalog names."""
+    where = re.sub(r"\b(the )?library of congress\b|\bwashington, d\.?c\.?.*", "", text(rec.get("repository")), flags=re.I).strip(" ,;")
+    if not where:
+        parts = row.get("partof") or []
+        parts = [text(p) for p in (parts if isinstance(parts, list) else [parts])]
+        where = next((p.capitalize() for p in parts if not re.search(r"catalog|library of congress|high demand|prints and photo", p, re.I)), "")
+    return "Library of Congress" + (", " + where[:100] if where else "")
 
 
 def loc_item(row):
     """Search results leave out the rights line, so read the item's own page."""
     page = fetch_json(query(https(row["id"]).split("?")[0], fo="json"), group="loc", gap=LOC_GAP)
     rec = page.get("item") or {}
-    url, w, h, kind = loc_file(page.get("resources"))
-    images = [i for i in (row.get("image_url") or rec.get("image_url") or []) if isinstance(i, str)]
+    url, w, h, kind, medium = loc_file(page.get("resources"))
+    images = row.get("image_url") or rec.get("image_url")
     rights = rec.get("rights_information") or rec.get("rights_advisory") or rec.get("rights") or row.get("rights")
     return item(
         "loc", https(row["id"]).rstrip("/").split("/")[-1], title=row.get("title") or rec.get("title"),
         creator=rec.get("contributor_names") or row.get("contributor"), date=row.get("date") or rec.get("date"),
-        collection="Library of Congress, " + (text(rec.get("repository") or row.get("partof"))[:120] or "general collections"),
-        url=row["id"], thumb=images[0] if images else "", file=url or (images[-1] if images else ""),
+        collection=loc_collection(rec, row),
+        url=row["id"], thumb=medium or preview(images), file=url or preview(images),
         width=w, height=h, kind=kind, rights=rights)
 
 
 def search_loc(term, limit, years=None, film=False):
     dates = f"{years[0]}/{years[1]}" if years else None
-    base = "https://www.loc.gov/film-and-videos/" if film else "https://www.loc.gov/photos/"
-    urls = [base] if film else [base, "https://www.loc.gov/maps/"] if re.search(r"\b(map|chart|plan|bird)", term, re.I) else [base]
+    # Early and historic films. The wider film search is mostly recent talks and interviews with living people.
+    urls = ["https://www.loc.gov/collections/national-screening-room/"] if film else ["https://www.loc.gov/photos/"]
+    if not film and re.search(r"\b(map|chart|plan|bird)", term, re.I):
+        urls.insert(0, "https://www.loc.gov/maps/")
+        term = re.sub(r"\s*\bmaps?\b\s*", " ", term, flags=re.I).strip() or term
     rows = []
     for u in urls:
-        data = fetch_json(query(u, q=term, fo="json", c=limit, at="results", dates=dates), group="loc", gap=LOC_GAP)
-        rows += [r for r in data.get("results") or [] if "/item/" in str(r.get("id"))]
-    return [loc_item(r) for r in rows[:limit]]
+        data = fetch_json(query(u, q=term, fo="json", c=limit, at="results", dates=dates,
+                                fa=None if film else "online-format:image"), group="loc", gap=LOC_GAP)
+        rows.append([r for r in data.get("results") or [] if "/item/" in str(r.get("id"))])
+    mixed = [r for pair in itertools.zip_longest(*rows) for r in pair if r]  # so maps and photos both get in
+    return [loc_item(r) for r in mixed[:limit]]
 
 
 def search_newspapers(term, limit, years=None, film=False):
@@ -173,13 +264,16 @@ def search_newspapers(term, limit, years=None, film=False):
         dates=f"{years[0]}/{years[1]}" if years else None), group="loc", gap=LOC_GAP)
     out = []
     for r in (data.get("results") or [])[:limit]:
-        images = [i for i in r.get("image_url") or [] if isinstance(i, str)]
+        thumb = preview(r.get("image_url"))
         year = year_of(r.get("date"))
         free = year and year < public_domain_before()
+        size = re.search(r"/pct:([\d.]+)/.*#h=(\d+)&w=(\d+)", thumb)
+        scale = 100 / float(size.group(1)) if size else 0
         out.append(item(
             "newspapers", re.sub(r"^https?://www\.loc\.gov/", "", str(r.get("id"))).strip("/"),
             title=r.get("title"), date=r.get("date"), collection="Library of Congress, Chronicling America",
-            url=r.get("url") or r.get("id"), thumb=images[0] if images else "", file=images[-1] if images else "", kind="document",
+            url=r.get("url") or r.get("id"), thumb=thumb, file=re.sub(r"/pct:[\d.]+/", "/pct:100/", thumb.partition("#")[0]),
+            width=int(size.group(3)) * scale if size else 0, height=int(size.group(2)) * scale if size else 0, kind="document",
             rights=f"Newspaper page published {r.get('date')}",
             verdict=("use", f"published before {public_domain_before()}, so public domain in the US") if free
             else ("check", "published too recently to be public domain by date")))
@@ -258,9 +352,93 @@ def search_commons(term, limit, years=None, film=False):
     return out
 
 
+def key_for(name, service):
+    key = setting(name)
+    if not key:
+        raise NoKey(f"{service} isn't connected yet. It needs a free {name} in .env")
+    return key
+
+
+def search_dpla(term, limit, years=None, film=False):
+    """Records from thousands of US libraries. The full-size file usually stays on the holding library's own page."""
+    data = fetch_json(query("https://api.dp.la/v2/items", **{
+        "q": term, "page_size": limit, "sourceResource.type": '"moving image"' if film else "image",
+        "sourceResource.date.after": years[0] if years else None, "sourceResource.date.before": years[1] if years else None,
+        "api_key": key_for("DPLA_API_KEY", "DPLA")}), group="dpla", gap=0.5)
+    out = []
+    for d in (data.get("docs") or [])[:limit]:
+        about = d.get("sourceResource") or {}
+        dates = about.get("date") or []
+        dates = [x.get("displayDate") if isinstance(x, dict) else x for x in (dates if isinstance(dates, list) else [dates])]
+        holder = d.get("dataProvider")
+        holder = holder.get("name") if isinstance(holder, dict) else holder
+        thumb = d.get("object")
+        thumb = thumb.get("@id") if isinstance(thumb, dict) else thumb[0] if isinstance(thumb, list) and thumb else thumb
+        files = d.get("mediaMaster") or []
+        files = [files] if isinstance(files, str) else files
+        out.append(item(
+            "dpla", d.get("id"), title=about.get("title"), creator=about.get("creator"), date=dates[:1],
+            collection=text(holder) or "Digital Public Library of America", url=text(d.get("isShownAt")) or f"https://dp.la/item/{d.get('id')}",
+            thumb=thumb, file=files[0] if files else "", kind="video" if film else "image",
+            rights=[d.get("rights"), about.get("rights")]))
+    return out
+
+
+def search_dvids(term, limit, years=None, film=False):
+    """Military and Coast Guard photos and film."""
+    data = fetch_json(query("https://api.dvidshub.net/search", **{
+        "q": term, "type[]": "video" if film else "image", "max_results": limit, "sort": "score", "thumb_width": 640,
+        "from_date": f"{years[0]}-01-01T00:00:00Z" if years else None, "to_date": f"{years[1]}-12-31T23:59:59Z" if years else None,
+        "api_key": key_for("DVIDS_API_KEY", "DVIDS")}), group="dvids", gap=0.5)
+    out = []
+    for d in (data.get("results") or [])[:limit]:
+        credit = text(d.get("credit"))
+        out.append(item(
+            "dvids", d.get("id"), title=d.get("title"), creator=credit, date=str(d.get("date") or "")[:10],
+            collection=", ".join(x for x in ("DVIDS", text(d.get("unit_name"))) if x), url=d.get("url"), thumb=d.get("thumbnail"),
+            width=d.get("width"), height=d.get("height"), kind="video" if film else "image",
+            rights="DVIDS: in the public domain unless other copyright status is indicated. Credit: " + (credit or "not listed"),
+            verdict=("check", "someone outside the government supplied it, so ask them" if re.search("courtesy", credit, re.I) else
+                     "public domain unless its page says otherwise. Check the page, the people shown and any logos")))
+    return out
+
+
+def search_pixabay(term, limit, years=None, film=False):
+    """Modern filler only. Nothing here is historical, and some of it is AI-made."""
+    data = fetch_json(query("https://pixabay.com/api/videos/" if film else "https://pixabay.com/api/", q=term[:100], per_page=max(3, limit),
+                            image_type=None if film else "photo", video_type="film" if film else None, safesearch="true",
+                            key=key_for("PIXABAY_API_KEY", "Pixabay")), group="pixabay", gap=1)
+    out = []
+    for d in (data.get("hits") or [])[:limit]:
+        sizes = [v for v in (d.get("videos") or {}).values() if v.get("url")]
+        big = max(sizes, key=lambda v: int(v.get("width") or 0), default={})
+        out.append(item(
+            "pixabay", d.get("id"), title="Filler: " + text(d.get("tags")), creator=d.get("user"), collection="Pixabay", url=d.get("pageURL"),
+            thumb=big.get("thumbnail") if film else d.get("webformatURL"), file=big.get("url") if film else d.get("largeImageURL"),
+            width=big.get("width") if film else d.get("webformatWidth"), height=big.get("height") if film else d.get("webformatHeight"),
+            kind="video" if film else "image", rights="Pixabay Content License",
+            verdict=("check", "modern filler. Check it isn't AI-made and shows no logo, recognizable person or real event")))
+    return out
+
+
+def dvids_file(asset):
+    """The full-size photo, or the largest MP4."""
+    d = fetch_json(query("https://api.dvidshub.net/asset", id=asset, api_key=key_for("DVIDS_API_KEY", "DVIDS")), group="dvids", gap=0.5)
+    d = d.get("results") or {}
+    films = [f for f in d.get("files") or [] if f.get("src") and "mp4" in str(f.get("type"))]
+    url = max(films, key=lambda f: int(f.get("size") or 0))["src"] if films else "" if asset.startswith("video") else d.get("image")
+    return https(url) or fail("no file on its page")
+
+
+def fail(message):
+    raise ArchiveError(message)
+
+
 def search_archive_org(collection, term, limit, years):
     safe = re.sub(r'[^\w\s.\'-]', " ", term)
     q = f"collection:{collection} AND ({safe}) AND mediatype:movies"
+    if collection == "prelinger":
+        q += " AND licenseurl:[* TO *]"  # films with no license can't be used anyway
     if years:
         q += f" AND date:[{years[0]}-01-01 TO {years[1]}-12-31]"
     data = fetch_json(query("https://archive.org/advancedsearch.php", **{
@@ -292,6 +470,7 @@ def search_newsreels(term, limit, years=None, film=True):
 SEARCHES = {
     "loc": search_loc, "newspapers": search_newspapers, "nasa": search_nasa, "smithsonian": search_smithsonian,
     "commons": search_commons, "prelinger": search_prelinger, "newsreels": search_newsreels,
+    "dpla": search_dpla, "dvids": search_dvids, "pixabay": search_pixabay,
 }
 FILM_ONLY = {"prelinger", "newsreels"}
 
