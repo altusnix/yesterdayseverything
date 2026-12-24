@@ -163,7 +163,7 @@ def read_plan(path):
         if t.get("shot") not in ALL or not t.get("term"):
             stop(f"Every term needs words and a shot from: {', '.join(ALL)}. Problem: {t}")
         if "pixabay" in (t.get("archives") or []) and t["shot"] != "graphics" and not plan.get("filler"):
-            stop("Pixabay is filler only. Add \"filler\": true to the plan if the user allowed filler in prompt 4.")
+            stop("Pixabay is filler only. Add \"filler\": true to the plan if the user allowed filler in Prompt 5.")
     return plan
 
 
@@ -180,6 +180,58 @@ def need_playlist(store, plan):
 
 def cmd_playlists(store, a):
     print("\n".join(f"{i}. {n}" for i, n in enumerate(playlists(store), 1)) or "No playlist folders yet.")
+
+
+COMMON = set("""a an and are as at by for from how in into is it its of on or that the this to was were what when who why with your
+american built first great greatest history lake lakes made michigan michigans new old story town true world""".split())
+
+
+def key_words(value):
+    """The words that say what a topic is about, with plurals and possessives folded together."""
+    words = re.findall(r"[a-z0-9]+", slug(re.sub(r"['\u2019]s\b", "", str(value)), 400).replace("-", " "))
+    return {w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in words if w not in COMMON}
+
+
+def past_topics(store):
+    """Every topic searched so far, plus the concept and script files in each playlist folder."""
+    topics = {}
+    for run_id in store.data["runs"]:
+        run = store.run(run_id)
+        c = run["concept"]
+        t = topics.setdefault((run["playlist"], run["slug"]), {"playlist": run["playlist"], "name": run["episode"], "facts": [], "details": [], "keywords": [],
+                                                               "saved": 0})
+        t["last"] = run["at"][:10]
+        t["facts"] += [x for x in (c.get("fact"), c.get("idea")) if x and x not in t["facts"]]
+        t["details"] += [x for x in c.get("details") or [] if x not in t["details"]]
+        t["keywords"] += [x for x in dict.fromkeys(s["keyword"] for s in run["searches"] if s.get("keyword")) if x not in t["keywords"]]
+        t["saved"] += sum(r["state"] == "saved" and store.data["items"].get(r["uid"], {}).get("run") == run_id for r in run["results"])
+    files = [{"playlist": p, "name": os.path.splitext(n)[0], "file": f"{p}/{kind}/{n}"} for p in playlists(store) for kind in ("Concepts", "Scripts")
+             if os.path.isdir(os.path.join(store.root, p, kind)) for n in sorted(os.listdir(os.path.join(store.root, p, kind))) if n[0] not in "._"]
+    return list(topics.values()), files
+
+
+def cmd_topics(store, a):
+    """What's been covered, so new topics can be fresh."""
+    topics, files = past_topics(store)
+    if a.compare:
+        for idea in a.compare:
+            mine, hits = key_words(idea), []
+            for t in [*topics, *files]:
+                about = key_words(" ".join([t["name"], *t.get("facts", []), *t.get("details", [])]))
+                shared = mine & about
+                if len(shared) >= 2 or (shared and shared == mine) or shared & key_words(t["name"]):
+                    hits.append(f"  close to {t['name']!r} in {t['playlist']} (shares: {', '.join(sorted(shared))})")
+            print(f"{'CHECK' if hits else 'NEW  '} {idea}", *hits, sep="\n")
+        return
+    for t in topics:
+        print(f"{t['playlist']}: {t['name']} (last searched {t['last']}, {t['saved']} saved)")
+        for label, words in (("About", t["facts"]), ("Details", t["details"]), ("Keywords", t["keywords"])):
+            if words:
+                print(f"  {label}: {'; '.join(words)}")
+    if files:
+        print("\nCONCEPT AND SCRIPT FILES\n" + "\n".join("  " + f["file"] for f in files))
+    if not topics and not files:
+        print("Nothing covered yet.")
 
 
 def missing_shots(plan):
@@ -314,6 +366,8 @@ def cmd_search(store, a):
     need_playlist(store, plan)
     if missing_shots(plan) and not a.partial:
         stop("Every run covers all eight shot types, graphics and sounds. Missing: " + ", ".join(ALL[s] for s in missing_shots(plan)))
+    if plan.get("approved") is not True:
+        stop("Show the user the concept first. Set \"approved\": true in the plan only after they say yes to collecting.")
     at = now()
     base = f"{at:%Y-%m-%d}-{plan['slug']}"
     n, run_id = 1, base
@@ -762,6 +816,7 @@ def cmd_brief(store, a):
 
         L += [f"# Script brief: {run['episode']}", "", f"Playlist: {run['playlist']}. Made {now():%B %-d, %Y}.", "", "## Concept", "",
               f"- **Surprising fact:** {c.get('fact', '')}", f"- **Subject idea:** {c.get('idea', '')}", f"- **Why it matters today:** {c.get('today', '')}"]
+        L += [f"- **{label}:** {c[k]}" for k, label in (("story", "The story"), ("ours", "What makes it ours")) if c.get(k)]
         if c.get("details"):
             L.append(f"- **Years, places, people and old names:** {', '.join(c['details'])}")
         L += ["", "## Checked facts", "", *(map(line, solid) if solid else ["None yet. Check the facts below against a primary source first."])]
@@ -823,6 +878,8 @@ def main():
 
     run = (("run",), {"help": "a run name, or 'latest'"})
     add("playlists", cmd_playlists, "list the playlist folders")
+    add("topics", cmd_topics, "what's been covered, in every playlist",
+        (("--compare",), {"nargs": "+", "metavar": "TOPIC", "help": "flag new ideas that are close to a past topic"}))
     add("stats", cmd_stats, "what past searches found")
     add("alert", cmd_alert, "what just became public domain", (("--again",), {"action": "store_true"}))
     add("test", cmd_test, "count images for each suggested fact", (("ideas",), {}))

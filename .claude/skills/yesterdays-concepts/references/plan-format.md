@@ -10,10 +10,13 @@ Write these to a temporary folder. The script keeps its own copy of what it need
   "slug": "sears-houses",
   "playlist": "Housing",
   "filters": {"years": [1908, 1940], "avoid": ["Aladdin"]},
+  "approved": false,
   "concept": {
+    "story": "In 1908 Sears began selling houses by mail. The parts came by train, and the buyer built it.",
     "fact": "A whole house came by train, in up to 30,000 pieces.",
     "idea": "The boxcar as the delivery truck for a house",
     "today": "",
+    "ours": "Told through the boxcar, not the catalog",
     "details": ["1908 to 1940", "Honor Bilt"],
     "facts": [
       {"id": "S1", "text": "Up to 30,000 pieces came in one or two boxcars.", "quote": "", "source": "Hagley Museum",
@@ -29,12 +32,14 @@ Write these to a temporary folder. The script keeps its own copy of what it need
 }
 ```
 
+- `approved`: true only after the user has seen the concept and said yes to collecting. The search stops without it.
+- `story`, `today` and `ours` are the lines from the concept you showed the user.
 - `slug`: short, lowercase, with hyphens. It starts every file name, so keep it the same for every run of an episode.
 - `playlist`: the exact folder name, from `collect.py playlists`. The search stops if there's no such folder.
-- `episode`: the subject chosen in Prompt 2, using the backlog title when it matches one.
+- `episode`: the topic chosen in Prompt 2, using the backlog title when it matches one.
 - `filters.years` is optional, and a term's own `years` replaces it. Archives with poor dates return less with a year filter.
 - `filters.avoid`: words that keep a result off the board when they're in its title. Keep this short and exact.
-- `filler`: true only if the user allowed filler in prompt 4. `pixabay` needs it.
+- `filler`: true only if the user allowed filler in Prompt 5. `pixabay` needs it.
 - `shot`: `wide`, `aerial-map`, `people`, `details`, `documents`, `then-now`, `film`, `shorts`, `graphics` or `sounds`. A full run needs all ten.
 - `archives`: `loc`, `newspapers`, `nasa`, `smithsonian`, `commons`, `dpla`, `dvids`, `pixabay`, `prelinger`, `newsreels`, `nara`. `prelinger` and `newsreels` hold only film. Graphics come from `commons`, `pixabay` and `dvids`. Sounds come from `commons`, `nara`, `dpla` and `nasa`, whose sounds are mostly podcasts. Leave it out for a sensible default.
 - `keyword` is the subject and `added` is the word from the "Words to add" list. The stats compare them, so fill both in.

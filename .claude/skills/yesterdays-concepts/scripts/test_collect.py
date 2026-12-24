@@ -18,7 +18,7 @@ JPG = b"\xff\xd8\xff\xe0"
 
 
 def plan(**extra):
-    return {"episode": "Test houses", "slug": "test-houses", "playlist": "Housing",
+    return {"episode": "Test houses", "slug": "test-houses", "playlist": "Housing", "approved": True,
             "concept": {"fact": "A fact", "facts": [{"id": "S1", "text": "Yes", "checked": True}, {"id": "S2", "text": "Maybe"}]},
             "terms": [{"term": f"{s} term", "backup": s, "shot": s, "keyword": "house", "archives": ["prelinger" if s == "film" else "commons"]}
                       for s in collect.ALL], **extra}
@@ -168,6 +168,24 @@ class Runs(unittest.TestCase):
         self.assertEqual(self.do("playlists").split("\n")[:-1], ["1. Crimes", "2. Housing", "3. Ships"])
         with self.assertRaisesRegex(SystemExit, "Choose from: Crimes, Housing, Ships"):
             self.do("search", self.file({**plan(), "playlist": "Old Crimes"}))
+
+    def test_past_topics_are_listed_and_compared(self):
+        self.assertIn("Nothing covered", self.do("topics"))
+        self.do("search", self.file({**plan(), "episode": "The Carl D. Bradley: Lake Michigan's 1958 wreck", "slug": "bradley"}))
+        scripts = os.path.join(self.root, "Housing", "Scripts")
+        os.makedirs(scripts)
+        open(os.path.join(scripts, "Levittown draft.docx"), "w").close()
+        out = self.do("topics")
+        for words in ("Housing: The Carl D. Bradley", "0 saved", "About: A fact", "Keywords: house", "Housing/Scripts/Levittown draft.docx"):
+            self.assertIn(words, out)
+        out = self.do("topics", "--compare", "Sinking of the Bradley", "Levittown's first owners", "Lake Michigan car ferries").splitlines()
+        self.assertEqual([x[:5] for x in out if x[0] != " "], ["CHECK", "CHECK", "NEW  "])
+
+    def test_nothing_is_collected_before_the_concept_is_approved(self):
+        for value in (False, None, "yes"):
+            with self.assertRaisesRegex(SystemExit, "Show the user the concept"):
+                self.do("search", self.file({**plan(), "approved": value}))
+        self.assertEqual(self.calls, [])
 
     def test_every_shot_type_is_required(self):
         with self.assertRaises(SystemExit):

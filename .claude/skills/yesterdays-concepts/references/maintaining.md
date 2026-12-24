@@ -6,7 +6,7 @@ Read this before changing the skill. The user looks after it in Claude Code, ins
 
 | File | Change it when |
 | --- | --- |
-| `SKILL.md` | The steps or the four prompts change |
+| `SKILL.md` | The steps or the five prompts change |
 | `references/channel-notes.md` | The channel filter, playlist table, shot types or the "Words to add" list change |
 | `references/keywords.md` | An episode is added, or a term proves good or useless |
 | `references/sources-and-rights.md` | A source or a rights rule changes |
@@ -29,6 +29,7 @@ Read this before changing the skill. The user looks after it in Claude Code, ins
 
 - Never crop a picture, or drop one for its size or shape.
 - A date alone never makes something free to use.
+- No search starts until the user has approved the concept.
 - "Check first" items aren't saved without the user's yes.
 - Nothing is overwritten, and nothing saves twice.
 - Keys come from `.env` and are never printed.
