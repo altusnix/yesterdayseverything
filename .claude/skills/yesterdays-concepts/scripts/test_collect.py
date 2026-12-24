@@ -185,7 +185,10 @@ class Runs(unittest.TestCase):
         for value in (False, None, "yes"):
             with self.assertRaisesRegex(SystemExit, "Show the user the concept"):
                 self.do("search", self.file({**plan(), "approved": value}))
+        with self.assertRaisesRegex(SystemExit, "only when the user asks"):
+            self.do("test", self.file([{"idea": "x", "terms": ["y"]}]))
         self.assertEqual(self.calls, [])
+        self.assertIn("usable", self.do("test", self.file([{"idea": "x", "terms": ["y"]}]), "--asked"))
 
     def test_every_shot_type_is_required(self):
         with self.assertRaises(SystemExit):

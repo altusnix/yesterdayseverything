@@ -476,6 +476,8 @@ def cmd_sheet(store, a):
 
 def cmd_test(store, a):
     """Idea test: a quick count for each suggested fact. Not logged as a search."""
+    if not a.asked:
+        stop("The idea test searches the archives, so run it only when the user asks for it. Then add --asked.")
     ideas = read_json(a.ideas) or stop(f"Can't find {a.ideas}")
     for idea in ideas:
         seen, big, by, failed = set(), 0, Counter(), []
@@ -882,7 +884,8 @@ def main():
         (("--compare",), {"nargs": "+", "metavar": "TOPIC", "help": "flag new ideas that are close to a past topic"}))
     add("stats", cmd_stats, "what past searches found")
     add("alert", cmd_alert, "what just became public domain", (("--again",), {"action": "store_true"}))
-    add("test", cmd_test, "count images for each suggested fact", (("ideas",), {}))
+    add("test", cmd_test, "count images for each suggested fact, only when the user asks", (("ideas",), {}),
+        (("--asked",), {"action": "store_true", "help": "the user asked for this count"}))
     add("check", cmd_check, "find repeats in a plan before searching", (("plan",), {}))
     add("search", cmd_search, "run a plan and build the board", (("plan",), {}), (("--limit",), {"type": int, "default": 6}),
         (("--again",), {"action": "store_true", "help": "run searches from the last 30 days again"}),

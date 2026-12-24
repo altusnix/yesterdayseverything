@@ -29,7 +29,7 @@ Read this before changing the skill. The user looks after it in Claude Code, ins
 
 - Never crop a picture, or drop one for its size or shape.
 - A date alone never makes something free to use.
-- No search starts until the user has approved the concept.
+- No archive is searched until the user has approved the concept, except the idea test when they ask for it.
 - "Check first" items aren't saved without the user's yes.
 - Nothing is overwritten, and nothing saves twice.
 - Keys come from `.env` and are never printed.
