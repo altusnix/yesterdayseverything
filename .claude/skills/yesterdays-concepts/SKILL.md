@@ -72,7 +72,7 @@ For each choice show: the fact with its source link, why it surprises, and what 
 
 **Prompt 4: What years, places, people and old names matter?** Offer a filled-in checklist built from the same five things. Say what each item connects to: the episode, the playlist or the subject. Point out details shared with other episodes, since one search can serve several. Include names used at the time, because archives file things under the old name.
 
-**Prompt 5: Anything to avoid, and is filler allowed?** Suggest the likely problems for this episode, such as a lookalike ship, a living private person or news footage. Suggest safe filler that suits it. Filler stays off unless the user turns it on.
+**Prompt 5: Anything to avoid, and any filler to skip?** Suggest the likely problems for this episode, such as a lookalike ship, a living private person or news footage. Filler is on by default, so say so and suggest two or three safe filler shots that suit it. They can turn it off for this episode.
 
 Shot types and suggested uses are built in. Don't ask about them.
 
@@ -86,6 +86,7 @@ Turn the answers into a concept. Then write a plan file as described in `referen
 - Think of sounds as what the scene would make: a steam whistle, a foghorn, hammering, a crowd. Graphics are maps, silhouettes, icons and diagrams.
 - Aim at least three terms, in different shot types, at the start of the story: the first place, maker, patent, plan, ad or model. Set their years to when it began.
 - Keep terms to one to three words: a subject, or a subject plus one word from the "Words to add" list. Long terms find nothing.
+- Unless filler is off, add one to three filler terms for `pixabay`, on top of the archive terms and never in place of them.
 - Give each term a shorter backup.
 - Send terms to archives that suit them. Read the notes in `keywords.md` and the stats first.
 
@@ -124,7 +125,7 @@ Run `collect.py search <plan>`. The Library of Congress allows 20 requests a min
 Then do the guided searches for sources that suit the episode. Open each item's own page and copy its rights wording exactly. Add it with `collect.py add latest <item file>`. Fields are in `references/plan-format.md`.
 
 - Good find, but not free to use: add it with `collect.py permission <item file>`. The user sends the request.
-- Filler: only if it's on. Start its title with "Filler:".
+- Filler is on unless the user turned it off. Give guided links for Pexels, Coverr or Mixkit. Look for real archive pictures first. Filler sets a mood and never stands in for the real event, place or person. Start its title with "Filler:". It doesn't count toward readiness.
 
 ## 5. Look at the board
 

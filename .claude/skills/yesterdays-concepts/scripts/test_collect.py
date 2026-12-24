@@ -256,12 +256,15 @@ class Runs(unittest.TestCase):
         self.assertIn("1:05 long", self.sheet())
         self.assertIn("<audio", self.sheet())
 
-    def test_filler_needs_the_users_yes(self):
+    def test_filler_is_on_unless_turned_off_and_never_counts_as_coverage(self):
         p = plan()
         p["terms"][0]["archives"] = ["pixabay"]
-        with self.assertRaises(SystemExit):
-            self.do("search", self.file(p))
-        self.do("search", self.file({**p, "filler": True}))
+        with self.assertRaisesRegex(SystemExit, "turned filler off"):
+            self.do("search", self.file({**p, "filler": False}))
+        self.do("search", self.file(p))
+        row = {"state": "new", "shot": "wide", "uses": ["Thumbnail"], "n": 1}
+        self.assertIn("0 of 8", collect.readiness({"results": [{**row, "title": "Filler: waves"}]})["line"])
+        self.assertIn("1 of 8", collect.readiness({"results": [{**row, "title": "Waves"}]})["line"])
 
     def test_search_uses_backup_and_drops_duplicates_and_skips(self):
         self.do("search", self.file(plan()))

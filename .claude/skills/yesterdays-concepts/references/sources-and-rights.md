@@ -15,7 +15,7 @@ The script searches these. Names in code style go in a term's `archives` list.
 | `newsreels` | Universal Newsreels, 1929 to 1967 | Universal gave the copyright to the US government. Some reels hold other people's material, so each is "check first" |
 | `dpla` | Local libraries, museums and archives across the US | Needs a free `DPLA_API_KEY`. Often gives only a preview, and the full file is on the holding library's page |
 | `dvids` | Coast Guard and military photos and film | Needs a free `DVIDS_API_KEY`. Each item is "check first". Public domain unless its page says otherwise, but not "Courtesy" items. Never use one to suggest the military endorses the channel |
-| `pixabay` | Modern filler photos and clips, and vector graphics | Needs a free `PIXABAY_API_KEY`. Photos and clips need `"filler": true` in the plan. Graphics don't. Each item is "check first", because some are AI-made. Never pass one off as history |
+| `pixabay` | Modern filler photos and clips, and vector graphics | Needs a free `PIXABAY_API_KEY`. Photos and clips run unless filler is turned off. Graphics always run. Each item is "check first", because some are AI-made. Never pass one off as history |
 
 A source without its key is skipped with a "NO KEY" note. Tell the user which one and where to get it: DPLA by running `curl -XPOST https://api.dp.la/v2/api_key/THEIR_EMAIL` themselves, DVIDS at https://api.dvidshub.net/docs, Pixabay at https://pixabay.com/api/docs/ while signed in, the National Archives by emailing Catalog_API@nara.gov. The key goes in `.env` in the project folder. Never ask them to paste a key in the chat. Until then, search them through the web, as in the guided list.
 

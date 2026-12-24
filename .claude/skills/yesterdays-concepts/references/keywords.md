@@ -81,5 +81,5 @@ No tested terms yet. Try the tool's name with patent drawing, trade catalog or a
 - Gerber: Fremont Michigan, canning line, baby food ad
 - Hudson's: Woodward store, window display, Thanksgiving parade, giant flag
 
-## Safe filler, only when filler is turned on
+## Safe filler, on by default
 lake waves storm, fog over water, snow falling, old paper texture, typewriter keys, film projector, map close-up, freight train, molten steel, suburban street aerial. Never let filler pass for the real event, place or person.

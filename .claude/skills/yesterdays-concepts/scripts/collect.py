@@ -162,8 +162,8 @@ def read_plan(path):
     for t in plan["terms"]:
         if t.get("shot") not in ALL or not t.get("term"):
             stop(f"Every term needs words and a shot from: {', '.join(ALL)}. Problem: {t}")
-        if "pixabay" in (t.get("archives") or []) and t["shot"] != "graphics" and not plan.get("filler"):
-            stop("Pixabay is filler only. Add \"filler\": true to the plan if the user allowed filler in Prompt 5.")
+        if "pixabay" in (t.get("archives") or []) and t["shot"] != "graphics" and plan.get("filler", True) is not True:
+            stop("The user turned filler off for this plan, and Pixabay is filler. Take it out of the terms.")
     return plan
 
 
@@ -810,7 +810,7 @@ def cmd_alert(store, a):
 
 
 def readiness(run):
-    good = [r for r in run["results"] if r["state"] != "passed"]
+    good = [r for r in run["results"] if r["state"] != "passed" and not r["title"].startswith("Filler:")]  # filler never stands in for the real thing
     filled = {s: [r for r in good if r["shot"] == s] for s in SHOTS}
     full = [s for s in SHOTS if filled[s]]
     thumb = [r["n"] for r in good if "Thumbnail" in r["uses"]]

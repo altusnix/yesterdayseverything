@@ -42,7 +42,7 @@ Write these to a temporary folder. The script keeps its own copy of what it need
 - `episode`: the topic chosen in Prompt 2, using the backlog title when it matches one.
 - `filters.years` is optional, and a term's own `years` replaces it. Archives with poor dates return less with a year filter.
 - `filters.avoid`: words that keep a result off the board when they're in its title. Keep this short and exact.
-- `filler`: true only if the user allowed filler in Prompt 5. `pixabay` needs it.
+- `filler`: on by default. Set it to false if the user turned filler off in Prompt 5, and leave out `pixabay` photo and film terms.
 - `shot`: `wide`, `aerial-map`, `people`, `details`, `documents`, `then-now`, `film`, `shorts`, `graphics` or `sounds`. A full run needs all ten.
 - `archives`: `loc`, `newspapers`, `nasa`, `smithsonian`, `commons`, `dpla`, `dvids`, `pixabay`, `prelinger`, `newsreels`, `nara`. `prelinger` and `newsreels` hold only film. Graphics come from `commons`, `pixabay` and `dvids`. Sounds come from `commons`, `nara`, `dpla` and `nasa`, whose sounds are mostly podcasts. Leave it out for a sensible default.
 - `keyword` is the subject and `added` is the word from the "Words to add" list. The stats compare them, so fill both in.
