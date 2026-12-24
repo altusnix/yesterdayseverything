@@ -5,7 +5,7 @@
 cd "$(dirname "$0")/.." || exit 1
 file="${1:-.env}"
 [ -f "$file" ] || { echo "No $file found. Copy .env.example to .env first."; exit 1; }
-optional=" ANTHROPIC_API_KEY DATA_GOV_API_KEY DPLA_API_KEY DVIDS_API_KEY PIXABAY_API_KEY "
+optional=" ANTHROPIC_API_KEY DATA_GOV_API_KEY DPLA_API_KEY DVIDS_API_KEY PIXABAY_API_KEY NARA_API_KEY "
 missing=0; wrong=0
 
 get() { grep -m1 "^$1=" "$file" | cut -d= -f2- | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }

@@ -21,7 +21,7 @@ def plan(**extra):
     return {"episode": "Test houses", "slug": "test-houses", "playlist": "Housing", "look": "navy",
             "concept": {"fact": "A fact", "facts": [{"id": "S1", "text": "Yes", "checked": True}, {"id": "S2", "text": "Maybe"}]},
             "terms": [{"term": f"{s} term", "backup": s, "shot": s, "keyword": "house", "archives": ["prelinger" if s == "film" else "commons"]}
-                      for s in collect.SHOTS], **extra}
+                      for s in collect.ALL], **extra}
 
 
 class Rights(unittest.TestCase):
@@ -94,6 +94,22 @@ class Archives(unittest.TestCase):
         self.assertEqual(collect.credits(a)[0], "Illustration only, Pixabay")
 
 
+    def test_nara(self):
+        rec = {"naId": 7, "title": "Breakwater", "useRestriction": {"status": "Unrestricted"}, "productionDates": [{"logicalDate": "1935-05-01"}],
+               "digitalObjects": [{"objectUrl": "https://s3.test/a.jpg", "objectFileSize": 5}, {"objectUrl": "https://s3.test/b.pdf", "objectFileSize": 9}]}
+        maybe = {**rec, "naId": 8, "useRestriction": {"status": "Restricted - Possibly"}}
+        key, web = self.answer({"body": {"hits": {"hits": [{"_source": {"record": r}} for r in (rec, maybe)]}}})
+        with key, web:
+            a, b = ar.search_nara("breakwater", 5)
+        self.assertEqual((a["status"], a["year"], a["file"]), ("use", 1935, "https://s3.test/a.jpg"))
+        self.assertEqual(b["status"], "check")
+
+    def test_file_types(self):
+        for data, kind, want in ((b"OggS..", "sound", ".ogg"), (b"OggS..", "video", ".ogv"), (b"RIFF1234WAVE", "sound", ".wav"), (b"ID3", "sound", ".mp3"),
+                                 (b"<?xml version='1.0'?><svg>", "graphic", ".svg"), (b"<html><svg>", "graphic", None), (b"<svg>", "image", None)):
+            self.assertEqual(collect.file_type(data, kind), want)
+
+
 class Runs(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -103,7 +119,7 @@ class Runs(unittest.TestCase):
         self.calls, self.files = [], {}
 
         def fake(name):
-            def search(term, limit, years=None, film=False):
+            def search(term, limit, years=None, want="image"):
                 self.calls.append((name, term))
                 if term.endswith("term") and "details" in term:
                     return []  # makes the backup run
@@ -143,6 +159,20 @@ class Runs(unittest.TestCase):
     def test_every_shot_type_is_required(self):
         with self.assertRaises(SystemExit):
             self.do("search", self.file({**plan(), "terms": plan()["terms"][:3]}))
+
+    def test_sounds_and_graphics_get_their_own_folders(self):
+        def find(term, limit, years=None, want="image"):
+            kind = ar.KINDS[want]
+            return [ar.item("commons", term, title=term, url="https://x.test/" + kind, file="https://x.test/" + kind, kind=kind, rights="CC0", seconds=65)]
+        self.files = {"https://x.test/sound": b"ID3 toot", "https://x.test/graphic": b"<svg></svg>"}
+        with mock.patch.dict(ar.SEARCHES, {n: find for n in ar.SEARCHES}):
+            self.do("search", self.file(plan()))
+            out = self.do("save", "latest", self.number("sounds"), self.number("graphics"))
+        self.assertIn("Housing/Sounds/test-houses-sounds-sounds-term.mp3", out)
+        self.assertIn("Housing/Graphics/test-houses-graphics-graphics-term.svg", out)
+        self.assertIn("8 of 8 shot types", out)
+        self.assertIn("1:05 long", self.sheet())
+        self.assertIn("<audio", self.sheet())
 
     def test_filler_needs_the_users_yes(self):
         p = plan()

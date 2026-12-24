@@ -22,7 +22,7 @@ class NoKey(ArchiveError):
     """The archive needs a free key that isn't in .env yet."""
 
 
-def fetch(url, group="", gap=0.0, timeout=60, binary=False, part=None, retry=True):
+def fetch(url, group="", gap=0.0, timeout=60, binary=False, part=None, retry=True, header=""):
     """GET with curl. `gap` is the least number of seconds between calls in one group. `part` is a byte range, like (0, 999)."""
     url = urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]")
     wait = _last.get(group, 0) + gap - time.time()
@@ -31,11 +31,12 @@ def fetch(url, group="", gap=0.0, timeout=60, binary=False, part=None, retry=Tru
     _last[group] = time.time()
     done = subprocess.run(
         ["curl", "-sSL", "--proto", "=https,http", "--max-time", str(timeout), "-A", AGENT,
-         *(["-r", f"{part[0]}-{part[1]}"] if part else []), "-w", "\n%{http_code} %header{retry-after}", "--", url],
-        capture_output=True)
+         *(["-r", f"{part[0]}-{part[1]}"] if part else []), *(["-H", "@-"] if header else []),
+         "-w", "\n%{http_code} %header{retry-after}", "--", url],
+        input=header.encode(), capture_output=True)  # a key sent as a header goes in quietly, not on the command line
     if done.returncode in (52, 56, 92) and retry:  # the connection dropped partway
         time.sleep(5)
-        return fetch(url, group, gap, timeout, binary, part, retry=False)
+        return fetch(url, group, gap, timeout, binary, part, False, header)
     if done.returncode:
         raise ArchiveError(done.stderr.decode("utf-8", "replace").strip()[:200] or "no answer")
     body, _, tail = done.stdout.rpartition(b"\n")
@@ -44,7 +45,7 @@ def fetch(url, group="", gap=0.0, timeout=60, binary=False, part=None, retry=Tru
         wait = int(later) if later.strip().isdigit() else 10
         if wait <= 90:
             time.sleep(wait + 1)
-            return fetch(url, group, gap, timeout, binary, part, retry=False)
+            return fetch(url, group, gap, timeout, binary, part, False, header)
     if code not in ("200", "206"):
         raise ArchiveError(f"HTTP {code}" + (", too many requests. Try again later" if code == "429" else ""))
     return body if binary else body.decode("utf-8", "replace")
@@ -130,7 +131,7 @@ def item(archive, key, **f):
         "creator": text(f.get("creator"))[:200], "date": re.sub(r"^(\d{4})-01-01(T.*)?$", r"\1", text(f.get("date"))[:80]), "year": year,
         "collection": text(f.get("collection"))[:200], "url": https(f.get("url")), "thumb": https(f.get("thumb")),
         "file": https(f.get("file")), "width": int(f.get("width") or 0), "height": int(f.get("height") or 0),
-        "kind": kind, "rights": text(f.get("rights"))[:1200], "status": status, "why": why,
+        "seconds": round(float(f.get("seconds") or 0)), "kind": kind, "rights": text(f.get("rights"))[:1200], "status": status, "why": why,
     }
 
 
@@ -172,6 +173,8 @@ def measure(data, more=None):
 
 # --- Automatic archives -----------------------------------------------------
 
+KINDS = {"image": "image", "film": "video", "graphics": "graphic", "sounds": "sound"}
+COMMONS_TYPES = {"image": "bitmap", "film": "video", "graphics": "drawing", "sounds": "audio"}
 LOC_GAP = 3.3  # keeps under 20 a minute
 
 
@@ -245,8 +248,8 @@ def loc_item(row):
         width=w, height=h, kind=kind, rights=rights)
 
 
-def search_loc(term, limit, years=None, film=False):
-    dates = f"{years[0]}/{years[1]}" if years else None
+def search_loc(term, limit, years=None, want="image"):
+    film, dates = want == "film", f"{years[0]}/{years[1]}" if years else None
     # Early and historic films. The wider film search is mostly recent talks and interviews with living people.
     urls = ["https://www.loc.gov/collections/national-screening-room/"] if film else ["https://www.loc.gov/photos/"]
     if not film and re.search(r"\b(map|chart|plan|bird)", term, re.I):
@@ -262,7 +265,7 @@ def search_loc(term, limit, years=None, film=False):
     return [loc_item(r) for r in mixed[:limit]]
 
 
-def search_newspapers(term, limit, years=None, film=False):
+def search_newspapers(term, limit, years=None, want="image"):
     data = fetch_json(query(
         "https://www.loc.gov/collections/chronicling-america/", q=term, fo="json", c=limit, at="results",
         dates=f"{years[0]}/{years[1]}" if years else None), group="loc", gap=LOC_GAP)
@@ -284,9 +287,10 @@ def search_newspapers(term, limit, years=None, film=False):
     return out
 
 
-def search_nasa(term, limit, years=None, film=False):
+def search_nasa(term, limit, years=None, want="image"):
+    plain = want == "image"
     data = fetch_json(query(
-        "https://images-api.nasa.gov/search", q=term, media_type="video" if film else "image",
+        "https://images-api.nasa.gov/search", q=term, media_type={"film": "video", "sounds": "audio"}.get(want, "image"),
         year_start=years[0] if years else None, year_end=years[1] if years else None), group="nasa", gap=0.5)
     out = []
     for r in (data.get("collection", {}).get("items") or [])[:limit]:
@@ -299,15 +303,13 @@ def search_nasa(term, limit, years=None, film=False):
             date=(d.get("date_created") or "")[:10], collection=f"NASA {d.get('center') or ''}".strip(),
             url="https://images.nasa.gov/details/" + urllib.parse.quote(nid),
             thumb=next((l["href"] for l in links if l.get("rel") == "preview"), big.get("href")),
-            file="" if film else big.get("href"), width=big.get("width"), height=big.get("height"),
-            kind="video" if film else "image", rights="",
+            file=big.get("href") if plain else "", width=big.get("width"), height=big.get("height"),
+            kind=KINDS[want], rights="",
             verdict=("check", "NASA work is usually free to use, but confirm no contractor or person's rights apply")))
     return out
 
 
-def search_smithsonian(term, limit, years=None, film=False):
-    if film:
-        return []
+def search_smithsonian(term, limit, years=None, want="image"):
     key = setting("DATA_GOV_API_KEY") or "DEMO_KEY"
     data = fetch_json(query("https://api.si.edu/openaccess/api/v1.0/search", api_key=key, rows=limit * 3,
                             q=f'{term} AND online_media_type:"Images"'), group="si", gap=1)
@@ -333,10 +335,10 @@ def search_smithsonian(term, limit, years=None, film=False):
     return out[:limit]
 
 
-def search_commons(term, limit, years=None, film=False):
+def search_commons(term, limit, years=None, want="image"):
     data = fetch_json(query(
         "https://commons.wikimedia.org/w/api.php", action="query", format="json", generator="search",
-        gsrsearch=f"{term} filetype:{'video' if film else 'bitmap'}", gsrnamespace=6, gsrlimit=limit,
+        gsrsearch=f"{term} filetype:{COMMONS_TYPES[want]}", gsrnamespace=6, gsrlimit=limit,
         prop="imageinfo", iiprop="url|size|mime|extmetadata", iiurlwidth=640), group="commons", gap=1)
     out = []
     pages = sorted((data.get("query", {}).get("pages") or {}).values(), key=lambda p: p.get("index", 0))
@@ -352,7 +354,7 @@ def search_commons(term, limit, years=None, film=False):
             "commons", p.get("pageid"), title=re.sub(r"^File:|\.\w+$", "", p.get("title", "")), creator=meta.get("Artist"),
             date=date, collection="Wikimedia Commons" + (f", {meta['Credit'][:100]}" if meta.get("Credit") else ""),
             url=i.get("descriptionurl"), thumb=i.get("thumburl"), file=i.get("url"), width=i.get("width"),
-            height=i.get("height"), kind="video" if film else "image", rights=rights))
+            height=i.get("height"), seconds=i.get("duration"), kind=KINDS[want], rights=rights))
     return out
 
 
@@ -363,10 +365,10 @@ def key_for(name, service):
     return key
 
 
-def search_dpla(term, limit, years=None, film=False):
+def search_dpla(term, limit, years=None, want="image"):
     """Records from thousands of US libraries. The full-size file usually stays on the holding library's own page."""
     data = fetch_json(query("https://api.dp.la/v2/items", **{
-        "q": term, "page_size": limit, "sourceResource.type": '"moving image"' if film else "image",
+        "q": term, "page_size": limit, "sourceResource.type": '"moving image"' if want == "film" else "sound" if want == "sounds" else "image",
         "sourceResource.date.after": years[0] if years else None, "sourceResource.date.before": years[1] if years else None,
         "api_key": key_for("DPLA_API_KEY", "DPLA")}), group="dpla", gap=0.5)
     out = []
@@ -383,15 +385,15 @@ def search_dpla(term, limit, years=None, film=False):
         out.append(item(
             "dpla", d.get("id"), title=about.get("title"), creator=about.get("creator"), date=dates[:1],
             collection=text(holder) or "Digital Public Library of America", url=text(d.get("isShownAt")) or f"https://dp.la/item/{d.get('id')}",
-            thumb=thumb, file=files[0] if files else "", kind="video" if film else "image",
+            thumb=thumb, file=files[0] if files else "", kind=KINDS[want],
             rights=[d.get("rights"), about.get("rights")]))
     return out
 
 
-def search_dvids(term, limit, years=None, film=False):
+def search_dvids(term, limit, years=None, want="image"):
     """Military and Coast Guard photos and film."""
     data = fetch_json(query("https://api.dvidshub.net/search", **{
-        "q": term, "type[]": "video" if film else "image", "max_results": limit, "sort": "score", "thumb_width": 640,
+        "q": term, "type[]": {"film": "video", "graphics": "graphics"}.get(want, "image"), "max_results": limit, "sort": "score", "thumb_width": 640,
         "from_date": f"{years[0]}-01-01T00:00:00Z" if years else None, "to_date": f"{years[1]}-12-31T23:59:59Z" if years else None,
         "api_key": key_for("DVIDS_API_KEY", "DVIDS")}), group="dvids", gap=0.5)
     out = []
@@ -400,29 +402,60 @@ def search_dvids(term, limit, years=None, film=False):
         out.append(item(
             "dvids", d.get("id"), title=d.get("title"), creator=credit, date=str(d.get("date") or "")[:10],
             collection=", ".join(x for x in ("DVIDS", text(d.get("unit_name"))) if x), url=d.get("url"), thumb=d.get("thumbnail"),
-            width=d.get("width"), height=d.get("height"), kind="video" if film else "image",
+            width=d.get("width"), height=d.get("height"), seconds=d.get("duration"), kind=KINDS[want],
             rights="DVIDS: in the public domain unless other copyright status is indicated. Credit: " + (credit or "not listed"),
             verdict=("check", "someone outside the government supplied it, so ask them" if re.search("courtesy", credit, re.I) else
                      "public domain unless its page says otherwise. Check the page, the people shown and any logos")))
     return out
 
 
-def search_pixabay(term, limit, years=None, film=False):
-    """Modern filler only. Nothing here is historical, and some of it is AI-made."""
+def search_pixabay(term, limit, years=None, want="image"):
+    """Modern filler and graphics. Nothing here is historical, and some of it is AI-made."""
+    film, vector = want == "film", want == "graphics"
     data = fetch_json(query("https://pixabay.com/api/videos/" if film else "https://pixabay.com/api/", q=term[:100], per_page=max(3, limit),
-                            image_type=None if film else "photo", video_type="film" if film else None, safesearch="true",
+                            image_type=None if film else "vector" if vector else "photo", video_type="film" if film else None, safesearch="true",
                             key=key_for("PIXABAY_API_KEY", "Pixabay")), group="pixabay", gap=1)
     out = []
     for d in (data.get("hits") or [])[:limit]:
         sizes = [v for v in (d.get("videos") or {}).values() if v.get("url")]
         big = max(sizes, key=lambda v: int(v.get("width") or 0), default={})
         out.append(item(
-            "pixabay", d.get("id"), title="Filler: " + text(d.get("tags")), creator=d.get("user"), collection="Pixabay", url=d.get("pageURL"),
+            "pixabay", d.get("id"), title=("" if vector else "Filler: ") + text(d.get("tags")), creator=d.get("user"), collection="Pixabay", url=d.get("pageURL"),
             thumb=big.get("thumbnail") if film else d.get("webformatURL"), file=big.get("url") if film else d.get("largeImageURL"),
             width=big.get("width") if film else d.get("webformatWidth"), height=big.get("height") if film else d.get("webformatHeight"),
-            kind="video" if film else "image", rights="Pixabay Content License",
-            verdict=("check", "modern filler. Check it isn't AI-made and shows no logo, recognizable person or real event")))
+            seconds=d.get("duration"), kind=KINDS[want], rights="Pixabay Content License",
+            verdict=("check", f"modern {'graphic' if vector else 'filler'}. Check it isn't AI-made and shows no logo, recognizable person or real event")))
     return out
+
+
+NARA_TYPES = {"image": "Photographs and other graphic materials", "film": "Moving Images", "sounds": "Sound Recordings"}
+
+
+def search_nara(term, limit, years=None, want="image"):
+    """The National Archives: federal photos, maps, film and recordings."""
+    kind = "Maps and Charts" if want == "image" and re.search(r"\b(map|chart)s?\b", term, re.I) else NARA_TYPES[want]
+    data = fetch_json(query("https://catalog.archives.gov/api/v2/records/search", q=term, limit=limit * 2, availableOnline="true",
+                            typeOfMaterials=kind), group="nara", gap=1, header="x-api-key: " + key_for("NARA_API_KEY", "The National Archives"))
+    ends = {"image": r"\.(jpe?g|png|gif|tiff?)$", "film": r"\.(mp4|mov|mpe?g)$", "sounds": r"\.(mp3|wav|flac|ogg)$"}[want]
+    out = []
+    for hit in ((data.get("body") or {}).get("hits") or {}).get("hits") or []:
+        r = (hit.get("_source") or {}).get("record") or {}
+        files = [f for f in r.get("digitalObjects") or [] if re.search(ends, str(f.get("objectUrl")), re.I)]
+        dates = r.get("productionDates") or [r.get("coverageStartDate") or {}]
+        day = text((dates[0] or {}).get("logicalDate") or (dates[0] or {}).get("year"))[:10]
+        if not files or (years and year_of(day) and not years[0] <= year_of(day) <= years[1]):
+            continue
+        limits = r.get("useRestriction") or {}
+        status = text(limits.get("status"))
+        big = max(files, key=lambda f: int(f.get("objectFileSize") or 0))
+        out.append(item(
+            "nara", r.get("naId"), title=r.get("title"), creator=[c.get("heading") for c in r.get("creators") or [] if isinstance(c, dict)][:1],
+            date=day, collection="National Archives", url=f"https://catalog.archives.gov/id/{r.get('naId')}",
+            thumb=files[0]["objectUrl"] if want == "image" else "", file=big["objectUrl"], kind=KINDS[want],
+            rights=f"Use restriction: {status or 'not listed'}. {text(limits.get('note'))}",
+            verdict=("use", "the National Archives lists no restriction on use") if status.lower() == "unrestricted" else
+            ("check", "the National Archives says its use may be restricted")))
+    return out[:limit]
 
 
 def dvids_file(asset):
@@ -459,13 +492,13 @@ def ia_item(name, d, label, verdict=None):
         rights=[d.get("licenseurl"), d.get("rights")], **({"verdict": verdict} if verdict else {}))
 
 
-def search_prelinger(term, limit, years=None, film=True):
+def search_prelinger(term, limit, years=None, want="film"):
     return [ia_item("prelinger", d, "Prelinger Archives, Internet Archive",
                     None if d.get("licenseurl") else ("skip", "no license on its page"))
             for d in search_archive_org("prelinger", term, limit, years)]
 
 
-def search_newsreels(term, limit, years=None, film=True):
+def search_newsreels(term, limit, years=None, want="film"):
     return [ia_item("newsreels", d, "Universal Newsreels, Internet Archive",
                     ("check", "Universal gave the copyright to the US government, but confirm this reel holds no one else's material"))
             for d in search_archive_org("universal_newsreels", term, limit, years)]
@@ -474,9 +507,15 @@ def search_newsreels(term, limit, years=None, film=True):
 SEARCHES = {
     "loc": search_loc, "newspapers": search_newspapers, "nasa": search_nasa, "smithsonian": search_smithsonian,
     "commons": search_commons, "prelinger": search_prelinger, "newsreels": search_newsreels,
-    "dpla": search_dpla, "dvids": search_dvids, "pixabay": search_pixabay,
+    "dpla": search_dpla, "dvids": search_dvids, "pixabay": search_pixabay, "nara": search_nara,
 }
 FILM_ONLY = {"prelinger", "newsreels"}
+HOLDS = {  # what each archive can search for
+    "loc": {"image", "film"}, "newspapers": {"image"}, "nasa": {"image", "film", "sounds"}, "smithsonian": {"image"},
+    "commons": {"image", "film", "graphics", "sounds"}, "prelinger": {"film"}, "newsreels": {"film"},
+    "dpla": {"image", "film", "sounds"}, "dvids": {"image", "film", "graphics"}, "pixabay": {"image", "film", "graphics"},
+    "nara": {"image", "film", "sounds"},
+}
 
 
 def film_file(identifier):
@@ -493,9 +532,9 @@ def film_file(identifier):
 def nasa_file(nasa_id):
     page = fetch_json("https://images-api.nasa.gov/asset/" + urllib.parse.quote(nasa_id), group="nasa", gap=0.5)
     urls = [i.get("href", "") for i in page.get("collection", {}).get("items") or []]
-    for want in ("~orig.", "~large.", ".mp4", ".jpg"):
+    for name in ("~orig.", "~large.", ".mp4", ".mp3", ".wav", ".jpg"):
         for u in urls:
-            if want in u and not u.endswith((".json", ".srt", ".vtt", ".tif")):
+            if name in u and not u.endswith((".json", ".srt", ".vtt", ".tif")):
                 return https(u).replace(" ", "%20")
     raise ArchiveError("no file on its page")
 

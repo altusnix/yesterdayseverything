@@ -102,11 +102,24 @@ def fonts(root):
     return css
 
 
+def player(src, local=False):
+    if local or str(src).startswith("https://"):
+        return f'<span><audio controls preload="none" src="{esc(src)}" style="width:100%"></audio></span>'
+    return "<span>Listen on the item page</span>"
+
+
+def measured(r):
+    parts = [f'{r["width"]:,} x {r["height"]:,} px'] if r["width"] and r["kind"] != "sound" else []
+    if r.get("seconds"):
+        parts.append(f'{r["seconds"] // 60}:{r["seconds"] % 60:02} long')
+    return ", ".join(parts) or "Size not listed"
+
+
 def card(r, folder, reasons):
     ext = os.path.splitext(r.get("thumb_file") or "")[1]
     pic = f'<img src="{data_uri(os.path.join(folder, r["thumb_file"]), "image/" + MIME[ext])}" alt="{esc(r["title"])}" loading="lazy">' \
-        if ext in MIME else "<span>No preview. Open the item page</span>"
-    size = f'{r["width"]} x {r["height"]} px' if r["width"] else "Size not listed"
+        if ext in MIME else player(r["file"]) if r["kind"] == "sound" else "<span>No preview. Open the item page</span>"
+    size = measured(r)
     how = r["found_by"][0]
     notes = ""
     if r.get("saved_as"):

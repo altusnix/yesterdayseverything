@@ -36,8 +36,8 @@ Write these to a temporary folder. The script keeps its own copy of what it need
 - `filters.years` is optional, and a term's own `years` replaces it. Archives with poor dates return less with a year filter.
 - `filters.avoid`: words that keep a result off the board when they're in its title. Keep this short and exact.
 - `filler`: true only if the user allowed filler in prompt 4. `pixabay` needs it.
-- `shot`: `wide`, `aerial-map`, `people`, `details`, `documents`, `then-now`, `film` or `shorts`.
-- `archives`: `loc`, `newspapers`, `nasa`, `smithsonian`, `commons`, `dpla`, `dvids`, `pixabay`, `prelinger`, `newsreels`. The last two hold only film. Leave it out for a sensible default.
+- `shot`: `wide`, `aerial-map`, `people`, `details`, `documents`, `then-now`, `film`, `shorts`, `graphics` or `sounds`. A full run needs all ten.
+- `archives`: `loc`, `newspapers`, `nasa`, `smithsonian`, `commons`, `dpla`, `dvids`, `pixabay`, `prelinger`, `newsreels`, `nara`. `prelinger` and `newsreels` hold only film. Graphics come from `commons`, `pixabay` and `dvids`. Sounds come from `commons`, `nara`, `dpla` and `nasa`, whose sounds are mostly podcasts. Leave it out for a sensible default.
 - `keyword` is the subject and `added` is the word from the "Words to add" list. The stats compare them, so fill both in.
 - In the outline, `assets` are board numbers and `shots` pulls in every saved pick of that type.
 
@@ -49,7 +49,7 @@ Write these to a temporary folder. The script keeps its own copy of what it need
  "file": "direct link to the largest file", "thumb": "", "width": 0, "height": 0, "kind": "image"}
 ```
 
-`kind` is `image`, `video` or `document`. The first seven fields are required.
+`kind` is `image`, `video`, `document`, `graphic` or `sound`. The first seven fields are required.
 
 ## Permission lead, for `permission`
 

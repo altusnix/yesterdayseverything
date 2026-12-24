@@ -2,7 +2,7 @@
 import os
 import urllib.parse
 
-from board import CSS, LOOKS, MARKS, MIME, counts, data_uri, esc, fonts, link, table
+from board import CSS, LOOKS, MARKS, MIME, counts, data_uri, esc, fonts, link, measured, player, table
 
 STATES = {"saved": "Saved", "new": "On a board", "seen": "On a board", "passed": "Passed"}
 
@@ -50,6 +50,9 @@ def picture(a, root):
     path = os.path.join(root, "Search history", "runs", a["run"], a.get("thumb_file") or "")
     ext = os.path.splitext(path)[1]
     if ext not in MIME or not os.path.exists(path):
+        if a["kind"] == "sound":
+            saved = a.get("saved_as") and os.path.exists(os.path.join(root, a["saved_as"]))
+            return player(urllib.parse.quote(a["saved_as"]), local=True) if saved else player(a["file"])
         return "<span>No preview. Open the item page</span>"
     # Saved picks travel inside the page. The rest load from Search history, so the page stays small.
     src = data_uri(path, "image/" + MIME[ext]) if a["state"] == "saved" else urllib.parse.quote(os.path.relpath(path, root))
@@ -58,7 +61,7 @@ def picture(a, root):
 
 def card(a, root, shots, lookup):
     how, saved = a["found_by"][0], a["state"] == "saved"
-    size = f'{a["width"]:,} x {a["height"]:,} px' if a["width"] else "Not listed"
+    size = measured(a)
     if a.get("bytes"):
         size += f', {a["bytes"] / 1e6:.1f} MB'
     where = ""

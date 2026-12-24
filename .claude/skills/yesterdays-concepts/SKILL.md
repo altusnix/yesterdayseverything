@@ -1,6 +1,6 @@
 ---
 name: yesterdays-concepts
-description: Concept builder and asset collector for the Yesterday's Everything YouTube channel. Asks four short prompts with researched suggestions, turns the answers into a concept, searches free archives for photos, maps, documents and film, and builds a picture board to pick from. Use it whenever the user wants to find a concept, story angle, images, footage, B-roll or thumbnail pictures for an episode or playlist, asks for a new asset search, wants to save or pass on numbered picks from a board, asks for search stats or a contact sheet, or wants to export a concept or script brief.
+description: Concept builder and asset collector for the Yesterday's Everything YouTube channel. Asks four short prompts with researched suggestions, turns the answers into a concept, searches free archives for photos, maps, documents, film, vector graphics and sound effects, and builds a picture board to pick from. Use it whenever the user wants to find a concept, story angle, images, footage, B-roll, graphics, sound effects or thumbnail pictures for an episode or playlist, asks for a new asset search, wants to save or pass on numbered picks from a board, asks for search stats or a contact sheet, or wants to export a concept or script brief.
 ---
 
 # YesterdaysConcepts
@@ -59,12 +59,13 @@ Shot types and suggested uses are built in. Don't ask about them.
 
 Write a plan file as described in `references/plan-format.md`, with the concept and the search terms.
 
-- Cover all eight shot types on every run, with one to three terms each.
+- Cover all eight shot types on every run, with one to three terms each. Add one or two terms each for vector graphics (`graphics`) and sound effects (`sounds`). These two don't count toward readiness.
+- Think of sounds as what the scene would make: a steam whistle, a foghorn, hammering, a crowd. Graphics are maps, silhouettes, icons and diagrams.
 - Keep terms to one to three words: a subject, or a subject plus one word from the "Words to add" list. Long terms find nothing.
 - Give each term a shorter backup.
 - Send terms to archives that suit them. Read the notes in `keywords.md` and the stats first.
 
-Run `collect.py check <plan>`. Replace every REPEAT with a new term, shorten every DEAD END, and fill every MISSING shot type. A repeat means the same term, archive and filters ran in the last 30 days. If the user wants to run it again anyway, add `--again` to the search.
+Run `collect.py check <plan>`. Replace every REPEAT with a new term, shorten every DEAD END, and fill every MISSING type. A repeat means the same term, archive and filters ran in the last 30 days. If the user wants to run it again anyway, add `--again` to the search.
 
 Show the terms as a short table of shot type, term and archive, and let the user change them. Skip this wait if they said "just go".
 
@@ -107,7 +108,7 @@ The board's button copies a line like "Save 3, 8. Pass on 5 (too generic)." Run:
 
 If an item has no direct file, which is common for DPLA, give the user its page. Once they've downloaded it, run `collect.py save latest 8 --from <the file>`.
 
-Files keep their original shape, at the largest size the archive gives. The Library of Congress often gives a large TIF. Photoshop and Preview open those. They go in the playlist's `Images`, `Videos` or `Documents` folder, and each gets an entry in that playlist's `rights.json` with its on-screen credit and description line. Nothing is overwritten and nothing saves twice. Don't write to `Scripts` or `Icons`.
+Files keep their original shape, at the largest size the archive gives. The Library of Congress often gives a large TIF. Photoshop and Preview open those. They go in the playlist's `Images`, `Videos`, `Documents`, `Graphics` or `Sounds` folder, and each gets an entry in that playlist's `rights.json` with its on-screen credit and description line. Nothing is overwritten and nothing saves twice. Don't write to `Scripts` or `Icons`.
 
 This skill doesn't change an episode's status or its `episodes/` folder. Those wait until the script is approved.
 
