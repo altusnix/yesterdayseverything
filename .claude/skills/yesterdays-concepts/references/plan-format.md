@@ -11,6 +11,7 @@ Write these to a temporary folder. The script keeps its own copy of what it need
   "playlist": "Housing",
   "filters": {"years": [1908, 1940], "avoid": ["Aladdin"]},
   "approved": false,
+  "backlog_line": "- Sears houses: ordered by mail (added 2026-12-24)",
   "concept": {
     "story": "In 1908 Sears began selling houses by mail. The parts came by train, and the buyer built it.",
     "fact": "A whole house came by train, in up to 30,000 pieces.",
@@ -34,6 +35,7 @@ Write these to a temporary folder. The script keeps its own copy of what it need
 ```
 
 - `approved`: true only after the user has seen the concept and said yes to collecting. The search stops without it.
+- `backlog_line`: the whole line from `topic-backlog.md` when the topic came from there. Leave it out when it didn't. It moves to `topic-archive.md` after the search.
 - `story`, `origin`, `today` and `ours` are the lines from the concept you showed the user.
 - `slug`: short, lowercase, with hyphens. It starts every file name, so keep it the same for every run of an episode.
 - `playlist`: the exact folder name, from `collect.py playlists`. The search stops if there's no such folder.

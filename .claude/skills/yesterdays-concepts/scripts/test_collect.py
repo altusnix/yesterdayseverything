@@ -184,7 +184,7 @@ class Runs(unittest.TestCase):
 
     def test_ideas_join_the_topic_list_and_leave_the_rest_alone(self):
         path = os.path.join(self.root, "topic-backlog.md")
-        with unittest.mock.patch.dict(os.environ, {"YE_TOPICS": path}):
+        with unittest.mock.patch.dict(os.environ, {"YE_PROJECT": self.root}):
             mine = "# My topics\n\nA note of mine\n\n### housing\n* Old idea\n\n## Tools\n| a | b |\n"
             with open(path, "w") as f:
                 f.write(mine)
@@ -202,8 +202,32 @@ class Runs(unittest.TestCase):
                 self.do("idea", "Something else", "--playlist", "Nope")
             os.remove(path)
             self.do("idea", "Where stop signs began", "--playlist", "housing")
-            with open(path) as f:
+            with open(os.path.join(self.root, "backlog", "topic-backlog.md")) as f:
                 self.assertIn("## Housing\n\n- Where stop signs began (added ", f.read())
+
+    def test_a_used_topic_moves_to_the_archive_after_the_search(self):
+        path, archive = (os.path.join(self.root, f"topic-{x}.md") for x in ("backlog", "archive"))
+        with unittest.mock.patch.dict(os.environ, {"YE_PROJECT": self.root}):
+            with open(path, "w") as f:
+                f.write("# Topics\n\n- Keep me\n- [ ] Porch swings: who hung them\n  - my note\n- Keep me too\n\n| Stop signs | Detroit |\n\n### Zippers\nA line\n")
+            with open(archive, "w") as f:
+                f.write("My archive\n")
+            out = self.do("search", self.file({**plan(), "backlog_line": "- [ ] Porch swings: who hung them"}))
+            self.assertIn("Moved to topic-archive.md under Housing", out)
+            with open(path) as f:
+                self.assertEqual(f.read(), "# Topics\n\n- Keep me\n- Keep me too\n\n| Stop signs | Detroit |\n\n### Zippers\nA line\n")
+            with open(archive) as f:
+                self.assertRegex(f.read(), r"^My archive\n\n## Housing\n\n- Porch swings: who hung them \(used [\d-]+\)\n  - my note\n$")
+            self.assertIn("CHECK", self.do("topics", "--compare", "Porch swings"))
+            with self.assertRaisesRegex(SystemExit, "already used"):
+                self.do("idea", "Porch swings")
+            self.assertIn("Nothing moved", self.do("used", "Keep", "--playlist", "Housing"))
+            self.do("used", "| Stop signs | Detroit |", "--playlist", "Housing")
+            self.do("used", "### Zippers", "--playlist", "Housing")
+            with open(archive) as f:
+                self.assertRegex(f.read(), r"- Stop signs \| Detroit \(used .*\)\n- Zippers \(used .*\)\n  A line\n$")
+            with open(path) as f:
+                self.assertNotIn("Zippers", f.read())
 
     def test_nothing_is_collected_before_the_concept_is_approved(self):
         for value in (False, None, "yes"):

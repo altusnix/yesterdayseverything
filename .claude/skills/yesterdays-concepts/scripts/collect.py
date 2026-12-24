@@ -207,16 +207,17 @@ def past_topics(store):
         t["saved"] += sum(r["state"] == "saved" and store.data["items"].get(r["uid"], {}).get("run") == run_id for r in run["results"])
     files = [{"playlist": p, "name": os.path.splitext(n)[0], "file": f"{p}/{kind}/{n}"} for p in playlists(store) for kind in ("Concepts", "Scripts")
              if os.path.isdir(os.path.join(store.root, p, kind)) for n in sorted(os.listdir(os.path.join(store.root, p, kind))) if n[0] not in "._"]
-    return list(topics.values()), files
+    used = [{"playlist": "topic-archive.md", "name": x.strip(" -*")} for x in read_topics(topic_file("archive"))[0] if re.match(r"[-*+|]|\d+[.)]", x)]
+    return list(topics.values()), files, used
 
 
 def cmd_topics(store, a):
     """What's been covered, so new topics can be fresh."""
-    topics, files = past_topics(store)
+    topics, files, used = past_topics(store)
     if a.compare:
         for idea in a.compare:
             mine, hits = key_words(idea), []
-            for t in [*topics, *files]:
+            for t in [*topics, *files, *used]:
                 about = key_words(" ".join([t["name"], *t.get("facts", []), *t.get("details", [])]))
                 shared = mine & about
                 if len(shared) >= 2 or (shared and shared == mine) or shared & key_words(t["name"]):
@@ -232,23 +233,60 @@ def cmd_topics(store, a):
         print("\nCONCEPT AND SCRIPT FILES\n" + "\n".join("  " + f["file"] for f in files))
     if not topics and not files:
         print("Nothing covered yet.")
-    path = topic_list()
-    print(f"\nThe user's own topic list: {path}{'' if os.path.exists(path) else ' (not there yet, the first idea creates it)'}")
+    for kind, label in (("backlog", "The user's own topic list"), ("archive", "Topics already used")):
+        path = topic_file(kind)
+        print(f"\n{label}: {path}{'' if os.path.exists(path) else ' (not there yet, it is made when first needed)'}")
 
 
-def topic_list():
-    """The user's own topic-backlog.md. Uses the one that's there, wherever it sits in the project."""
-    if os.environ.get("YE_TOPICS"):
-        return os.environ["YE_TOPICS"]
-    project = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4))
+def topic_file(kind="backlog"):
+    """The user's own topic-backlog.md or topic-archive.md. Uses the one that's there, wherever it sits in the project."""
+    name = f"topic-{kind}.md"
+    project = os.environ.get("YE_PROJECT") or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4))
     found = []
     for folder, inside, names in os.walk(project):
         deep = os.path.relpath(folder, project).count(os.sep) >= 2
         inside[:] = [] if deep else [d for d in inside if d[0] != "." and d != "node_modules"]
-        found += [os.path.join(folder, n) for n in names if n.lower() == "topic-backlog.md"]
+        found += [os.path.join(folder, n) for n in names if n.lower() == name]
     if len(found) > 1:
-        stop("There's more than one topic-backlog.md. Ask the user which to use, then set YE_TOPICS to it: " + ", ".join(found))
-    return found[0] if found else os.path.join(project, "backlog", "topic-backlog.md")
+        stop(f"There's more than one {name}. Ask the user which one to keep: " + ", ".join(found))
+    if found:
+        return found[0]
+    return os.path.join(os.path.dirname(topic_file()) if kind == "archive" else os.path.join(project, "backlog"), name)
+
+
+def read_topics(path, fresh=""):
+    """The lines, the line ending, and where the headings are."""
+    text = fresh
+    if os.path.exists(path):
+        with open(path, encoding="utf-8", newline="") as f:
+            text = f.read()
+    lines = text.splitlines()
+    return lines, "\r\n" if "\r\n" in text else "\n", [i for i, x in enumerate(lines) if re.match(r"#{1,6}\s", x)]
+
+
+def write_topics(path, lines, end):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(end.join(lines) + end)
+
+
+def put_under(path, heading, new, fresh):
+    """Add lines at the end of a heading's part, or start that heading at the bottom."""
+    lines, end, heads = read_topics(path, fresh)
+    at = next((i for i in heads if lines[i].strip("# \t").lower() == heading.lower()), None)
+    if at is None:
+        lines += [*([""] if lines and lines[-1].strip() else []), f"## {heading}", "", *new]
+    else:
+        spot = next((i for i in heads if i > at), len(lines))
+        while spot > at + 1 and not lines[spot - 1].strip():
+            spot -= 1
+        lines[spot:spot] = ["", *new] if spot == at + 1 else new
+    write_topics(path, lines, end)
+
+
+def same_topic(lines, topic):
+    mine = key_words(topic)
+    return [x.strip() for x in lines if x.strip() and not x.startswith("#") and (topic.lower() in x.lower() or (len(mine) > 1 and mine <= key_words(x)))]
 
 
 def cmd_idea(store, a):
@@ -260,31 +298,47 @@ def cmd_idea(store, a):
     topic, note = (" ".join(str(x or "").split()) for x in (a.topic, a.note))
     if not topic:
         stop("Give the topic some words.")
-    path = topic_list()
-    text = "# Topic backlog\n\nIdeas for future videos, by playlist. Add your own on any line.\n"
-    if os.path.exists(path):
-        with open(path, encoding="utf-8", newline="") as f:
-            text = f.read()
-    end = "\r\n" if "\r\n" in text else "\n"
-    lines = text.splitlines()
-    mine = key_words(topic)
-    same = [x.strip() for x in lines if not x.startswith("#") and (topic.lower() in x.lower() or (len(mine) > 1 and mine <= key_words(x)))]
-    if same and not a.anyway:
-        stop("That looks like one already on the list, so nothing was added: " + " / ".join(same[:3]) + ". Add --anyway if the user still wants it.")
+    path = topic_file()
+    for where, label in ((path, "already on the list"), (topic_file("archive"), "already used, in topic-archive.md")):
+        same = same_topic(read_topics(where)[0], topic)
+        if same and not a.anyway:
+            stop(f"That looks like one {label}, so nothing was added: " + " / ".join(same[:3]) + ". Add --anyway if the user still wants it.")
     new = f"- {topic}{': ' + note if note else ''} (added {now():%Y-%m-%d})"
-    heads = [i for i, x in enumerate(lines) if re.match(r"#{1,6}\s", x)]
-    at = next((i for i in heads if lines[i].strip("# \t").lower() == heading.lower()), None)
-    if at is None:
-        lines += [*([""] if lines and lines[-1].strip() else []), f"## {heading}", "", new]
-    else:
-        spot = next((i for i in heads if i > at), len(lines))
-        while spot > at + 1 and not lines[spot - 1].strip():
-            spot -= 1
-        lines[spot:spot] = ["", new] if spot == at + 1 else [new]
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(end.join(lines) + end)
+    put_under(path, heading, [new], "# Topic backlog\n\nIdeas for future videos, by playlist. Add your own on any line.\n")
     print(f"Added under {heading}: {new[2:]}\n{path}")
+
+
+def move_topic(line, playlist):
+    """Move a used topic from topic-backlog.md to topic-archive.md, with any notes indented under it. Returns what happened."""
+    path, archive = topic_file(), topic_file("archive")
+    lines, end, heads = read_topics(path)
+    want = line.strip()
+    at = [i for i, x in enumerate(lines) if want and x.strip() == want]
+    if len(at) != 1:
+        return f"Nothing moved to the archive: {'no line' if not at else 'more than one line'} in topic-backlog.md is exactly {want!r}."
+    at = at[0]
+    if at in heads:
+        level = len(re.match(r"#+", lines[at])[0])
+        stop_at = next((i for i in heads if i > at and len(re.match(r"#+", lines[i])[0]) <= level), len(lines))
+        block = [f"- {want.strip('# ')} (used {now():%Y-%m-%d})", *("  " + x if x.strip() else "" for x in lines[at + 1:stop_at])]
+        while not block[-1].strip():
+            block.pop()
+    else:
+        depth = len(lines[at]) - len(lines[at].lstrip())
+        stop_at = at + 1
+        while stop_at < len(lines) and lines[stop_at].strip() and len(lines[stop_at]) - len(lines[stop_at].lstrip()) > depth:
+            stop_at += 1
+        words = " | ".join(c.strip() for c in want.strip("|").split("|")) if want.startswith("|") else re.sub(r"^([-*+]|\d+[.)])\s+(\[.\]\s+)?", "", want)
+        block = [f"- {words} (used {now():%Y-%m-%d})", *(x[depth:] for x in lines[at + 1:stop_at])]
+    put_under(archive, playlist, block, "# Topic archive\n\nTopics already used, by playlist.\n")  # saved here before it leaves the backlog
+    del lines[at:stop_at]
+    write_topics(path, lines, end)
+    return f"Moved to topic-archive.md under {playlist}: {block[0][2:]}"
+
+
+def cmd_used(store, a):
+    need_playlist(store, {"playlist": a.playlist})
+    print(move_topic(a.line, a.playlist))
 
 
 def missing_shots(plan):
@@ -490,6 +544,11 @@ def cmd_search(store, a):
     for p in run["problems"]:
         print("NOTE " + p)
     print(readiness(run)["line"])
+    if plan.get("backlog_line") and run["results"]:
+        try:
+            print(move_topic(plan["backlog_line"], plan["playlist"]))
+        except (OSError, UnicodeError) as e:
+            print(f"NOTE The search is saved, but the topic didn't move to the archive: {e}")
 
 
 def finish(store, run):
@@ -937,6 +996,8 @@ def main():
         (("--compare",), {"nargs": "+", "metavar": "TOPIC", "help": "flag new ideas that are close to a past topic"}))
     add("idea", cmd_idea, "add a topic to the user's topic-backlog.md", (("topic",), {}), (("--playlist",), {"help": "leave out if it isn't decided"}),
         (("--note",), {"help": "one line on the story, with a source link if there is one"}), (("--anyway",), {"action": "store_true", "help": "add it even if it's close to one there"}))
+    add("used", cmd_used, "move a used topic from topic-backlog.md to topic-archive.md", (("line",), {"help": "the whole line, exactly as it is in the file"}),
+        (("--playlist",), {"required": True}))
     add("stats", cmd_stats, "what past searches found")
     add("alert", cmd_alert, "what just became public domain", (("--again",), {"action": "store_true"}))
     add("test", cmd_test, "count images for each suggested fact, only when the user asks", (("ideas",), {}),

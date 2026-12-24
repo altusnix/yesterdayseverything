@@ -41,7 +41,7 @@ Once they choose, read that playlist's part of `keywords.md`, its `Scripts` and 
 **Prompt 2: Which topic?** Never ask this blank. First find out what's already covered:
 
 1. Run `collect.py topics`. It lists every topic searched so far in all playlists, with its details, keywords and saved picks, plus the files in each `Concepts` and `Scripts` folder. Open the ones for this playlist, and any others with a related name.
-2. Read the user's own `topic-backlog.md`. The same command prints where it is. It may be in any layout. Read `backlog.csv` and the briefs and sources under `episodes/`, if they're there. A backlog topic counts as covered only if it was searched, researched or scripted.
+2. Read the user's own `topic-backlog.md`, and `topic-archive.md`, which holds the topics already used. The same command prints where they are. They may be in any layout. Never suggest a topic from the archive. Read `backlog.csv` and the briefs and sources under `episodes/`, if they're there. A backlog topic counts as covered only if it was searched, researched or scripted.
 3. Come up with topics, then run `collect.py topics --compare "topic one" "topic two"`. It flags shared words. You judge the meaning: the same event, person, place or story under another name is still a repeat.
 
 Then offer two short lists, numbered straight through:
@@ -187,10 +187,12 @@ The user can add topics to `topic-backlog.md` at any time, in the middle of a pr
 - Keep the user's own wording for the topic. If the playlist isn't clear, leave it out and it goes under "Not sorted yet".
 - Save your own suggestions only when the user picks them.
 - If it's already on the list, or close to a covered topic, say so. Add `--anyway` only if they still want it.
-- Never reword, move or delete lines in this file. They can edit it by hand too.
+- Never reword or delete lines in this file by hand. The user can edit it.
 - Don't add topics to `backlog.csv`. The video pipeline uses that one.
 
 Then go back to the prompt they were on.
+
+**When a topic is used, it moves to `topic-archive.md`.** If the chosen topic came from `topic-backlog.md`, copy its whole line into the plan as `backlog_line`, exactly as it is in the file. Once the user approves the concept and the search puts something on the board, the script moves that line, and any notes indented under it, to the archive under its playlist with the date. Tell the user it moved. If the script says nothing moved, find the right line and run `collect.py used "<whole line>" --playlist "<playlist>"`. Run that too when the user says they've used a topic some other way. A topic they only looked at stays in the backlog.
 
 ## Changing this skill
 
