@@ -14,6 +14,18 @@ A history channel that tells the true backstory of everyday things, starting fro
 - Order of the weekly run: "Pipeline architecture"
 - What can go wrong: "Risks and how to handle them"
 
+## Commands
+
+Run these from the project folder. They need Node 22.18 or newer.
+
+- `npm run episodes`: list the backlog and each episode's status
+- `npm run episode:new -- <id>`: start an episode folder from `backlog/backlog.csv`
+- `npm run episode:move -- <slug> <status>`: move an episode one step. It can't set the two approval statuses
+- `npm run agent -- <name> <slug>`: run a pipeline agent. It stops unless `PIPELINE_ENABLED=true`
+- `npm run check` and `npm test`: run both before committing pipeline code
+
+Change a status only with `episode:move` or `moveEpisode()`, never by editing `status.json` or the CSV. They keep the two in step. Make every agent with `defineAgent()`, which checks the switch first.
+
 ## House rules
 
 - Every factual claim in a script has a source id from `sources.json`.

@@ -1,0 +1,24 @@
+{
+  "name": "yesterdays-everything",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "agents",
+    "render"
+  ],
+  "scripts": {
+    "agent": "node agents/run.ts",
+    "episode:new": "node agents/new-episode.ts",
+    "episode:move": "node agents/move-episode.ts",
+    "episodes": "node agents/list-episodes.ts",
+    "check": "tsc --noEmit",
+    "test": "node --test \"agents/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}

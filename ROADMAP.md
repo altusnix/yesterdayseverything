@@ -7,7 +7,8 @@ Last updated Dec 24, 2026.
 ## Do these now
 Everything else can wait.
 - [ ] **You:** search the channel name with Michigan and USPTO, then buy yesterdayseverything.com
-- [ ] **Claude:** add the pipeline folders and episode backlog (prompt 1)
+- [ ] **You:** sign in to the GitHub tool once: `gh auth login`
+- [ ] **Claude:** build the research agent (prompt 2)
 
 ## Already done
 - [x] Channel name chosen and YouTube handle claimed
@@ -62,7 +63,7 @@ Everything else can wait.
 - [ ] **Claude:** animate the title card in Remotion, during the build in section 4
 
 ## 4. Build the pipeline · Jan 11 to Feb 21
-- [ ] **Claude:** install FFmpeg and the GitHub CLI, then add the pipeline folders and 50-episode backlog (prompt 1)
+- [x] **Claude:** install FFmpeg and the GitHub CLI, then add the pipeline folders and 50-episode backlog (prompt 1)
 - [ ] **Claude:** research, script and fact-check (prompts 2–4)
 - [ ] **Claude:** archive images and rights log (prompt 5)
 - [ ] **Claude:** narration and video render (prompts 6–7)
