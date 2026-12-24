@@ -1,0 +1,25 @@
+# Secrets
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Dependencies and builds
+node_modules/
+dist/
+.astro/
+.wrangler/
+
+# Large media, stored outside git
+*.mp3
+*.wav
+*.mp4
+*.mov
+*.psd
+*.psb
+episodes/*/assets/
+design/tests/
+
+# System and editor
+.DS_Store
+.idea/

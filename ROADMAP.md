@@ -1,0 +1,115 @@
+# Yesterday’s Everything: roadmap
+
+Everything your business plan needs, in order, with its own target dates. Boxes marked **You** need you. Boxes marked **Claude** are mine to build. You make every purchase and upgrade.
+
+Last updated Dec 24, 2026.
+
+## Do these first
+They hold up the most other work.
+- [ ] **You:** buy yesterdayseverything.com and finish the name checks
+- [x] **You:** open the Google, GitHub and Claude accounts
+- [ ] **You:** record your voice
+- [x] **Claude:** connect the project folder to GitHub
+
+## Already done
+- [x] Channel name chosen and YouTube handle claimed
+- [x] Microphone and Claude Pro
+- [x] Business plan, project rules, episode agents and startup voice check
+- [x] ElevenLabs connected to Claude Code, on the Free plan
+- [x] Photoshop 2026 script test: headline swapped and two thumbnails exported
+- [x] Adobe project and Figma file chosen
+
+## 1. Name and business · by Jan 10
+- [ ] **You:** search the name with Michigan and USPTO
+- [ ] **You:** choose sole proprietorship or LLC. Your plan says form the LLC before the channel earns, so it can wait
+- [ ] **You:** if LLC: file with LARA ($50), get the free EIN and file an assumed name if the LLC name differs ($25)
+- [ ] **You:** open a business bank account and put every subscription on its card
+- [ ] **You:** start one income and expense spreadsheet and keep receipts
+- [ ] **You:** get media liability insurance quotes
+- [ ] **You:** book one meeting with a Michigan CPA about tax
+
+## 2. Accounts and keys · by Jan 10
+- [x] **You:** dedicated Google account with two-step verification
+- [ ] **You:** YouTube Brand Account, verified by phone for long uploads and custom thumbnails
+- [ ] **You:** Google Cloud project with YouTube and Vertex AI turned on, and the sign-in app set to Production
+- [x] **You:** Claude account, with a Yesterday’s Everything project in the Claude app
+- [ ] **You:** Claude Console API key with a monthly spending limit. Not needed until the pipeline build
+- [ ] **You:** confirm the connected ElevenLabs account is the business one
+- [x] **You:** private GitHub repo: https://github.com/altusnix/yesterdayseverything
+- [ ] **You:** Slack workspace with an #approvals channel
+- [ ] **You:** free api.data.gov key, Cloudflare and vidIQ or TubeBuddy
+- [ ] **You:** pick a newsletter tool, a book affiliate program and a music source
+- [ ] **Claude:** give you a `.env` checklist, so you know which key goes where
+
+## 3. Voice and look · by Jan 10
+
+**Voice**
+- [ ] **Claude:** write a recording script if you want one
+- [ ] **You:** record 30–180 minutes of clean narration in one quiet room with one mic setup
+- [ ] **You:** upgrade ElevenLabs to Creator ($22 a month) once the recording is done. Free doesn’t include a professional clone
+- [ ] **You:** upload the recording as a professional clone and finish its verification
+- [ ] **Claude:** make a short test read
+- [ ] **You:** approve the test read
+
+**Look**
+- [ ] **You:** save the test file into your Adobe project and leave it open in Photoshop 2026
+- [ ] **Claude:** test the headline swap on a copy of that cloud file
+- [ ] **You:** design the logo in Illustrator
+- [ ] **You:** design the banner and three thumbnail templates in Photoshop, saved in the Adobe project
+- [ ] **You:** design the title card, lower thirds and map style as stills
+- [ ] **Claude:** script the thumbnail exports from your templates
+- [ ] **Claude:** animate the title card in Remotion, during the build in section 4
+
+## 4. Build the pipeline · Jan 11 to Feb 21
+- [ ] **Claude:** install FFmpeg and the GitHub CLI, then add the pipeline folders and 50-episode backlog (prompt 1)
+- [ ] **Claude:** research, script and fact-check (prompts 2–4)
+- [ ] **Claude:** archive images and rights log (prompt 5)
+- [ ] **Claude:** narration and video render (prompts 6–7)
+- [ ] **Claude:** thumbnails from your Photoshop templates, metadata and private upload (prompts 8–9)
+- [ ] **Claude:** script and upload approvals (prompt 10)
+- [ ] **You:** watch one full test episode and approve the look, sound and pacing
+
+## 5. Channel setup and pilots · Feb 22 to Mar 14
+- [ ] **You:** add the About text, banner, eight playlists and upload defaults
+- [ ] **You:** approve a channel trailer
+- [ ] **You:** review the scripts and uploads for all three pilots: Sears houses, the Carl D. Bradley and the Purple Gang
+- [ ] **Both:** publish them a week apart with sources, affiliate links and disclosures
+- [ ] **You:** pin the sources comment and answer corrections
+
+## 6. Pick the format · Mar 28
+- [ ] **Claude:** compare how well each pilot held viewers
+- [ ] **You:** choose the format and series to lean on
+- [ ] **Claude:** reorder the backlog to match, once you approve
+
+## 7. Go weekly · from Mar 29
+- [ ] **Claude:** turn on the Monday run (prompt 11)
+- [ ] **Claude:** build the episode site with sources, corrections and email signup (prompt 12)
+- [ ] **Claude:** build the monthly analytics report (prompt 13)
+- [ ] **You, weekly:** review one script and one upload, about 3–5 hours in all
+- [ ] **You, monthly:** read the report, plan episodes and update the books
+- [ ] **You, quarterly:** read YouTube’s monetization policy and set aside estimated tax
+- [ ] **Both, Jun 28:** 90-day review. If reviews pass 5 hours a week, go to every two weeks before cutting them
+- [ ] **Both, from Nov 1:** run the snowboarding history episodes
+
+## 8. Start earning · target Dec 31, 2027
+- [ ] **Both:** track progress to 8,000 watch hours in 365 days, about 1,200 views an episode by your plan’s math
+- [ ] **You:** turn on fan funding when you reach its lower bar
+- [ ] **You:** apply to the Partner Program, link AdSense and submit your W-9 that day
+- [ ] **Claude:** build a one-page media kit for sponsors once views are steady
+- [ ] **You:** if you form the LLC, file its $25 statement by Feb 15 each year it’s due
+- [ ] **You:** look at a trademark once the name has an audience
+
+## Decisions I need from you
+- LLC now, or closer to earning?
+- Where should finished videos live? GitHub rejects files over 100 MB. I’d start with a folder on your Mac plus a backup drive.
+- Should episodes 30–33 stay? They may name living athletes, which your house rules don’t allow.
+
+## Different from the business plan
+Your business plan file hasn’t changed. These come from what you’ve told me since.
+- **Design tools:** Photoshop and Illustrator do most of the work your plan gives Figma. Figma is optional, and only in the one file you gave me.
+- **Title card:** Remotion animates it instead of Figma Motion.
+- **Thumbnails:** they need Photoshop open on your Mac, so that step can’t run on GitHub’s machines.
+
+## Checked Dec 24
+- **Uploads:** I had warned that YouTube might lock API uploads to private. Google’s [revision history](https://developers.google.com/youtube/data/revision_history) says that limit ended Nov 2, 2026. Some older Google pages still show it, so we’ll test with one upload.
+- **Voice credits:** [ElevenLabs](https://elevenlabs.io/pricing) lists about 121,000 credits a month on Creator. I estimate a 4,000-word script uses about 24,000, so a five-episode month could run out. Shorter scripts or a cheaper voice model would fix it.

@@ -1,0 +1,25 @@
+# Pipeline and gates
+
+## Episode files
+Each `episodes/{slug}/` folder holds `brief.md`, `sources.json`, `script.md`, `claims.json`, `factcheck.md`, `rights.json`, `assets/`, `narration.mp3`, `timings.json`, `timeline.json`, `render.mp4`, `thumbs/`, `metadata.json` and `status.json`.
+
+## Status order
+idea, researched, scripted, script_approved, produced, uploaded_private, publish_approved, scheduled, published
+
+- Status moves in this order only and never skips. The one step back: a Gate 2 rejection returns the episode to `produced`.
+- If a step fails, leave the episode at its last good status and report the error.
+
+## The two gates
+- **Gate 1:** Robyn merges the script pull request. Only that sets `script_approved`.
+- **Gate 2:** Robyn approves the upload in Slack. Only that sets `publish_approved`.
+- No agent merges a script, approves an upload or bypasses a gate, even in a test.
+
+## Uploads
+- Always upload as private. The upload agent never makes a video public.
+- Approved videos are scheduled for the next Tuesday at 10:00 America/Detroit.
+- Never retry in a way that could upload twice.
+
+## Code
+- Keep each step in its own module, so a tool can be swapped if it shuts down or changes price.
+- Put paid API calls behind a test mode, and log what each run uses.
+- Never hardcode a key. List new variables in `.env.example` with no values.
