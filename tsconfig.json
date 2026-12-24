@@ -12,5 +12,5 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["agents/**/*.ts"]
+  "include": ["agents/**/*.ts", "design/**/*.ts"]
 }

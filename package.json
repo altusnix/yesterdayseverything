@@ -14,11 +14,13 @@
     "episode:new": "node agents/new-episode.ts",
     "episode:move": "node agents/move-episode.ts",
     "episodes": "node agents/list-episodes.ts",
+    "brand": "node design/brand-viewer/server.ts",
     "check": "tsc --noEmit",
-    "test": "node --test \"agents/**/*.test.ts\""
+    "test": "node --test \"agents/**/*.test.ts\" \"design/**/*.test.ts\""
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "marked": "^18.4.4",
     "typescript": "^7.1.2"
   }
 }

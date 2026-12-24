@@ -15,7 +15,8 @@ Everything else can wait.
 - [x] Business plan, project rules, episode agents and startup voice check
 - [x] ElevenLabs connected to Claude Code, on the Free plan
 - [x] Photoshop 2026 script test: headline swapped and two thumbnails exported
-- [x] Adobe project and Figma file chosen
+- [x] Figma file chosen
+- [x] Brand kit finished, with three looks. See it with `npm run brand`
 
 ## 1. Name and business · by Jan 10
 - [ ] **You:** finish the name checks and buy the domain
@@ -53,11 +54,11 @@ Everything else can wait.
 - [ ] **You:** approve the sample, or choose to record the episodes yourself
 
 **Look**
-- [ ] **You:** save the test file into your Adobe project and leave it open in Photoshop 2026
-- [ ] **Claude:** test the headline swap on a copy of that cloud file
-- [ ] **You:** design the logo in Illustrator
-- [ ] **You:** design the banner and three thumbnail templates in Photoshop, saved in the Adobe project
-- [ ] **You:** design the title card, lower thirds and map style as stills
+- [x] **You:** design the logo and banner
+- [x] **Claude:** build a localhost page for looking through the brand kit
+- [ ] **You:** copy the `Branding` folder into your [Drive folder](https://drive.google.com/drive/folders/1QLs4w9Hy2ipHX6nSt8OP0YrCwqqkPK52) as a backup
+- [ ] **You:** make three layered thumbnail templates in Photoshop. The kit’s blanks are flat JPGs
+- [ ] **You:** design the title card, lower thirds and map style as stills. The kit has openings and labels to start from, but no map style
 - [ ] **Claude:** script the thumbnail exports from your templates
 - [ ] **Claude:** animate the title card in Remotion, during the build in section 4
 
@@ -109,6 +110,8 @@ Everything else can wait.
 - **Narration:** trying Chatterbox first. ElevenLabs Free doesn’t allow commercial use.
 - **Later episodes:** not planning that far ahead yet.
 - **Website:** at purpleutter.com.
+- **Brand kit:** stays in `~/Desktop/Yesterdays Everything/Branding`. Claude works from that copy and never changes it.
+- **Design files:** Photoshop files stay on your Mac, with finished copies in your [Drive folder](https://drive.google.com/drive/folders/1QLs4w9Hy2ipHX6nSt8OP0YrCwqqkPK52). We don’t rely on Adobe storage.
 - **Footage:** archives first, from the [Library of Congress](https://www.loc.gov/free-to-use/public-domain-films-from-the-national-film-registry) and [Prelinger Archives](https://help.archive.org/help/prelinger-archive/). Pexels, Coverr, Pixabay and Mixkit fill gaps. Every clip’s link and license goes in `rights.json`. Details are in “Film and stock footage” in the plan.
 - **Order:** admin first. The research agent, scripts and voice are on hold until Robyn says go.
 
@@ -117,7 +120,7 @@ Everything else can wait.
 
 ## Different from the business plan
 The plan now has your footage sources, added Dec 24. The rest of it hasn’t changed. These differences come from what you’ve told me since.
-- **Design tools:** Photoshop and Illustrator do most of the work your plan gives Figma. Figma is optional, and only in the one file you gave me.
+- **Design tools:** Photoshop and your brand kit do most of the work your plan gives Figma. Figma is optional, and only in the one file you gave me.
 - **Voice and approvals:** Chatterbox instead of a paid ElevenLabs clone, and no Slack.
 - **Title card:** Remotion animates it instead of Figma Motion.
 - **Thumbnails:** they need Photoshop open on your Mac, so that step can’t run on GitHub’s machines.
