@@ -28,7 +28,9 @@ Everything else can wait.
 ## 2. Accounts and keys · by Jan 10
 - [x] **You:** dedicated Google account with two-step verification
 - [x] **You:** YouTube Brand Account, verified by phone for long uploads and custom thumbnails
-- [ ] **You:** Google Cloud project with YouTube and Vertex AI turned on, and the sign-in app set to Production
+- [x] **You:** Google Cloud project and sign-in keys, saved in `.env`
+- [ ] **You:** set the sign-in app to Personal or In production, then run `scripts/youtube_login.py` once
+- [ ] **You:** turn on Vertex AI, only when we get to images. It needs billing
 - [x] **You:** Claude account, with a Yesterday’s Everything project in the Claude app
 - [x] **You:** Claude Console API key with a monthly spending limit
 - [x] **You:** private GitHub repo: https://github.com/altusnix/yesterdayseverything
