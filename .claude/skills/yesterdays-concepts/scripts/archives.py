@@ -33,6 +33,9 @@ def fetch(url, group="", gap=0.0, timeout=60, binary=False, part=None, retry=Tru
         ["curl", "-sSL", "--proto", "=https,http", "--max-time", str(timeout), "-A", AGENT,
          *(["-r", f"{part[0]}-{part[1]}"] if part else []), "-w", "\n%{http_code} %header{retry-after}", "--", url],
         capture_output=True)
+    if done.returncode in (52, 56, 92) and retry:  # the connection dropped partway
+        time.sleep(5)
+        return fetch(url, group, gap, timeout, binary, part, retry=False)
     if done.returncode:
         raise ArchiveError(done.stderr.decode("utf-8", "replace").strip()[:200] or "no answer")
     body, _, tail = done.stdout.rpartition(b"\n")
