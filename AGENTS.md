@@ -2,7 +2,7 @@
 
 A history channel that tells the true backstory of everyday things, starting from Michigan and the Great Lakes. A pipeline researches, scripts, narrates, edits and uploads. Robyn approves every script and every upload.
 
-`yesterdayseverythingbusinessplan.md` is the source of truth. Read the section that covers your task before you start. These files summarize it. If they disagree with it, the plan wins.
+`yesterdayseverythingbusinessplan.md` is the source of truth. Read the section that covers your task before you start. These files summarize it. If they disagree with it, the plan wins, except for "Decisions made" in `ROADMAP.md`. Those are Robyn's later calls and they come first.
 
 ## Where to look in the plan
 

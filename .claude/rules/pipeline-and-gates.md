@@ -11,7 +11,7 @@ idea, researched, scripted, script_approved, produced, uploaded_private, publish
 
 ## The two gates
 - **Gate 1:** Robyn merges the script pull request. Only that sets `script_approved`.
-- **Gate 2:** Robyn approves the upload in Slack. Only that sets `publish_approved`.
+- **Gate 2:** Robyn approves the upload. Only that sets `publish_approved`. Robyn isn't using Slack, so check "Decisions" in `ROADMAP.md` for where approval happens.
 - No agent merges a script, approves an upload or bypasses a gate, even in a test.
 
 ## Uploads

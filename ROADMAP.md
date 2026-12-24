@@ -30,26 +30,24 @@ They hold up the most other work.
 
 ## 2. Accounts and keys · by Jan 10
 - [x] **You:** dedicated Google account with two-step verification
-- [ ] **You:** YouTube Brand Account, verified by phone for long uploads and custom thumbnails
+- [x] **You:** YouTube Brand Account, verified by phone for long uploads and custom thumbnails
 - [ ] **You:** Google Cloud project with YouTube and Vertex AI turned on, and the sign-in app set to Production
 - [x] **You:** Claude account, with a Yesterday’s Everything project in the Claude app
-- [ ] **You:** Claude Console API key with a monthly spending limit. Not needed until the pipeline build
-- [ ] **You:** confirm the connected ElevenLabs account is the business one
+- [x] **You:** Claude Console API key with a monthly spending limit
 - [x] **You:** private GitHub repo: https://github.com/altusnix/yesterdayseverything
-- [ ] **You:** Slack workspace with an #approvals channel
-- [ ] **You:** free api.data.gov key, Cloudflare and vidIQ or TubeBuddy
+- [x] **You:** Cloudflare, linked to the GitHub repo
+- [ ] **You:** check that Cloudflare hasn’t published the repo’s files, before the next push
+- [ ] **You:** vidIQ or TubeBuddy
+- [ ] **You:** api.data.gov key, optional. It’s free and only used to search Smithsonian images
 - [ ] **You:** pick a newsletter tool, a book affiliate program and a music source
 - [ ] **Claude:** give you a `.env` checklist, so you know which key goes where
 
 ## 3. Voice and look · by Jan 10
 
 **Voice**
-- [ ] **Claude:** write a recording script if you want one
-- [ ] **You:** record 30–180 minutes of clean narration in one quiet room with one mic setup
-- [ ] **You:** upgrade ElevenLabs to Creator ($22 a month) once the recording is done. Free doesn’t include a professional clone
-- [ ] **You:** upload the recording as a professional clone and finish its verification
-- [ ] **Claude:** make a short test read
-- [ ] **You:** approve the test read
+- [ ] **You:** decide how episodes are narrated (see Decisions)
+- [ ] **You:** record a short test read in a quiet room
+- [ ] **Claude:** check its sound and loudness
 
 **Look**
 - [ ] **You:** save the test file into your Adobe project and leave it open in Photoshop 2026
@@ -99,7 +97,13 @@ They hold up the most other work.
 - [ ] **You:** if you form the LLC, file its $25 statement by Feb 15 each year it’s due
 - [ ] **You:** look at a trademark once the name has an audience
 
+## Decisions made
+- **ElevenLabs:** Free plan only, no upgrade.
+- **Slack:** not using it.
+
 ## Decisions I need from you
+- How should episodes be narrated? ElevenLabs Free doesn’t allow commercial use, so it can’t voice a channel that earns. I’d record your own voice.
+- Where do you approve uploads without Slack? I’d use a second GitHub pull request. Merging it approves the upload.
 - LLC now, or closer to earning?
 - Where should finished videos live? GitHub rejects files over 100 MB. I’d start with a folder on your Mac plus a backup drive.
 - Should episodes 30–33 stay? They may name living athletes, which your house rules don’t allow.
@@ -107,9 +111,10 @@ They hold up the most other work.
 ## Different from the business plan
 Your business plan file hasn’t changed. These come from what you’ve told me since.
 - **Design tools:** Photoshop and Illustrator do most of the work your plan gives Figma. Figma is optional, and only in the one file you gave me.
+- **Voice and approvals:** no paid ElevenLabs clone and no Slack. The replacements are under Decisions.
 - **Title card:** Remotion animates it instead of Figma Motion.
 - **Thumbnails:** they need Photoshop open on your Mac, so that step can’t run on GitHub’s machines.
 
 ## Checked Dec 24
 - **Uploads:** I had warned that YouTube might lock API uploads to private. Google’s [revision history](https://developers.google.com/youtube/data/revision_history) says that limit ended Nov 2, 2026. Some older Google pages still show it, so we’ll test with one upload.
-- **Voice credits:** [ElevenLabs](https://elevenlabs.io/pricing) lists about 121,000 credits a month on Creator. I estimate a 4,000-word script uses about 24,000, so a five-episode month could run out. Shorter scripts or a cheaper voice model would fix it.
+- **ElevenLabs Free:** its [help center](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform) says Free has no commercial license, and published audio must credit ElevenLabs in the title.
