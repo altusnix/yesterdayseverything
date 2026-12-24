@@ -1,6 +1,6 @@
 ---
 name: yesterdays-concepts
-description: Concept builder and asset collector for the Yesterday's Everything YouTube channel. Asks five short prompts, suggesting fresh topics that haven't been covered and researched facts, turns the answers into a concept, searches free archives for photos, maps, documents, film, vector graphics and sound effects, and builds a picture board to pick from. Use it whenever the user wants to find a concept, video topic, story angle, images, footage, B-roll, graphics, sound effects or thumbnail pictures for an episode or playlist, asks for a new asset search, wants to save or pass on numbered picks from a board, asks for search stats or a contact sheet, or wants to export a concept or script brief.
+description: Concept builder and asset collector for the Yesterday's Everything YouTube channel. Asks five short prompts, suggesting fresh topics that haven't been covered and researched facts, turns the answers into a concept, searches free archives for photos, maps, documents, film, vector graphics and sound effects, and builds a picture board to pick from. Use it whenever the user wants to find a concept, video topic, story angle, images, footage, B-roll, graphics, sound effects or thumbnail pictures for an episode or playlist, wants to add a topic idea to topic-backlog.md, asks for a new asset search, wants to save or pass on numbered picks from a board, asks for search stats or a contact sheet, or wants to export a concept or script brief.
 ---
 
 # YesterdaysConcepts
@@ -41,17 +41,19 @@ Once they choose, read that playlist's part of `keywords.md`, its `Scripts` and 
 **Prompt 2: Which topic?** Never ask this blank. First find out what's already covered:
 
 1. Run `collect.py topics`. It lists every topic searched so far in all playlists, with its details, keywords and saved picks, plus the files in each `Concepts` and `Scripts` folder. Open the ones for this playlist, and any others with a related name.
-2. Read `backlog.csv` and the briefs and sources under `episodes/`, if they're there. A backlog topic counts as covered only if it was searched, researched or scripted.
+2. Read the user's own `topic-backlog.md`. The same command prints where it is. It may be in any layout. Read `backlog.csv` and the briefs and sources under `episodes/`, if they're there. A backlog topic counts as covered only if it was searched, researched or scripted.
 3. Come up with topics, then run `collect.py topics --compare "topic one" "topic two"`. It flags shared words. You judge the meaning: the same event, person, place or story under another name is still a repeat.
 
 Then offer two short lists, numbered straight through:
 
-- **Ready in your backlog:** two or three topics for this playlist that haven't been covered.
+- **Ready in your backlog:** two or three topics for this playlist that haven't been covered, from `topic-backlog.md` first, then `backlog.csv`.
 - **You may not have thought of:** three or four new topics that aren't in the backlog or the history. Look for the everyday thing behind the famous story, a Michigan or Great Lakes link big channels skip, a forgotten inventor or company, or an official report nobody has told as a story. Search the web for each, and open at least one source, so you never offer something made up.
 
 Offer only topics that pass all three tests under "Main goal" in `channel-notes.md`. For each topic show one line on the story, one on where it started and what it connects to today, one on why it suits this playlist, a source link, and how likely pictures are. Follow the channel filter and the rules on living people and recent crimes. Recommend one. Below the lists, say in one line what you left out because it's already covered.
 
 The user can pick, combine, write their own or ask for more ideas. When they ask for more, don't repeat any you already offered. If their own topic is close to a past one, say which and offer a fresh angle. They can still go ahead. Their choice is the plan's `episode`, using the backlog title when it matches one.
+
+End the prompt with: "Want to save any of these, or an idea of your own, for later?" See "Save topic ideas" below.
 
 **Prompt 3: What surprising fact or moment must the pictures prove?** Never ask this blank. Research the chosen topic first, then offer three to five facts about it. Build them from:
 
@@ -175,6 +177,20 @@ It saves a Markdown file in the playlist's `Concepts` folder, ending in a ready-
 ## Stats
 
 Each board ends with its own stats. `Search history/assets.csv` lists the search term, keyword, added word, filters, archive and result position behind every asset. `Search history/searches.csv` has one row for each search. For questions across all runs, use `collect.py stats`. Under five runs, say the sample is small.
+
+## Save topic ideas
+
+The user can add topics to `topic-backlog.md` at any time, in the middle of a prompt or on their own, such as "add the history of stop signs to my topics". For each one run:
+
+`collect.py idea "<topic>" --playlist "<playlist>" --note "<one line, with a source link if you have one>"`
+
+- Keep the user's own wording for the topic. If the playlist isn't clear, leave it out and it goes under "Not sorted yet".
+- Save your own suggestions only when the user picks them.
+- If it's already on the list, or close to a covered topic, say so. Add `--anyway` only if they still want it.
+- Never reword, move or delete lines in this file. They can edit it by hand too.
+- Don't add topics to `backlog.csv`. The video pipeline uses that one.
+
+Then go back to the prompt they were on.
 
 ## Changing this skill
 

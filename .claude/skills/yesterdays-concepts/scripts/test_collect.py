@@ -7,6 +7,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from contextlib import redirect_stdout
 from unittest import mock
 
@@ -180,6 +181,29 @@ class Runs(unittest.TestCase):
             self.assertIn(words, out)
         out = self.do("topics", "--compare", "Sinking of the Bradley", "Levittown's first owners", "Lake Michigan car ferries").splitlines()
         self.assertEqual([x[:5] for x in out if x[0] != " "], ["CHECK", "CHECK", "NEW  "])
+
+    def test_ideas_join_the_topic_list_and_leave_the_rest_alone(self):
+        path = os.path.join(self.root, "topic-backlog.md")
+        with unittest.mock.patch.dict(os.environ, {"YE_TOPICS": path}):
+            mine = "# My topics\n\nA note of mine\n\n### housing\n* Old idea\n\n## Tools\n| a | b |\n"
+            with open(path, "w") as f:
+                f.write(mine)
+            self.do("idea", "The first porch swing", "--playlist", "Housing", "--note", "Who hung it")
+            self.do("idea", "Where stop signs began")
+            with open(path) as f:
+                lines = f.read().splitlines()
+            self.assertTrue(lines[6].startswith("- The first porch swing: Who hung it (added "), lines)
+            self.assertEqual(lines[:6] + lines[7:10], mine.splitlines())
+            self.assertEqual(lines[-3], "## Not sorted yet")
+            for topic in ("Old idea", "porch swing first"):
+                with self.assertRaisesRegex(SystemExit, "nothing was added"):
+                    self.do("idea", topic)
+            with self.assertRaisesRegex(SystemExit, "no playlist folder"):
+                self.do("idea", "Something else", "--playlist", "Nope")
+            os.remove(path)
+            self.do("idea", "Where stop signs began", "--playlist", "housing")
+            with open(path) as f:
+                self.assertIn("## Housing\n\n- Where stop signs began (added ", f.read())
 
     def test_nothing_is_collected_before_the_concept_is_approved(self):
         for value in (False, None, "yes"):

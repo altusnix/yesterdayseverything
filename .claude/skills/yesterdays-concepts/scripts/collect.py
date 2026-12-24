@@ -232,6 +232,59 @@ def cmd_topics(store, a):
         print("\nCONCEPT AND SCRIPT FILES\n" + "\n".join("  " + f["file"] for f in files))
     if not topics and not files:
         print("Nothing covered yet.")
+    path = topic_list()
+    print(f"\nThe user's own topic list: {path}{'' if os.path.exists(path) else ' (not there yet, the first idea creates it)'}")
+
+
+def topic_list():
+    """The user's own topic-backlog.md. Uses the one that's there, wherever it sits in the project."""
+    if os.environ.get("YE_TOPICS"):
+        return os.environ["YE_TOPICS"]
+    project = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4))
+    found = []
+    for folder, inside, names in os.walk(project):
+        deep = os.path.relpath(folder, project).count(os.sep) >= 2
+        inside[:] = [] if deep else [d for d in inside if d[0] != "." and d != "node_modules"]
+        found += [os.path.join(folder, n) for n in names if n.lower() == "topic-backlog.md"]
+    if len(found) > 1:
+        stop("There's more than one topic-backlog.md. Ask the user which to use, then set YE_TOPICS to it: " + ", ".join(found))
+    return found[0] if found else os.path.join(project, "backlog", "topic-backlog.md")
+
+
+def cmd_idea(store, a):
+    """Add one topic to topic-backlog.md, under its playlist. Every other line stays as it was."""
+    names = {n.lower(): n for n in playlists(store)}
+    if a.playlist and a.playlist.lower() not in names:
+        stop(f"There's no playlist folder called '{a.playlist}'. Choose from: {', '.join(names.values())}")
+    heading = names[a.playlist.lower()] if a.playlist else "Not sorted yet"
+    topic, note = (" ".join(str(x or "").split()) for x in (a.topic, a.note))
+    if not topic:
+        stop("Give the topic some words.")
+    path = topic_list()
+    text = "# Topic backlog\n\nIdeas for future videos, by playlist. Add your own on any line.\n"
+    if os.path.exists(path):
+        with open(path, encoding="utf-8", newline="") as f:
+            text = f.read()
+    end = "\r\n" if "\r\n" in text else "\n"
+    lines = text.splitlines()
+    mine = key_words(topic)
+    same = [x.strip() for x in lines if not x.startswith("#") and (topic.lower() in x.lower() or (len(mine) > 1 and mine <= key_words(x)))]
+    if same and not a.anyway:
+        stop("That looks like one already on the list, so nothing was added: " + " / ".join(same[:3]) + ". Add --anyway if the user still wants it.")
+    new = f"- {topic}{': ' + note if note else ''} (added {now():%Y-%m-%d})"
+    heads = [i for i, x in enumerate(lines) if re.match(r"#{1,6}\s", x)]
+    at = next((i for i in heads if lines[i].strip("# \t").lower() == heading.lower()), None)
+    if at is None:
+        lines += [*([""] if lines and lines[-1].strip() else []), f"## {heading}", "", new]
+    else:
+        spot = next((i for i in heads if i > at), len(lines))
+        while spot > at + 1 and not lines[spot - 1].strip():
+            spot -= 1
+        lines[spot:spot] = ["", new] if spot == at + 1 else [new]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(end.join(lines) + end)
+    print(f"Added under {heading}: {new[2:]}\n{path}")
 
 
 def missing_shots(plan):
@@ -882,6 +935,8 @@ def main():
     add("playlists", cmd_playlists, "list the playlist folders")
     add("topics", cmd_topics, "what's been covered, in every playlist",
         (("--compare",), {"nargs": "+", "metavar": "TOPIC", "help": "flag new ideas that are close to a past topic"}))
+    add("idea", cmd_idea, "add a topic to the user's topic-backlog.md", (("topic",), {}), (("--playlist",), {"help": "leave out if it isn't decided"}),
+        (("--note",), {"help": "one line on the story, with a source link if there is one"}), (("--anyway",), {"action": "store_true", "help": "add it even if it's close to one there"}))
     add("stats", cmd_stats, "what past searches found")
     add("alert", cmd_alert, "what just became public domain", (("--again",), {"action": "store_true"}))
     add("test", cmd_test, "count images for each suggested fact, only when the user asks", (("ideas",), {}),
