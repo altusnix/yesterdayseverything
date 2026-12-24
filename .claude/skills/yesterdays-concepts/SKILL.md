@@ -49,7 +49,7 @@ Then offer two short lists, numbered straight through:
 - **Ready in your backlog:** two or three topics for this playlist that haven't been covered, from `topic-backlog.md` first, then `backlog.csv`.
 - **You may not have thought of:** three or four new topics that aren't in the backlog or the history. Look for the everyday thing behind the famous story, a Michigan or Great Lakes link big channels skip, a forgotten inventor or company, or an official report nobody has told as a story. Search the web for each, and open at least one source, so you never offer something made up.
 
-Offer only topics that pass all three tests under "Main goal" in `channel-notes.md`. For each topic show one line on the story, one on where it started and what it connects to today, one on why it suits this playlist, a source link, and how likely pictures are. Follow the channel filter and the rules on living people and recent crimes. Recommend one. Below the lists, say in one line what you left out because it's already covered.
+Offer only topics that pass all three tests under "Main goal" in `channel-notes.md`. For each topic show one line on the story, one on where it started and what it connects to today, one on why it suits this playlist, a source link, and how likely pictures are. Follow the channel filter and the "People and crimes" rules in the project's `.claude/rules/sources-and-scripts.md`. Someone having died recently is no reason to drop a topic. Recommend one. Below the lists, say in one line what you left out because it's already covered.
 
 The user can pick, combine, write their own or ask for more ideas. When they ask for more, don't repeat any you already offered. If their own topic is close to a past one, say which and offer a fresh angle. They can still go ahead. Their choice is the plan's `episode`, using the backlog title when it matches one.
 
@@ -72,7 +72,7 @@ For each choice show: the fact with its source link, why it surprises, and what 
 
 **Prompt 4: What years, places, people and old names matter?** Offer a filled-in checklist built from the same five things. Say what each item connects to: the episode, the playlist or the subject. Point out details shared with other episodes, since one search can serve several. Include names used at the time, because archives file things under the old name.
 
-**Prompt 5: Anything to avoid, and is filler allowed?** Suggest the likely problems for this episode, such as a lookalike ship, a living person or news footage. Suggest safe filler that suits it. Filler stays off unless the user turns it on.
+**Prompt 5: Anything to avoid, and is filler allowed?** Suggest the likely problems for this episode, such as a lookalike ship, a living private person or news footage. Suggest safe filler that suits it. Filler stays off unless the user turns it on.
 
 Shot types and suggested uses are built in. Don't ask about them.
 

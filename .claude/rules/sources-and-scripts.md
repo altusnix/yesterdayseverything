@@ -15,6 +15,13 @@
 - Two Shorts per episode, about 150 words each: one surprising fact and one map or photo moment.
 
 ## People and crimes
+- **People who have died:** name them freely, with a source for each fact.
+- **Living people with a public role in the story** (athletes, founders, officials): name them for what they publicly did, with a source.
+- **Living private people** (children, relatives, bystanders): leave the name out unless they agree or the story truly needs it. "Poppen's daughters" works fine. Robyn decides when a story needs the name.
+- **Crime or wrongdoing by a living person:** use only court records or official findings, word it exactly as they do, and get Robyn's OK before it goes in a script.
+- **Disputed facts:** say that accounts differ.
+- **Faces and voices of real people:** no realistic AI versions. Archive photos need cleared rights.
+- If you can't tell whether someone is still living, treat them as living.
 - Old Crimes covers cases 75 or more years old.
 - Flag any named living person, any claim of crime or wrongdoing and any number for Robyn's review, even when the source supports it.
 

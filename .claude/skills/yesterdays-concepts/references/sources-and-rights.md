@@ -64,6 +64,6 @@ For all of these, give the user links and let them download. A modern sound or g
 | **Skip** | NC, ND, editorial only, rights unknown with no other basis, news and broadcast clips |
 
 - US date rule: work published before 1931 is public domain in 2026. The year moves up each January 1, and the script works it out. It goes by publication, not the date a photo was taken, so a date alone never earns "Use".
-- Avoid recognizable living people and private individuals. The script can't see faces, so check the picture.
+- Pictures of people who have died are fine when the rights are clear. A living person with a public role in the story is "check first". Leave out living private people, including children, relatives and bystanders, unless the user says yes to that picture. The script can't see faces, so check the picture.
 - Theater newsreels are fine when their rights are. Television news and broadcast clips are not.
 - Save the link, collection, exact rights wording, date and creator for every asset.
