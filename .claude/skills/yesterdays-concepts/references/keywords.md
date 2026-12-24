@@ -4,7 +4,7 @@ Starting points, not the final list. "Tested" notes come from real searches, so 
 
 ## The three pilots (ids 1 to 3)
 
-**Sears houses** (Homes)
+**Sears houses** (Housing)
 - sears roebuck house (tested: 1928 Honor Bilt catalog pages at the Library of Congress)
 - Honor Bilt modern homes, house floor plan, kit home, precut lumber, boxcar freight, carpenters framing house, Julius Rosenwald
 
@@ -12,11 +12,11 @@ Starting points, not the final list. "Tested" notes come from real searches, so 
 - Tested: the Library of Congress had nothing useful for this ship. Try the Coast Guard, NOAA and Michigan maritime collections.
 - self-unloading freighter, limestone quarry Rogers City, Bradley Transportation, Gull Island, Lake Michigan nautical chart, Coast Guard cutter Sundew, Marine Board report, November gale
 
-**Purple Gang** (Old Crimes)
+**Purple Gang** (Crimes)
 - Tested: "bootleggers liquor raid" found nothing at the Library of Congress. Short terms should do better.
 - liquor confiscated, prohibition officers, rumrunner, speakeasy, Detroit River boat, blind pig, Collingwood Manor, Detroit police 1920s, Hastings Street
 
-## Homes
+## Housing
 - Levittown: levittown aerial (tested: strong 1947 to 1957 photos), Cape Cod house, potato fields
 - Ranch houses: ranch house, picture window, carport, FHA design guide
 - 30-year mortgage: HOLC map, foreclosure 1933, FHA poster
@@ -24,7 +24,7 @@ Starting points, not the final list. "Tested" notes come from real searches, so 
 - Frank Lloyd Wright: Usonian house, Affleck House, Meyer May House
 - Grand Hotel: Mackinac porch, resort steamer, Detroit Publishing Company
 
-## Old Crimes
+## Crimes
 - Rum-running and Detroit in Prohibition: whiskey smuggling, frozen river cars, customs patrol, Windsor export dock, still, saloon, repeal
 - Ponzi: mug shot, postal reply coupon, Boston 1920 (tested: public domain photos on Wikimedia Commons)
 - Victor Lustig: Eiffel Tower 1925, counterfeit bills, Alcatraz
@@ -67,6 +67,12 @@ Starting points, not the final list. "Tested" notes come from real searches, so 
 - Lumber boom: log drive, white pine, sawmill, lumber camp, big wheels
 - Mackinac Island: Fort Mackinac, fur trade, carriage, Arch Rock
 - Isle Royale: copper mine, moose, fishery, Rock Harbor
+
+## Ships
+Use the ship entries under Great Lakes: Carl D. Bradley, Edmund Fitzgerald, Daniel J. Morrell, Eastland, the 1913 storm.
+
+## Tools
+No tested terms yet. Try the tool's name with patent drawing, trade catalog or advertisement.
 
 ## Brands
 - Kodak: Brownie, film box, George Eastman, digital camera patent

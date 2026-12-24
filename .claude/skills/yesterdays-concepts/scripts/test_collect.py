@@ -121,7 +121,7 @@ class Runs(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = os.path.join(self.tmp.name, "Playlists Assets")
-        os.mkdir(self.root)
+        os.makedirs(os.path.join(self.root, "Housing"))
         self.calls, self.files = [], {}
 
         def fake(name):
@@ -161,6 +161,13 @@ class Runs(unittest.TestCase):
 
     def number(self, start):
         return next(r["n"] for r in self.latest()["results"] if r["title"].startswith(start))
+
+    def test_playlists_come_from_the_folders(self):
+        for name in ("Ships", "Crimes", "Search history", ".hidden"):
+            os.makedirs(os.path.join(self.root, name), exist_ok=True)
+        self.assertEqual(self.do("playlists").split("\n")[:-1], ["1. Crimes", "2. Housing", "3. Ships"])
+        with self.assertRaisesRegex(SystemExit, "Choose from: Crimes, Housing, Ships"):
+            self.do("search", self.file({**plan(), "playlist": "Old Crimes"}))
 
     def test_every_shot_type_is_required(self):
         with self.assertRaises(SystemExit):

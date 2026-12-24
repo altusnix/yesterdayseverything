@@ -167,6 +167,21 @@ def read_plan(path):
     return plan
 
 
+def playlists(store):
+    """The user's own playlist folders. Search history belongs to this skill."""
+    return sorted(n for n in os.listdir(store.root) if os.path.isdir(os.path.join(store.root, n)) and n != "Search history" and n[0] not in "._")
+
+
+def need_playlist(store, plan):
+    names = playlists(store)
+    if plan["playlist"] not in names:
+        stop(f"There's no playlist folder called '{plan['playlist']}'. Choose from: {', '.join(names) or 'none yet, so ask the user to add one'}")
+
+
+def cmd_playlists(store, a):
+    print("\n".join(f"{i}. {n}" for i, n in enumerate(playlists(store), 1)) or "No playlist folders yet.")
+
+
 def missing_shots(plan):
     return [s for s in ALL if s not in {t["shot"] for t in plan["terms"]}]
 
@@ -176,6 +191,7 @@ def missing_shots(plan):
 def cmd_check(store, a):
     """Before a search: which terms ran lately, and which found nothing."""
     plan = read_plan(a.plan)
+    need_playlist(store, plan)
     lines = []
     for t in plan["terms"]:
         _, filters = filters_text(plan, t)
@@ -295,6 +311,7 @@ def brief_item(it):
 
 def cmd_search(store, a):
     plan = read_plan(a.plan)
+    need_playlist(store, plan)
     if missing_shots(plan) and not a.partial:
         stop("Every run covers all eight shot types, graphics and sounds. Missing: " + ", ".join(ALL[s] for s in missing_shots(plan)))
     at = now()
@@ -805,6 +822,7 @@ def main():
             s.add_argument(*names, **kw)
 
     run = (("run",), {"help": "a run name, or 'latest'"})
+    add("playlists", cmd_playlists, "list the playlist folders")
     add("stats", cmd_stats, "what past searches found")
     add("alert", cmd_alert, "what just became public domain", (("--again",), {"action": "store_true"}))
     add("test", cmd_test, "count images for each suggested fact", (("ideas",), {}))

@@ -7,7 +7,7 @@ Read this before changing the skill. The user looks after it in Claude Code, ins
 | File | Change it when |
 | --- | --- |
 | `SKILL.md` | The steps or the four prompts change |
-| `references/channel-notes.md` | Playlists, folders, looks, shot types or the "Words to add" list change |
+| `references/channel-notes.md` | Looks for a playlist, shot types or the "Words to add" list change |
 | `references/keywords.md` | An episode is added, or a term proves good or useless |
 | `references/sources-and-rights.md` | A source or a rights rule changes |
 | `references/plan-format.md` | A plan field changes |

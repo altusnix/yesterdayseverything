@@ -28,16 +28,22 @@ Thumbnail images come out of these same searches. There is no separate hero sear
 
 ## Playlists, folders and looks
 
-| Series | Folder in Playlists Assets | Look | Search for |
+The folders decide the playlist list. Get it from `collect.py playlists`. The series name is what `backlog.csv` calls it.
+
+| Folder in Playlists Assets | Series in the backlog | Look | Search for |
 | --- | --- | --- | --- |
-| Homes | Housing | `navy` (Navy and coral) | One object, plain background, clean edges |
-| Machines | Machines | `navy` | Same |
+| Housing | Homes | `navy` (Navy and coral) | One object, plain background, clean edges |
+| Machines and Megaprojects | Machines | `navy` | Same |
 | Sports | Sports | `navy` | Same |
 | Brands | Brands | `navy` | Same |
-| Old Crimes | Old Crimes | `torn` (Torn posters) | One strong photo with a clear shape and empty space |
+| Tools | None yet | `navy` | Same |
+| Crimes | Old Crimes | `torn` (Torn posters) | One strong photo with a clear shape and empty space |
 | Disasters | Disasters | `torn` | Same |
 | Great Lakes | Great Lakes | `press` (Letterpress) | Maps, charts, records, high-contrast photos |
+| Ships | Great Lakes, for ship stories | `press` | Same |
 | Places | Places | `press` | Same |
+
+For a folder that isn't here, use the look of the closest one and tell the user. Crimes covers cases 75 or more years old.
 
 ## Words to add to any search
 
