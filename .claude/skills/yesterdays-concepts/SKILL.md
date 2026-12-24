@@ -19,7 +19,7 @@ Everything is saved in `~/Desktop/Yesterdays Everything/Playlists Assets`. If it
 
 Do this before asking anything. Say in one line what you read.
 
-- `references/channel-notes.md`: channel filter, shot types, playlists, extra words, strategy
+- `references/channel-notes.md`: the channel's main goal, channel filter, shot types, playlists, extra words, strategy
 - `references/keywords.md`: the part for this playlist, once it's chosen
 - `references/sources-and-rights.md`: where to search and what's allowed
 - In the project folder, if they exist, once the subject is known: the episode's `brief.md`, `sources.json` and `script.md` under `episodes/`, and `backlog/backlog.csv`
@@ -49,7 +49,7 @@ Then offer two short lists, numbered straight through:
 - **Ready in your backlog:** two or three topics for this playlist that haven't been covered.
 - **You may not have thought of:** three or four new topics that aren't in the backlog or the history. Look for the everyday thing behind the famous story, a Michigan or Great Lakes link big channels skip, a forgotten inventor or company, or an official report nobody has told as a story. Search the web for each, and open at least one source, so you never offer something made up.
 
-For each topic show one line on the story, one on why it suits this playlist, a source link, and how likely pictures are. Follow the channel filter and the rules on living people and recent crimes. Recommend one. Below the lists, say in one line what you left out because it's already covered.
+Offer only topics that pass all three tests under "Main goal" in `channel-notes.md`. For each topic show one line on the story, one on where it started and what it connects to today, one on why it suits this playlist, a source link, and how likely pictures are. Follow the channel filter and the rules on living people and recent crimes. Recommend one. Below the lists, say in one line what you left out because it's already covered.
 
 The user can pick, combine, write their own or ask for more ideas. When they ask for more, don't repeat any you already offered. If their own topic is close to a past one, say which and offer a fresh angle. They can still go ahead. Their choice is the plan's `episode`, using the backlog title when it matches one.
 
@@ -59,6 +59,7 @@ The user can pick, combine, write their own or ask for more ideas. When they ask
 | --- | --- |
 | Context | Find facts in the brief, sources and script, plus fresh research in reports, court records and official histories |
 | Search rules | Drop ideas that only news clips or restricted photos could show |
+| Main goal | Make at least two of the facts about the start: the first one, who made it, where, or why it was needed |
 | Channel details | Favor facts that pass the channel filter and have a Michigan or Great Lakes angle |
 | Past searches | Favor subjects that led to picks. Avoid ones that found nothing or were just used |
 | Past topics | Skip facts an earlier concept or script already used, and point out links between episodes |
@@ -81,6 +82,7 @@ Turn the answers into a concept. Then write a plan file as described in `referen
 
 - Cover all eight shot types on every run, with one to three terms each. Add one or two terms each for vector graphics (`graphics`) and sound effects (`sounds`). These two don't count toward readiness.
 - Think of sounds as what the scene would make: a steam whistle, a foghorn, hammering, a crowd. Graphics are maps, silhouettes, icons and diagrams.
+- Aim at least three terms, in different shot types, at the start of the story: the first place, maker, patent, plan, ad or model. Set their years to when it began.
 - Keep terms to one to three words: a subject, or a subject plus one word from the "Words to add" list. Long terms find nothing.
 - Give each term a shorter backup.
 - Send terms to archives that suit them. Read the notes in `keywords.md` and the stats first.
@@ -92,6 +94,8 @@ Now show the concept, before collecting anything:
 > **{Working title}** · {playlist}
 >
 > **The story:** two or three plain sentences on what happens and why it surprises.
+>
+> **Where it started:** when, where, by whom and why, with its source link. Say if the origin is disputed.
 >
 > **The fact to prove:** the fact, with its source link. Say if it still needs checking.
 >

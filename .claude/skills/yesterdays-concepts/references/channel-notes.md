@@ -1,11 +1,22 @@
 # Channel notes
 
-Yesterday's Everything: the true backstory of everyday things, told from primary sources, starting in Michigan and the Great Lakes.
+## Main goal
+
+Yesterday's Everything is a history channel that tells the backstory of everyday things, places and events, especially where they started from. The stories are true, told from primary sources, and begin with Michigan and the Great Lakes.
+
+Test every topic, fact and concept against that goal:
+
+1. **Everyday:** is it a thing, place or event people today know, use, pass by or have heard of? A little-known story counts if it leads to something they know.
+2. **Where it started:** can you say when, where, by whom or why it began? For a disaster, crime or wreck, that's what led up to it, and what began because of it, such as a law, a safety rule or a habit.
+3. **From then to now:** can you connect the start to something people can still see or use today?
+
+A topic must pass all three. Origin stories are full of legends, so check any "first" or "invented by" claim in a primary source, and say so when the origin is disputed. A Michigan or Great Lakes link is a plus, not a must.
 
 ## Channel filter
 
 Pick an asset if it does at least one of these:
 
+- Shows where the subject started: the first place, maker, patent, plan, ad or model
 - Proves something the narrator says
 - Shows the real place, object or document
 - Has one clear subject that reads at phone size

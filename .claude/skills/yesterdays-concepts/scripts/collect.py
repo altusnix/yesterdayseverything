@@ -818,7 +818,7 @@ def cmd_brief(store, a):
 
         L += [f"# Script brief: {run['episode']}", "", f"Playlist: {run['playlist']}. Made {now():%B %-d, %Y}.", "", "## Concept", "",
               f"- **Surprising fact:** {c.get('fact', '')}", f"- **Subject idea:** {c.get('idea', '')}", f"- **Why it matters today:** {c.get('today', '')}"]
-        L += [f"- **{label}:** {c[k]}" for k, label in (("story", "The story"), ("ours", "What makes it ours")) if c.get(k)]
+        L += [f"- **{label}:** {c[k]}" for k, label in (("story", "The story"), ("origin", "Where it started"), ("ours", "What makes it ours")) if c.get(k)]
         if c.get("details"):
             L.append(f"- **Years, places, people and old names:** {', '.join(c['details'])}")
         L += ["", "## Checked facts", "", *(map(line, solid) if solid else ["None yet. Check the facts below against a primary source first."])]

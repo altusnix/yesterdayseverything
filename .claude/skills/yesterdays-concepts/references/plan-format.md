@@ -15,6 +15,7 @@ Write these to a temporary folder. The script keeps its own copy of what it need
     "story": "In 1908 Sears began selling houses by mail. The parts came by train, and the buyer built it.",
     "fact": "A whole house came by train, in up to 30,000 pieces.",
     "idea": "The boxcar as the delivery truck for a house",
+    "origin": "Sears, Roebuck and Co., Chicago, 1908",
     "today": "",
     "ours": "Told through the boxcar, not the catalog",
     "details": ["1908 to 1940", "Honor Bilt"],
@@ -33,7 +34,7 @@ Write these to a temporary folder. The script keeps its own copy of what it need
 ```
 
 - `approved`: true only after the user has seen the concept and said yes to collecting. The search stops without it.
-- `story`, `today` and `ours` are the lines from the concept you showed the user.
+- `story`, `origin`, `today` and `ours` are the lines from the concept you showed the user.
 - `slug`: short, lowercase, with hyphens. It starts every file name, so keep it the same for every run of an episode.
 - `playlist`: the exact folder name, from `collect.py playlists`. The search stops if there's no such folder.
 - `episode`: the topic chosen in Prompt 2, using the backlog title when it matches one.
