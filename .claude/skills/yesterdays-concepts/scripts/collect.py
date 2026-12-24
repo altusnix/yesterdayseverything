@@ -555,7 +555,7 @@ def finish(store, run):
     store.save_run(run)
     store.save()
     out = os.path.join(store.run_dir(run["id"]), "board.html")
-    board.write(out, run, stats(store, run), readiness(run), ALL, USES, REASONS)
+    board.write(out, run, stats(store, run), readiness(run), ALL, USES, REASONS, store.root)
     write_csv(store)
     print("Board: " + out)
     write_sheet(store)
@@ -928,6 +928,8 @@ def cmd_brief(store, a):
             log = logs.get(r["saved_as"].split("/", 1)[1], {})
             return f"- `{r['saved_as']}`: {r['title']}. {ALL[r['shot']]}. On screen: \"{log.get('on_screen_credit') or credits(r)[0]}\""
 
+        mark = board.logo(store.root, "black", ' style="background:#fff;padding:8px"')  # the white patch keeps it readable in a dark preview
+        L += [mark, ""] if mark else []
         L += [f"# Script brief: {run['episode']}", "", f"Playlist: {run['playlist']}. Made {now():%B %-d, %Y}.", "", "## Concept", "",
               f"- **Surprising fact:** {c.get('fact', '')}", f"- **Subject idea:** {c.get('idea', '')}", f"- **Why it matters today:** {c.get('today', '')}"]
         L += [f"- **{label}:** {c[k]}" for k, label in (("story", "The story"), ("origin", "Where it started"), ("ours", "What makes it ours")) if c.get(k)]
@@ -952,7 +954,8 @@ def cmd_brief(store, a):
                  "Leave out anything under \"Needs checking\", or mark it [CHECK].",
                  "Warm and plain. Short sentences, no em dashes, no hype words.",
                  "Never invent a source, quote, date or number. Where sources disagree, say so.",
-                 "Name no living private person.",
+                 "People who have died can be named. Name living people only for what they publicly did. Leave living private people unnamed.",
+                 "For a crime or wrongdoing by a living person, use only the exact words of court records or official findings, and mark it [CHECK].",
                  "Add a visual note wherever a listed picture or clip fits, using its file name and on-screen credit.",
                  "Also write two Shorts of about 150 words each: one surprising fact, and one map or photo moment."]
         L += ["", "## Script rules", "", *[f"- {r}" for r in rules], "", "## Ready-to-paste prompt", "", "Paste this with the whole brief attached or above it.", "",

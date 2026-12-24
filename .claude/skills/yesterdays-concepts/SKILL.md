@@ -195,6 +195,8 @@ Then go back to the prompt they were on.
 
 **When a topic is used, it moves to `topic-archive.md`.** If the chosen topic came from `topic-backlog.md`, copy its whole line into the plan as `backlog_line`, exactly as it is in the file. Once the user approves the concept and the search puts something on the board, the script moves that line, and any notes indented under it, to the archive under its playlist with the date. Tell the user it moved. If the script says nothing moved, find the right line and run `collect.py used "<whole line>" --playlist "<playlist>"`. Run that too when the user says they've used a topic some other way. A topic they only looked at stays in the backlog.
 
+The channel's Y logo goes at the top of every board, contact sheet and script brief. It comes from the brand kit in `Branding`, next to the assets folder. If the kit can't be found, the files are made without it. Never redraw it.
+
 ## Changing this skill
 
 Read `references/maintaining.md` first.

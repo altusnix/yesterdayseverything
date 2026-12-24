@@ -13,7 +13,8 @@ CSS = """
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--page);color:var(--ink);font:500 16px/1.5 "Helvetica Neue",Arial,sans-serif}
 h1,h2{font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
-header{background:var(--bar);color:var(--on);padding:32px clamp(16px,4vw,56px)}
+header{background:var(--bar);color:var(--on);padding:32px clamp(16px,4vw,56px);display:flex;gap:20px clamp(20px,3vw,40px);align-items:flex-start}
+header div{min-width:0}.logo{width:clamp(48px,7vw,84px);height:auto;flex:none}
 h1{font-size:clamp(32px,5vw,56px)}
 header p{max-width:62ch;margin:14px 0 0;font-size:19px}header .small{font-size:16px}
 main{padding:0 clamp(16px,4vw,56px) 130px}
@@ -42,6 +43,7 @@ details{font-size:14px}summary{cursor:pointer;font-weight:600}
 th,td{text-align:left;padding:7px 12px;border-bottom:1px solid #d6d7d3}th{font-weight:600}td.n,th.n{text-align:right}
 .bar{position:fixed;inset:auto 0 0;background:#17181c;color:#fff;padding:12px clamp(16px,4vw,56px);display:flex;gap:16px;align-items:center;flex-wrap:wrap;z-index:3}
 .bar output{flex:1;min-width:200px;overflow-wrap:anywhere}.bar button{background:#fff;color:#17181c;border-color:#fff}
+@media(max-width:560px){header{flex-direction:column}}
 a{color:var(--head)}.card a{color:#1a4fa3}ul{margin:6px 0;padding-left:20px}
 """
 
@@ -85,6 +87,14 @@ def link(url, label):
 def data_uri(path, kind):
     with open(path, "rb") as f:
         return f"data:{kind};base64," + base64.b64encode(f.read()).decode()
+
+
+def logo(root, ink, style=""):
+    """The channel's Y from the user's brand kit, exactly as it is there. Ink is black or white. Empty if the kit isn't beside the assets folder."""
+    path = os.path.join(root, "..", "Branding", "yesterdays-everything-brand-kit", "assets", "One-color", f"one-mark-{ink}.svg")
+    if not os.path.isfile(path):
+        return ""
+    return f'<img class="logo" src="{data_uri(path, "image/svg+xml")}" alt="Yesterday’s Everything" width="56"{style}>'
 
 
 def player(src, local=False):
@@ -142,7 +152,7 @@ def counts(title, rows):
         f"<tr><td>{esc(k)}</td><td class='n'>{v}</td></tr>" for k, v in rows) + "</table></div>" or ""
 
 
-def write(path, run, stats, ready, shots, uses, reasons):
+def write(path, run, stats, ready, shots, uses, reasons, root):
     folder, c = os.path.dirname(path), run["concept"]
     order = {"new": 0, "saved": 1, "seen": 2, "passed": 3}
     sections = ""
@@ -162,8 +172,8 @@ def write(path, run, stats, ready, shots, uses, reasons):
     problems = [p for p in run["problems"] if "nothing found" not in p]
     page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(run['episode'])}: picture board</title><style>{COLORS}{CSS}</style></head><body>
-<header><h1>{esc(run['episode'])}</h1><p>{esc(c.get('fact', ''))}</p><p class="small">{esc(c.get('idea', ''))}</p>
-<p class="small">{esc(', '.join(c.get('details') or []))}</p><p class="small">{esc(run['playlist'])}, searched {esc(run['at'][:10])}</p></header>
+<header>{logo(root, 'white')}<div><h1>{esc(run['episode'])}</h1><p>{esc(c.get('fact', ''))}</p><p class="small">{esc(c.get('idea', ''))}</p>
+<p class="small">{esc(', '.join(c.get('details') or []))}</p><p class="small">{esc(run['playlist'])}, searched {esc(run['at'][:10])}</p></div></header>
 <div class="ready"><strong>{esc(ready['call'])}.</strong> {ready['filled']} of 8 shot types filled.{esc(empty)} {esc(thumbs)}</div>
 <main><div class="tools">{pick('use', 'Suggested use', [(u, u) for u in uses])}{pick('rights', 'Rights', MARKS.items())}{pick('state', 'Status', STATES.items())}</div>
 {sections}<section><h2>Search stats</h2><p class="lede">{"This is an early run, so the sample is small. " if stats['runs'] < 5 else ""}The same numbers are in the two spreadsheet files in Search history.</p>

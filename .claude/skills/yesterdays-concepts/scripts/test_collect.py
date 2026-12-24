@@ -1,4 +1,5 @@
 """Run with: python3 -m unittest discover -s .claude/skills/yesterdays-concepts/scripts"""
+import base64
 import datetime
 import io
 import json
@@ -316,6 +317,22 @@ class Runs(unittest.TestCase):
         self.files = {self.latest()["results"][n - 1]["file"]: b"<html>blocked"}
         self.assertIn("isn't a picture", self.do("save", "latest", n))
         self.assertFalse(os.path.exists(os.path.join(self.root, "Housing", "Images")))
+
+    def test_logo_comes_from_the_brand_kit_when_its_there(self):
+        self.do("search", self.file(plan()))
+        self.assertNotIn('class="logo"', self.sheet())
+        kit = os.path.join(self.root, "..", "Branding", "yesterdays-everything-brand-kit", "assets", "One-color")
+        os.makedirs(kit)
+        for ink in ("black", "white"):
+            with open(os.path.join(kit, f"one-mark-{ink}.svg"), "w") as f:
+                f.write(f"<svg>{ink}</svg>")
+        self.do("sheet")
+        self.assertIn(base64.b64encode(b"<svg>white</svg>").decode(), self.sheet())
+        path = self.do("brief", "latest").split("Script brief: ")[1].strip()
+        with open(path) as f:
+            text = f.read()
+        self.assertTrue(text.startswith('<img class="logo"'))
+        self.assertIn(base64.b64encode(b"<svg>black</svg>").decode(), text)
 
     def test_brief_splits_facts_and_never_overwrites(self):
         self.do("search", self.file(plan()))

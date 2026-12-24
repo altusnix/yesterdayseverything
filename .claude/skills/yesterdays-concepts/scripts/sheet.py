@@ -2,7 +2,7 @@
 import os
 import urllib.parse
 
-from board import COLORS, CSS, MARKS, MIME, counts, data_uri, esc, link, measured, player, table
+from board import COLORS, CSS, MARKS, MIME, counts, data_uri, esc, link, logo, measured, player, table
 
 STATES = {"saved": "Saved", "new": "On a board", "seen": "On a board", "passed": "Passed"}
 
@@ -21,7 +21,7 @@ dl{display:grid;grid-template-columns:104px 1fr;gap:3px 10px;margin:4px 0 0;font
 .sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 32px;align-items:start}
 main{padding-bottom:64px}
 @media(max-width:700px){.tools{position:static}.tools label,.tools select,.tools input[type=search]{width:100%}.tools label{flex:1 1 140px}}
-@media print{.tools,.none{display:none}body{background:#fff;font-size:11px}header{padding:12px 0;background:#fff;color:#17181c}main{padding:0}
+@media print{.tools,.none{display:none}body{background:#fff;font-size:11px}header{padding:12px 0;background:#fff;color:#17181c}.logo{filter:invert(1);width:48px}main{padding:0}
 .sheet{grid-template-columns:repeat(3,1fr);gap:10px}.card{break-inside:avoid;border:1px solid #999}.sheet .pic{height:170px;print-color-adjust:exact}h2{break-after:avoid}}
 """
 
@@ -122,8 +122,8 @@ def write(path, assets, stats, root, shots, uses, made):
     mb = sum(a.get("bytes") or 0 for a in saved) / 1e6
     page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Contact sheet: Yesterday's Everything</title><style>{COLORS}{CSS}{MORE_CSS}</style></head><body>
-<header><h1>Contact sheet</h1><p>{len(saved)} saved from {len(assets)} found, across {len(groups)} episode{'s' * (len(groups) != 1)}. Saved files take up {mb:,.0f} MB.</p>
-<p class="small">Updated {esc(made)}</p></header>
+<header>{logo(root, "white")}<div><h1>Contact sheet</h1><p>{len(saved)} saved from {len(assets)} found, across {len(groups)} episode{'s' * (len(groups) != 1)}. Saved files take up {mb:,.0f} MB.</p>
+<p class="small">Updated {esc(made)}</p></div></header>
 <main><div class="tools">{tools}<label>Find<input type="search" id="find" placeholder="Any word"></label>
 <label class="check"><input type="checkbox" id="details" checked>Show details</label><output aria-live="polite"></output></div>
 <p class="none" hidden>Nothing matches. Set Status to All, or clear a filter.</p>{body}
