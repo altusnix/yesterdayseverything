@@ -22,6 +22,7 @@ Run these from the project folder. They need Node 22.18 or newer.
 - `npm run episode:new -- <id>`: start an episode folder from `backlog/backlog.csv`
 - `npm run episode:move -- <slug> <status>`: move an episode one step. It can't set the two approval statuses
 - `npm run agent -- <name> <slug>`: run a pipeline agent. It stops unless `PIPELINE_ENABLED=true`
+- `npm run brand`: show Robyn's brand kit at http://localhost:8794
 - `npm run check` and `npm test`: run both before committing pipeline code
 
 Change a status only with `episode:move` or `moveEpisode()`, never by editing `status.json` or the CSV. They keep the two in step. Make every agent with `defineAgent()`, which checks the switch first.
@@ -36,7 +37,8 @@ Change a status only with `episode:move` or `moveEpisode()`, never by editing `s
 - Narration is warm and plain, with short sentences, no em dashes and no hype words.
 - Never upgrade a plan, start a subscription or buy anything. Only Robyn does that.
 - Use only this Figma file: https://www.figma.com/design/6PA962ouHc5oZ4pE8tz0Ep/Yesterday-s-Everything. Never open, edit or create any other Figma file. It's on a free plan, so don't rely on paid Figma features.
-- All Photoshop work for this channel belongs in this Adobe project: https://www.adobe.com/files/projects/urn:aaid:sc:VA6C2:e7777299-1d32-468a-8cb7-101d877f6db2. Don't use or change any other Adobe project.
+- All design work follows Robyn's brand kit in `~/Desktop/Yesterdays Everything/Branding/yesterdays-everything-brand-kit/`. Read its `README.md` first, then the page for the look you're using. Use one look per video, and never redraw the logo. Read the kit from there. Don't change it or copy it into this repo.
+- Photoshop files stay on Robyn's Mac, in `design/`, which git ignores for PSDs. Don't use Google Drive or Adobe cloud storage for them.
 - Secrets come from environment variables only. Never commit or print one.
 - Every pipeline agent checks `PIPELINE_ENABLED` first and stops if it is off.
 - Nothing renders or uploads before Robyn merges the script. Nothing goes public before Robyn approves the upload.

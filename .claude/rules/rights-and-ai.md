@@ -1,8 +1,10 @@
 # Rights and AI labels
 
 - Accept an archive image only if its rights statement says public domain, CC0 or no known restrictions. Save the statement word for word.
+- Archive film comes from the Library of Congress or the Prelinger Archives. Use a Prelinger film only if its page shows a license that allows commercial use. Don't copy its descriptions or shot lists.
+- Modern stock video (Pexels, Coverr, Pixabay, Mixkit) is filler for gaps the archives can't cover. Check each clip's license, and never pass it off as the real event, place or person.
 - If the rights are unclear, don't use the asset.
-- Log every asset in `rights.json`: file, source url, collection, rights statement, date retrieved.
+- Log every asset in `rights.json`: file, source url, collection, rights statement or license, date retrieved.
 - Look in the archives first. Make an AI image only when no archive image covers the scene.
 - Mark AI images `ai_generated: true` and save the prompt used.
 - Never use stock footage of real events, news clips or broadcast video.
