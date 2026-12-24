@@ -129,3 +129,7 @@ It saves a Markdown file in the playlist's `Concepts` folder, ending in a ready-
 ## Stats
 
 Each board ends with its own stats. `Search history/assets.csv` lists the search term, keyword, added word, filters, archive and result position behind every asset. `Search history/searches.csv` has one row for each search. For questions across all runs, use `collect.py stats`. Under five runs, say the sample is small.
+
+## Changing this skill
+
+Read `references/maintaining.md` first.

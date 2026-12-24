@@ -94,6 +94,12 @@ class Archives(unittest.TestCase):
         self.assertEqual(collect.credits(a)[0], "Illustration only, Pixabay")
 
 
+    def test_a_busy_answer_is_a_failure_not_an_empty_result(self):
+        busy = json.dumps({"error": {"code": "cirrussearch-too-busy-error", "info": "Search is currently too busy."}})
+        with mock.patch.object(ar, "fetch", lambda url, **kw: busy), mock.patch.object(ar.time, "sleep", lambda s: None):
+            with self.assertRaisesRegex(ar.ArchiveError, "too busy"):
+                ar.search_commons("steam whistle", 3, want="sounds")
+
     def test_nara(self):
         rec = {"naId": 7, "title": "Breakwater", "useRestriction": {"status": "Unrestricted"}, "productionDates": [{"logicalDate": "1935-05-01"}],
                "digitalObjects": [{"objectUrl": "https://s3.test/a.jpg", "objectFileSize": 5}, {"objectUrl": "https://s3.test/b.pdf", "objectFileSize": 9}]}

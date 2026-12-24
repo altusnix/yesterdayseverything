@@ -716,7 +716,7 @@ def cmd_stats(store, a):
     """What worked before, for building suggestions."""
     s = stats(store)
     print(f"{s['runs']} runs, {s['picks']} picks." + (" The sample is small, so treat this as a hint." if s["runs"] < 5 else ""))
-    for name in ("archives", "added", "keywords", "terms"):
+    for name in ("archives", "added", "keywords", "filters", "terms"):
         print(f"\n{name.upper()} (picked / usable / found)")
         for r in s[name][:12]:
             print(f"  {r['name']}: {r['picked']} / {r['usable']} / {r['found']}")

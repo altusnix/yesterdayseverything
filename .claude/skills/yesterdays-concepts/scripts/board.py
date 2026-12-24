@@ -183,7 +183,7 @@ def write(path, run, stats, ready, root, shots, uses, reasons):
 <div class="ready"><strong>{esc(ready['call'])}.</strong> {ready['filled']} of 8 shot types filled.{esc(empty)} {esc(thumbs)}</div>
 <main><div class="tools">{pick('use', 'Suggested use', [(u, u) for u in uses])}{pick('rights', 'Rights', MARKS.items())}{pick('state', 'Status', STATES.items())}</div>
 {sections}<section><h2>Search stats</h2><p class="lede">{"This is an early run, so the sample is small. " if stats['runs'] < 5 else ""}The same numbers are in the two spreadsheet files in Search history.</p>
-{table('Search terms', stats['terms'])}{table('Keywords', stats['keywords'])}{table('Added words', stats['added'])}{table('Archives', stats['archives'])}
+{table('Search terms', stats['terms'])}{table('Keywords', stats['keywords'])}{table('Added words', stats['added'])}{table('Filters', stats['filters'])}{table('Archives', stats['archives'])}
 {counts('Left off the board', stats['removed'])}{counts('Passed on for', stats['passed'])}
 {'<h3>Problems</h3><ul>' + ''.join(f'<li>{esc(p)}</li>' for p in problems) + '</ul>' if problems else ''}</section></main>
 <div class="bar"><output aria-live="polite">Tick the ones to save, then copy your choices.</output><button id="copy">Copy my choices</button></div>

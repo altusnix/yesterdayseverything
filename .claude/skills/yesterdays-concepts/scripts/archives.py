@@ -52,10 +52,18 @@ def fetch(url, group="", gap=0.0, timeout=60, binary=False, part=None, retry=Tru
 
 
 def fetch_json(url, **kw):
-    try:
-        return json.loads(fetch(url, **kw))
-    except json.JSONDecodeError:
-        raise ArchiveError("the archive sent a page instead of results, so it may be busy or blocking")
+    for last in (False, True):
+        try:
+            data = json.loads(fetch(url, **kw))
+        except json.JSONDecodeError:
+            raise ArchiveError("the archive sent a page instead of results, so it may be busy or blocking")
+        # Commons reports "too busy" as a normal answer. Without this it would count as finding nothing.
+        problem = data.get("error") if isinstance(data, dict) else None
+        if not problem:
+            return data
+        if last:
+            raise ArchiveError(text(problem.get("info") if isinstance(problem, dict) else problem)[:160])
+        time.sleep(10)
 
 
 def query(base, **params):
