@@ -8,7 +8,6 @@ Last updated Dec 24, 2026.
 Everything else can wait.
 - [ ] **You:** search the channel name with Michigan and USPTO, then buy yesterdayseverything.com
 - [ ] **You:** sign in to the GitHub tool once: `gh auth login`
-- [ ] **Claude:** build the research agent (prompt 2)
 
 ## Already done
 - [x] Channel name chosen and YouTube handle claimed
@@ -109,6 +108,7 @@ Everything else can wait.
 - **Narration:** trying Chatterbox first. ElevenLabs Free doesn’t allow commercial use.
 - **Later episodes:** not planning that far ahead yet.
 - **Website:** at purpleutter.com.
+- **Order:** admin first. The research agent, scripts and voice are on hold until Robyn says go.
 
 ## Decisions I need from you
 - Where do you approve uploads without Slack? I’d use a second GitHub pull request. Merging it approves the upload.
