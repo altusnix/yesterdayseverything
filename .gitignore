@@ -19,6 +19,7 @@ dist/
 *.psb
 episodes/*/assets/
 design/tests/
+design/midjourney/
 
 # System and editor
 .DS_Store

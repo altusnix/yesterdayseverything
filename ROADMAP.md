@@ -33,6 +33,7 @@ Everything else can wait.
 - [x] **You:** Claude Console API key with a monthly spending limit
 - [x] **You:** private GitHub repo: https://github.com/altusnix/yesterdayseverything
 - [x] **You:** Cloudflare, linked to the GitHub repo
+- [x] **You:** Midjourney account. It can’t be connected, so you make images by hand and save them in `design/midjourney/`
 - [ ] **You:** vidIQ or TubeBuddy
 - [ ] **You:** api.data.gov key, optional. It’s free and only used to search Smithsonian images
 - [ ] **You:** pick a newsletter tool, a book affiliate program and a music source
