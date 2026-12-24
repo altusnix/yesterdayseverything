@@ -9,7 +9,6 @@ Write these to a temporary folder. The script keeps its own copy of what it need
   "episode": "Sears houses",
   "slug": "sears-houses",
   "playlist": "Housing",
-  "look": "navy",
   "filters": {"years": [1908, 1940], "avoid": ["Aladdin"]},
   "concept": {
     "fact": "A whole house came by train, in up to 30,000 pieces.",
@@ -33,7 +32,6 @@ Write these to a temporary folder. The script keeps its own copy of what it need
 - `slug`: short, lowercase, with hyphens. It starts every file name, so keep it the same for every run of an episode.
 - `playlist`: the exact folder name, from `collect.py playlists`. The search stops if there's no such folder.
 - `episode`: the subject chosen in Prompt 2, using the backlog title when it matches one.
-- `look`: `navy`, `torn` or `press`, from `channel-notes.md`.
 - `filters.years` is optional, and a term's own `years` replaces it. Archives with poor dates return less with a year filter.
 - `filters.avoid`: words that keep a result off the board when they're in its title. Keep this short and exact.
 - `filler`: true only if the user allowed filler in prompt 4. `pixabay` needs it.

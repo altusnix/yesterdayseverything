@@ -320,7 +320,7 @@ def cmd_search(store, a):
     while os.path.exists(store.run_dir(run_id)):
         n, run_id = n + 1, f"{base}-{n + 1}"
     run = {"id": run_id, "at": at.isoformat(), "episode": plan["episode"], "slug": plan["slug"], "playlist": plan["playlist"],
-           "look": plan.get("look", "navy"), "concept": plan["concept"], "filters": plan.get("filters") or {},
+           "concept": plan["concept"], "filters": plan.get("filters") or {},
            "results": [], "searches": [], "problems": []}
     down = Counter()
     for t in plan["terms"]:
@@ -389,7 +389,7 @@ def finish(store, run):
     store.save_run(run)
     store.save()
     out = os.path.join(store.run_dir(run["id"]), "board.html")
-    board.write(out, run, stats(store, run), readiness(run), store.root, ALL, USES, REASONS)
+    board.write(out, run, stats(store, run), readiness(run), ALL, USES, REASONS)
     write_csv(store)
     print("Board: " + out)
     write_sheet(store)

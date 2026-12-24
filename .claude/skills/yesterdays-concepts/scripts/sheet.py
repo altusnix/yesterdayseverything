@@ -2,7 +2,7 @@
 import os
 import urllib.parse
 
-from board import CSS, LOOKS, MARKS, MIME, counts, data_uri, esc, fonts, link, measured, player, table
+from board import COLORS, CSS, MARKS, MIME, counts, data_uri, esc, link, measured, player, table
 
 STATES = {"saved": "Saved", "new": "On a board", "seen": "On a board", "passed": "Passed"}
 
@@ -10,7 +10,7 @@ MORE_CSS = """
 .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:22px;align-items:start}
 .sheet .pic{height:270px}.sheet .card{height:100%}
 .tools label{display:grid;font-size:14px}.tools select,.tools input[type=search]{font:inherit;font-size:16px;min-height:40px;width:160px;padding:6px 10px;border:1.5px solid var(--ink);border-radius:0;background:#fff;color:#17181c}
-.tools .check{display:flex;align-items:center;gap:8px;align-self:end;min-height:40px;font-size:16px}.tools .check input{width:20px;height:20px;accent-color:#1e2a72}
+.tools .check{display:flex;align-items:center;gap:8px;align-self:end;min-height:40px;font-size:16px}.tools .check input{width:20px;height:20px;accent-color:#17181c}
 .tools output{align-self:end;min-height:40px;display:flex;align-items:center;font-weight:600}
 dl{display:grid;grid-template-columns:104px 1fr;gap:3px 10px;margin:4px 0 0;font-size:14px}dt{font-weight:600}dd{margin:0;overflow-wrap:anywhere;min-width:0}
 .card h3{font-size:14px;margin:10px 0 2px;padding-top:8px;border-top:1px solid #d6d7d3}
@@ -121,7 +121,7 @@ def write(path, assets, stats, root, shots, uses, made):
     early = "This is an early sample, so treat the numbers as a hint. " if stats["runs"] < 5 else ""
     mb = sum(a.get("bytes") or 0 for a in saved) / 1e6
     page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Contact sheet: Yesterday's Everything</title><style>{fonts(root)}:root{{{''.join(f'--{k}:{v};' for k, v in LOOKS['navy'].items())}}}{CSS}{MORE_CSS}</style></head><body>
+<title>Contact sheet: Yesterday's Everything</title><style>{COLORS}{CSS}{MORE_CSS}</style></head><body>
 <header><h1>Contact sheet</h1><p>{len(saved)} saved from {len(assets)} found, across {len(groups)} episode{'s' * (len(groups) != 1)}. Saved files take up {mb:,.0f} MB.</p>
 <p class="small">Updated {esc(made)}</p></header>
 <main><div class="tools">{tools}<label>Find<input type="search" id="find" placeholder="Any word"></label>

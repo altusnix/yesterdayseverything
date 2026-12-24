@@ -1,26 +1,23 @@
-"""The picture board: one self-contained web page, styled to the series look."""
+"""The picture board: one self-contained web page, in the same plain style for every playlist."""
 import base64
 import html
 import os
 
-LOOKS = {  # from the channel's brand kit
-    "navy": {"bar": "#1e2a72", "on": "#ffffff", "alt": "#ff7f6b", "onalt": "#17181c", "page": "#f5f4f2", "ink": "#17181c", "head": "#1e2a72"},
-    "torn": {"bar": "#1f4d3a", "on": "#ecece9", "alt": "#ecece9", "onalt": "#171614", "page": "#e4e5e1", "ink": "#171614", "head": "#1f4d3a"},
-    "press": {"bar": "#9b2a1a", "on": "#ecece9", "alt": "#171614", "onalt": "#ecece9", "page": "#ecece9", "ink": "#171614", "head": "#9b2a1a"},
-}
+THEME = {"bar": "#17181c", "on": "#ffffff", "alt": "#e3e4e0", "onalt": "#17181c", "page": "#f5f5f3", "ink": "#17181c", "head": "#17181c"}
+COLORS = ":root{" + "".join(f"--{k}:{v};" for k, v in THEME.items()) + "}"
 MARKS = {"use": "Free to use", "check": "Check first"}
 STATES = {"new": "New", "seen": "Seen before", "saved": "Already saved", "passed": "Passed"}
 MIME = {".jpg": "jpeg", ".png": "png", ".gif": "gif", ".webp": "webp"}
 
 CSS = """
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--page);color:var(--ink);font:500 16px/1.5 Barlow,"Helvetica Neue",Arial,sans-serif}
-h1,h2{font-family:"Big Shoulders Black","Big Shoulders",Impact,sans-serif;font-weight:900;line-height:1;margin:0;text-wrap:balance}
+body{margin:0;background:var(--page);color:var(--ink);font:500 16px/1.5 "Helvetica Neue",Arial,sans-serif}
+h1,h2{font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
 header{background:var(--bar);color:var(--on);padding:32px clamp(16px,4vw,56px)}
-h1{font-size:clamp(40px,7vw,84px);text-transform:uppercase}
+h1{font-size:clamp(32px,5vw,56px)}
 header p{max-width:62ch;margin:14px 0 0;font-size:19px}header .small{font-size:16px}
 main{padding:0 clamp(16px,4vw,56px) 130px}
-h2{font-size:38px;color:var(--head);margin:44px 0 4px}h3{font-size:18px;margin:28px 0 6px}
+h2{font-size:30px;color:var(--head);margin:44px 0 4px}h3{font-size:18px;margin:28px 0 6px}
 .lede{margin:0 0 16px;max-width:65ch}
 .ready{background:var(--alt);color:var(--onalt);padding:16px clamp(16px,4vw,56px)}.ready strong{font-size:20px}
 .tools{position:sticky;top:0;z-index:2;background:var(--page);padding:12px 0;display:flex;flex-wrap:wrap;gap:12px;border-bottom:2px solid var(--ink)}
@@ -39,13 +36,13 @@ label{font-weight:600}select,button{font:inherit;color:inherit;background:#fff;b
 .tag.use{background:#1f4d3a;color:#fff;border-color:#1f4d3a}.tag.check{background:#ffd9d2;border-color:#ffd9d2}
 details{font-size:14px}summary{cursor:pointer;font-weight:600}
 .choose{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:6px}
-.choose label{display:flex;gap:7px;align-items:center;min-height:40px}.choose input{width:20px;height:20px;accent-color:#1e2a72}
+.choose label{display:flex;gap:7px;align-items:center;min-height:40px}.choose input{width:20px;height:20px;accent-color:#17181c}
 .choose select{font-size:14px;flex:1;min-width:120px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;background:#fff;color:#17181c;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:7px 12px;border-bottom:1px solid #d6d7d3}th{font-weight:600}td.n,th.n{text-align:right}
 .bar{position:fixed;inset:auto 0 0;background:#17181c;color:#fff;padding:12px clamp(16px,4vw,56px);display:flex;gap:16px;align-items:center;flex-wrap:wrap;z-index:3}
 .bar output{flex:1;min-width:200px;overflow-wrap:anywhere}.bar button{background:#fff;color:#17181c;border-color:#fff}
-a{color:var(--head)}.card a{color:#1e2a72}ul{margin:6px 0;padding-left:20px}
+a{color:var(--head)}.card a{color:#1a4fa3}ul{margin:6px 0;padding-left:20px}
 """
 
 JS = """
@@ -88,18 +85,6 @@ def link(url, label):
 def data_uri(path, kind):
     with open(path, "rb") as f:
         return f"data:{kind};base64," + base64.b64encode(f.read()).decode()
-
-
-def fonts(root):
-    """The channel's fonts, when the brand kit sits beside Playlists Assets."""
-    kit = os.path.join(os.path.dirname(root), "Branding", "yesterdays-everything-brand-kit", "fonts")
-    css = ""
-    for name, family, weight in (("BigShoulders-Black.woff2", "Big Shoulders Black", 900),
-                                 ("barlow-latin-500-normal.woff2", "Barlow", 500), ("barlow-latin-600-normal.woff2", "Barlow", 600)):
-        path = os.path.join(kit, name)
-        if os.path.exists(path):
-            css += f'@font-face{{font-family:"{family}";font-weight:{weight};src:url({data_uri(path, "font/woff2")})}}'
-    return css
 
 
 def player(src, local=False):
@@ -157,8 +142,7 @@ def counts(title, rows):
         f"<tr><td>{esc(k)}</td><td class='n'>{v}</td></tr>" for k, v in rows) + "</table></div>" or ""
 
 
-def write(path, run, stats, ready, root, shots, uses, reasons):
-    look = LOOKS.get(run["look"], LOOKS["navy"])
+def write(path, run, stats, ready, shots, uses, reasons):
     folder, c = os.path.dirname(path), run["concept"]
     order = {"new": 0, "saved": 1, "seen": 2, "passed": 3}
     sections = ""
@@ -177,7 +161,7 @@ def write(path, run, stats, ready, root, shots, uses, reasons):
     thumbs = "Thumbnail images: " + ", ".join(f"No. {n}" for n in ready["thumbs"]) + "." if ready["thumbs"] else "No thumbnail image marked yet."
     problems = [p for p in run["problems"] if "nothing found" not in p]
     page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(run['episode'])}: picture board</title><style>{fonts(root)}:root{{{''.join(f'--{k}:{v};' for k, v in look.items())}}}{CSS}</style></head><body>
+<title>{esc(run['episode'])}: picture board</title><style>{COLORS}{CSS}</style></head><body>
 <header><h1>{esc(run['episode'])}</h1><p>{esc(c.get('fact', ''))}</p><p class="small">{esc(c.get('idea', ''))}</p>
 <p class="small">{esc(', '.join(c.get('details') or []))}</p><p class="small">{esc(run['playlist'])}, searched {esc(run['at'][:10])}</p></header>
 <div class="ready"><strong>{esc(ready['call'])}.</strong> {ready['filled']} of 8 shot types filled.{esc(empty)} {esc(thumbs)}</div>

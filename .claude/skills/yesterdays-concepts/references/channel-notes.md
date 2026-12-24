@@ -26,24 +26,21 @@ Pick an asset if it does at least one of these:
 
 Thumbnail images come out of these same searches. There is no separate hero search.
 
-## Playlists, folders and looks
+## Playlists
 
-The folders decide the playlist list. Get it from `collect.py playlists`. The series name is what `backlog.csv` calls it.
+The folders decide the playlist list. Get it from `collect.py playlists`. `backlog.csv` uses other names for a few of them:
 
-| Folder in Playlists Assets | Series in the backlog | Look | Search for |
-| --- | --- | --- | --- |
-| Housing | Homes | `navy` (Navy and coral) | One object, plain background, clean edges |
-| Machines and Megaprojects | Machines | `navy` | Same |
-| Sports | Sports | `navy` | Same |
-| Brands | Brands | `navy` | Same |
-| Tools | None yet | `navy` | Same |
-| Crimes | Old Crimes | `torn` (Torn posters) | One strong photo with a clear shape and empty space |
-| Disasters | Disasters | `torn` | Same |
-| Great Lakes | Great Lakes | `press` (Letterpress) | Maps, charts, records, high-contrast photos |
-| Ships | Great Lakes, for ship stories | `press` | Same |
-| Places | Places | `press` | Same |
+| Folder | Series in the backlog |
+| --- | --- |
+| Housing | Homes |
+| Crimes | Old Crimes, for cases 75 or more years old |
+| Machines and Megaprojects | Machines |
+| Ships | Great Lakes, for ship stories |
+| Tools | None yet |
 
-For a folder that isn't here, use the look of the closest one and tell the user. Crimes covers cases 75 or more years old.
+The other folders use the same name as their series.
+
+No playlist has its own visual style yet. Don't suggest one, and don't pick or pass on images to suit a style, even if the brand kit or business plan describes one.
 
 ## Words to add to any search
 

@@ -18,7 +18,7 @@ JPG = b"\xff\xd8\xff\xe0"
 
 
 def plan(**extra):
-    return {"episode": "Test houses", "slug": "test-houses", "playlist": "Housing", "look": "navy",
+    return {"episode": "Test houses", "slug": "test-houses", "playlist": "Housing",
             "concept": {"fact": "A fact", "facts": [{"id": "S1", "text": "Yes", "checked": True}, {"id": "S2", "text": "Maybe"}]},
             "terms": [{"term": f"{s} term", "backup": s, "shot": s, "keyword": "house", "archives": ["prelinger" if s == "film" else "commons"]}
                       for s in collect.ALL], **extra}
