@@ -2,7 +2,7 @@
 import os
 import urllib.parse
 
-from board import COLORS, CSS, MARKS, MIME, counts, data_uri, esc, link, logo, measured, player, table
+from board import COLORS, CSS, FITS, MARKS, MIME, counts, data_uri, esc, fit_tag, link, logo, measured, player, table
 
 STATES = {"saved": "Saved", "new": "On a board", "seen": "On a board", "passed": "Passed"}
 
@@ -77,12 +77,14 @@ def card(a, root, shots, lookup):
     also = "; ".join(f'{x["term"]} in {x["archive"]}' for x in a["found_by"][1:])
     status = "saved" if saved else "passed" if a["state"] == "passed" else "new"
     data = {"playlist": a["playlist"], "episode": a["episode"], "shot": shots[a["shot"]], "use": "|".join(a["uses"]), "archive": how["archive"],
-            "keyword": how["keyword"], "rights": MARKS[a["status"]], "status": STATES[status]}
+            "keyword": how["keyword"], "rights": MARKS[a["status"]], "status": STATES[status],
+            "type": a["type"], "fit": FITS.get(a.get("fit"), "Not reviewed")}
     attrs = " ".join(f'data-{k}="{esc(v)}"' for k, v in data.items())
     return f"""<article class="card" {attrs}><div class="pic">{picture(a, root)}</div><div class="body">
 <div class="t">{link(a['url'], a['title'])}</div>
-<div class="tags"><span class="tag {esc(a['status'])}">{MARKS[a['status']]}</span><span class="tag">{STATES[status]}</span></div>
-<div class="more">{facts([("Episode", esc(a['episode'])), ("Shot type", esc(shots[a['shot']])), ("Suggested use", esc(', '.join(a['uses']))),
+<div class="tags">{fit_tag(a)}<span class="tag">{esc(a['type'])}</span><span class="tag {esc(a['status'])}">{MARKS[a['status']]}</span><span class="tag">{STATES[status]}</span></div>
+<div class="more">{facts([("Episode", esc(a['episode'])), ("Asset type", esc(a['type'])), ("Relevance", esc(a.get('fit_why') or '')),
+    ("Shows", esc(', '.join(a.get('keywords') or []))), ("Shot type", esc(shots[a['shot']])), ("Suggested use", esc(', '.join(a['uses']))),
     ("Date", esc(a['date'])), ("Creator", esc(a['creator'])), ("Collection", esc(a['collection'])), ("Size", esc(size)), ("File", where),
     ("Passed for", esc(a.get('passed_for') or '')), ("Looks like", esc(a.get('alike') or ''))])}
 <h3>Rights and credit</h3>{facts([("Wording", esc(a['rights'] or 'None in the search result')), ("Why", esc(a['why'])), ("On screen", esc(a['credit'])),
@@ -116,8 +118,9 @@ def write(path, assets, stats, root, shots, uses, made):
     by_use = [(u, sum(u in a["uses"] for a in saved)) for u in uses]
     tools = (choose("status", "Status", dict.fromkeys(STATES.values()), "Saved" if saved else "") + choose("playlist", "Playlist", have(lambda a: a["playlist"]))
              + choose("episode", "Episode", have(lambda a: a["episode"])) + choose("shot", "Shot type", shots.values())
+             + choose("type", "Asset type", have(lambda a: a["type"])) + choose("fit", "Relevance", [*FITS.values(), "Not reviewed"])
              + choose("use", "Suggested use", uses) + choose("rights", "Rights", MARKS.values())
-             + choose("archive", "Archive", have(lambda a: a["found_by"][0]["archive"])) + choose("keyword", "Keyword", have(lambda a: a["found_by"][0]["keyword"])))
+             + choose("archive", "Archive", have(lambda a: a["found_by"][0]["archive"])) + choose("keyword", "Search keyword", have(lambda a: a["found_by"][0]["keyword"])))
     early = "This is an early sample, so treat the numbers as a hint. " if stats["runs"] < 5 else ""
     mb = sum(a.get("bytes") or 0 for a in saved) / 1e6
     page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

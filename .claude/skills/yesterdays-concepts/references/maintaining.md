@@ -13,6 +13,7 @@ Read this before changing the skill. The user looks after it in Claude Code, ins
 | `references/plan-format.md` | A plan field changes |
 | `scripts/archives.py` | An archive changes, or a new one is added. The rights check, `judge()`, is here too |
 | `scripts/collect.py` | Commands, saving, stats, the spreadsheets or the script brief change |
+| `scripts/tags.py` | The details written inside saved JPG and PNG files change |
 | `scripts/board.py`, `scripts/sheet.py` | The picture board or contact sheet changes |
 | `scripts/test_collect.py` | Always, along with any script change |
 
@@ -27,6 +28,7 @@ Read this before changing the skill. The user looks after it in Claude Code, ins
 
 ## Rules that must stay true
 
+- Tagging a file never changes the picture. If a file can't be tagged safely, it's saved as it came.
 - Never crop a picture, or drop one for its size or shape.
 - A date alone never makes something free to use.
 - No archive is searched until the user has approved the concept, except the idea test when they ask for it.

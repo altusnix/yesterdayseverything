@@ -7,6 +7,7 @@ THEME = {"bar": "#17181c", "on": "#ffffff", "alt": "#e3e4e0", "onalt": "#17181c"
 COLORS = ":root{" + "".join(f"--{k}:{v};" for k, v in THEME.items()) + "}"
 MARKS = {"use": "Free to use", "check": "Check first"}
 STATES = {"new": "New", "seen": "Seen before", "saved": "Already saved", "passed": "Passed"}
+FITS = {"proves": "Proves the story", "scene": "Sets the scene", "off": "Off topic"}
 MIME = {".jpg": "jpeg", ".png": "png", ".gif": "gif", ".webp": "webp"}
 
 CSS = """
@@ -35,6 +36,7 @@ label{font-weight:600}select,button{font:inherit;color:inherit;background:#fff;b
 .t{font-weight:600;line-height:1.3;overflow-wrap:anywhere}.meta{font-size:14px;overflow-wrap:anywhere}
 .tags{display:flex;flex-wrap:wrap;gap:6px}.tag{font-size:13px;font-weight:600;padding:2px 8px;border:1.5px solid #17181c}
 .tag.use{background:#1f4d3a;color:#fff;border-color:#1f4d3a}.tag.check{background:#ffd9d2;border-color:#ffd9d2}
+.tag.proves{background:#1a4fa3;color:#fff;border-color:#1a4fa3}.tag.scene{background:#dfe7f7;border-color:#dfe7f7}.tag.off{background:#d6d7d3;border-color:#d6d7d3}
 details{font-size:14px}summary{cursor:pointer;font-weight:600}
 .choose{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:6px}
 .choose label{display:flex;gap:7px;align-items:center;min-height:40px}.choose input{width:20px;height:20px;accent-color:#17181c}
@@ -43,6 +45,7 @@ details{font-size:14px}summary{cursor:pointer;font-weight:600}
 th,td{text-align:left;padding:7px 12px;border-bottom:1px solid #d6d7d3}th{font-weight:600}td.n,th.n{text-align:right}
 .bar{position:fixed;inset:auto 0 0;background:#17181c;color:#fff;padding:12px clamp(16px,4vw,56px);display:flex;gap:16px;align-items:center;flex-wrap:wrap;z-index:3}
 .bar output{flex:1;min-width:200px;overflow-wrap:anywhere}.bar button{background:#fff;color:#17181c;border-color:#fff}
+@media(max-width:700px){.tools{position:static}}
 @media(max-width:560px){header{flex-direction:column}}
 a{color:var(--head)}.card a{color:#1a4fa3}ul{margin:6px 0;padding-left:20px}
 """
@@ -58,8 +61,8 @@ function message(){
 document.addEventListener('change',e=>{
   if(e.target.closest('.tools')){
     const v=id=>document.getElementById(id).value;
-    cards.forEach(c=>c.hidden=!((!v('use')||c.dataset.use.includes('|'+v('use')+'|'))&&(!v('rights')||c.dataset.rights===v('rights'))&&(!v('state')||c.dataset.state===v('state'))));
-    document.querySelectorAll('section.shot').forEach(s=>s.hidden=!s.querySelector('.card:not([hidden])')&&!!(v('use')||v('rights')||v('state')));
+    cards.forEach(c=>c.hidden=!((!v('use')||c.dataset.use.includes('|'+v('use')+'|'))&&(!v('rights')||c.dataset.rights===v('rights'))&&(!v('state')||c.dataset.state===v('state'))&&(!v('fit')||c.dataset.fit===v('fit'))&&(!v('type')||c.dataset.type===v('type'))));
+    document.querySelectorAll('section.shot').forEach(s=>s.hidden=!s.querySelector('.card:not([hidden])')&&!!(v('use')||v('rights')||v('state')||v('fit')||v('type')));
     return;
   }
   const c=e.target.closest('.card');
@@ -110,13 +113,19 @@ def measured(r):
     return ", ".join(parts) or "Size not listed"
 
 
+def fit_tag(r):
+    return f'<span class="tag {esc(r["fit"])}">{FITS[r["fit"]]}</span>' if r.get("fit") in FITS else ""
+
+
 def card(r, folder, reasons):
     ext = os.path.splitext(r.get("thumb_file") or "")[1]
     pic = f'<img src="{data_uri(os.path.join(folder, r["thumb_file"]), "image/" + MIME[ext])}" alt="{esc(r["title"])}" loading="lazy">' \
         if ext in MIME else player(r["file"]) if r["kind"] == "sound" else "<span>No preview. Open the item page</span>"
     size = measured(r)
     how = r["found_by"][0]
-    notes = ""
+    notes = f'<p class="meta" style="margin:0"><strong>Relevance:</strong> {esc(r["fit_why"])}</p>' if r.get("fit_why") else ""
+    if r.get("keywords"):
+        notes += f'<p class="meta" style="margin:0"><strong>Keywords:</strong> {esc(", ".join(r["keywords"]))}</p>'
     if r.get("saved_as"):
         notes += f'<p class="meta" style="margin:0">Saved in {esc(r["saved_as"])}</p>'
     if r.get("alike"):
@@ -128,11 +137,11 @@ def card(r, folder, reasons):
         f'<div class="choose"><label><input type="checkbox"> Save No. {r["n"]}</label>'
         f'<select aria-label="Pass on No. {r["n"]}"><option value="">Pass because...</option>'
         + "".join(f"<option>{esc(x)}</option>" for x in reasons) + "</select></div>")
-    return f"""<article class="card {'passed' if r['state'] == 'passed' else ''}" data-n="{r['n']}" data-use="|{esc('|'.join(r['uses']))}|" data-rights="{esc(r['status'])}" data-state="{esc(r['state'])}">
+    return f"""<article class="card {'passed' if r['state'] == 'passed' else ''}" data-n="{r['n']}" data-use="|{esc('|'.join(r['uses']))}|" data-rights="{esc(r['status'])}" data-state="{esc(r['state'])}" data-fit="{esc(r.get('fit'))}" data-type="{esc(r.get('type'))}">
 <div class="pic"><b class="no">{r['n']}</b>{pic}</div><div class="body">
 <div class="t">{link(r['url'], r['title'])}</div>
 <div class="meta">{esc(' · '.join(x for x in (r['date'], r['collection'], size) if x))}</div>
-<div class="tags"><span class="tag {esc(r['status'])}">{MARKS[r['status']]}</span><span class="tag">{STATES[r['state']]}</span></div>
+<div class="tags">{fit_tag(r)}<span class="tag">{esc(r.get('type') or 'Type not set')}</span><span class="tag {esc(r['status'])}">{MARKS[r['status']]}</span><span class="tag">{STATES[r['state']]}</span></div>
 <div class="meta"><strong>Suggested use:</strong> {esc(', '.join(r['uses']))}</div>{notes}
 <details><summary>Rights and search data</summary><ul><li>Rights wording: {esc(r['rights'] or 'none in the search result')}</li><li>Why: {esc(r['why'])}</li>
 <li>Search term: {esc(how['term'])}</li><li>Keyword: {esc(how['keyword'])}</li><li>Added word: {esc(how['added'] or 'none')}</li><li>Filters: {esc(how['filters'])}</li>
@@ -155,13 +164,19 @@ def counts(title, rows):
 def write(path, run, stats, ready, shots, uses, reasons, root):
     folder, c = os.path.dirname(path), run["concept"]
     order = {"new": 0, "saved": 1, "seen": 2, "passed": 3}
+    fit = {"proves": 0, "scene": 1}
     sections = ""
     for key, label in shots.items():
-        rows = sorted((r for r in run["results"] if r["shot"] == key), key=lambda r: (order[r["state"]], r["status"] != "use", r["n"]))
+        rows = sorted((r for r in run["results"] if r["shot"] == key and r.get("fit") != "off"), key=lambda r: (order[r["state"]], fit.get(r.get("fit"), 2), r["status"] != "use", r["n"]))
         tried = sorted({s["term"] for s in run["searches"] if s["shot"] == key})
-        lede = f"{len(rows)} found with: {', '.join(tried)}" if rows else f"Nothing found. Tried: {', '.join(tried) or 'no terms'}"
+        lede = f"{len(rows)} shown. Searched: {', '.join(tried) or 'by hand'}" if rows else f"Nothing on topic. Tried: {', '.join(tried) or 'no terms'}"
         sections += f'<section class="shot"><h2>{label}</h2><p class="lede">{esc(lede)}</p><div class="grid">' \
                     + "".join(card(r, folder, reasons) for r in rows) + "</div></section>"
+
+    off = sorted((r for r in run["results"] if r.get("fit") == "off"), key=lambda r: r["n"])
+    if off:
+        sections += '<section class="shot"><h2>Off topic</h2><p class="lede">Kept here so you can check. You can still save any of them.</p>' \
+                    '<div class="grid">' + "".join(card(r, folder, reasons) for r in off) + "</div></section>"
 
     def pick(name, label, options):
         return f'<label>{label} <select id="{name}"><option value="">All</option>' + "".join(
@@ -175,7 +190,7 @@ def write(path, run, stats, ready, shots, uses, reasons, root):
 <header>{logo(root, 'white')}<div><h1>{esc(run['episode'])}</h1><p>{esc(c.get('fact', ''))}</p><p class="small">{esc(c.get('idea', ''))}</p>
 <p class="small">{esc(', '.join(c.get('details') or []))}</p><p class="small">{esc(run['playlist'])}, searched {esc(run['at'][:10])}</p></div></header>
 <div class="ready"><strong>{esc(ready['call'])}.</strong> {ready['filled']} of 8 shot types filled.{esc(empty)} {esc(thumbs)}</div>
-<main><div class="tools">{pick('use', 'Suggested use', [(u, u) for u in uses])}{pick('rights', 'Rights', MARKS.items())}{pick('state', 'Status', STATES.items())}</div>
+<main><div class="tools">{pick('use', 'Suggested use', [(u, u) for u in uses])}{pick('rights', 'Rights', MARKS.items())}{pick('state', 'Status', STATES.items())}{pick('fit', 'Relevance', FITS.items())}{pick('type', 'Asset type', [(t, t) for t in sorted({r.get('type') for r in run['results'] if r.get('type')})])}</div>
 {sections}<section><h2>Search stats</h2><p class="lede">{"This is an early run, so the sample is small. " if stats['runs'] < 5 else ""}The same numbers are in the two spreadsheet files in Search history.</p>
 {table('Search terms', stats['terms'])}{table('Keywords', stats['keywords'])}{table('Added words', stats['added'])}{table('Filters', stats['filters'])}{table('Archives', stats['archives'])}
 {counts('Left off the board', stats['removed'])}{counts('Passed on for', stats['passed'])}

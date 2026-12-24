@@ -9,12 +9,14 @@ import sys
 import tempfile
 import unittest
 import unittest.mock
+import zlib
 from contextlib import redirect_stdout
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import archives as ar  # noqa: E402
 import collect  # noqa: E402
+import tags  # noqa: E402
 
 JPG = b"\xff\xd8\xff\xe0"
 
@@ -404,6 +406,136 @@ class Runs(unittest.TestCase):
         for page in pages:
             self.assertNotIn("<script>alert", page)
             self.assertNotIn('href="javascript', page)
+
+    def board(self):
+        with open(os.path.join(self.root, "Search history", "runs", self.latest()["id"], "board.html"), encoding="utf-8") as f:
+            return f.read()
+
+    def test_a_run_stops_at_the_most_it_may_collect(self):
+        def many(term, limit, years=None, want="image"):
+            self.calls.append(("many", term, limit))
+            return [ar.item("commons", f"{term}{i}", title=f"{term} {i}", url=f"https://x.test/{term}{i}", rights="CC0") for i in range(limit)]
+        p = plan()
+        for t in p["terms"]:
+            t["archives"] = ["prelinger" if t["shot"] == "film" else "commons"]
+        extra = [{"term": f"general {i}", "shot": "wide", "archives": ["commons"]} for i in range(9)]
+        p["terms"] = extra + p["terms"] + [{"term": "main fact", "shot": "wide", "archives": ["commons"], "core": True}]
+        with mock.patch.dict(ar.SEARCHES, {n: many for n in ar.SEARCHES}):
+            out = self.do("search", self.file(p), "--max", "40")
+        run = self.latest()
+        self.assertLessEqual(len(run["results"]), 40)
+        self.assertEqual(self.calls[0][1], "main fact")
+        self.assertEqual({r["shot"] for r in run["results"]}, set(collect.ALL))
+        self.assertIn("Not searched", out)
+        self.assertFalse(any(s["term"] == "general 8" for s in collect.Store(self.root).data["searches"]))
+
+    def test_the_usual_most_is_60_and_guided_finds_can_still_be_added(self):
+        def many(term, limit, years=None, want="image"):
+            return [ar.item("commons", f"{term}{i}", title=f"{term} {i}", url=f"https://x.test/{term}{i}", rights="CC0") for i in range(limit)]
+        p = plan()
+        p["terms"] += [{"term": f"general {i}", "shot": "wide", "archives": ["commons"]} for i in range(20)]
+        with mock.patch.dict(ar.SEARCHES, {n: many for n in ar.SEARCHES}):
+            self.do("search", self.file(p))
+        self.assertEqual(len(self.latest()["results"]), 60)
+        self.do("add", "latest", self.file({"title": "By hand", "url": "https://x.test/hand", "collection": "C", "rights": "CC0", "archive": "flickr",
+                                            "shot": "details", "term": "hand"}))
+        self.assertEqual(len(self.latest()["results"]), 61)
+
+    def test_review_marks_fit_and_keywords_and_moves_off_topic_last(self):
+        self.do("search", self.file(plan()))
+        a, b = self.number("wide"), self.number("people")
+        out = self.do("review", "latest", self.file({str(a): {"fit": "off", "why": "Wrong state", "keywords": ["gas station", "Neon", "neon"]},
+                                                     str(b): {"fit": "proves", "why": "Shows the crew", "keywords": ["rope"]}}))
+        self.assertIn("Not reviewed yet", out)
+        rows = {r["n"]: r for r in self.latest()["results"]}
+        self.assertEqual((rows[a]["fit"], rows[a]["keywords"]), ("off", ["gas station", "Neon"]))
+        page = self.board()
+        self.assertGreater(page.index(f'data-n="{a}"'), page.index("<h2>Off topic</h2>"))
+        self.assertLess(page.index(f'data-n="{b}"'), page.index("<h2>Off topic</h2>"))
+        self.assertIn("Shows the crew", page)
+        for words in ("gas station", "Wrong state", "Proves the story"):
+            self.assertIn(words, self.sheet())
+        with open(os.path.join(self.root, "Search history", "assets.csv"), encoding="utf-8-sig") as f:
+            self.assertIn("gas station, Neon", f.read())
+
+    def test_asset_type_is_guessed_and_a_review_can_correct_it(self):
+        for title, kind, archive, want in (("Bird's eye view of Muskegon", "image", "loc", "Map"), ("Snurfer patent", "image", "commons", "Patent"),
+                                           ("Page 7", "document", "newspapers", "Newspaper"), ("Launch", "video", "prelinger", "Film"), ("A crew", "image", "loc", "Photo")):
+            self.assertEqual(collect.asset_type(ar.item(archive, "1", title=title, kind=kind, rights="CC0")), want)
+        self.do("search", self.file(plan()))
+        n = self.number("wide")
+        self.do("review", "latest", self.file({str(n): {"fit": "scene", "why": "x", "type": "Advertisement"}}))
+        self.do("save", "latest", n)
+        self.assertIn('data-type="Advertisement"', self.board())
+        self.assertIn('data-type="Advertisement"', self.sheet())
+        with open(os.path.join(self.root, "Housing", "rights.json")) as f:
+            self.assertEqual(json.load(f)[0]["asset_type"], "Advertisement")
+        with self.assertRaises(SystemExit):
+            self.do("review", "latest", self.file({str(n): {"fit": "scene", "why": "x", "type": "Hologram"}}))
+
+    def test_off_topic_finds_do_not_count_as_coverage(self):
+        row = {"state": "new", "shot": "wide", "uses": ["Thumbnail"], "n": 1, "title": "Waves"}
+        self.assertIn("0 of 8", collect.readiness({"results": [{**row, "fit": "off"}]})["line"])
+        self.assertIn("1 of 8", collect.readiness({"results": [{**row, "fit": "scene"}]})["line"])
+
+    def test_review_refuses_a_bad_mark_or_number_and_changes_nothing(self):
+        self.do("search", self.file(plan()))
+        n = str(self.number("wide"))
+        for bad in ({n: {"fit": "maybe", "why": "x"}}, {n: {"fit": "off"}}, {"999": {"fit": "off", "why": "x"}}, {n: {"fit": "off", "why": "x", "keywords": "rope"}}):
+            with self.assertRaises(SystemExit):
+                self.do("review", "latest", self.file(bad))
+        self.assertFalse(any(r.get("fit") for r in self.latest()["results"]))
+
+    def test_keywords_reach_the_rights_log_before_or_after_saving(self):
+        self.do("search", self.file(plan()))
+        a, b = self.number("wide"), self.number("people")
+        self.do("review", "latest", self.file({str(a): {"fit": "scene", "why": "x", "keywords": ["rope"]}}))
+        self.do("save", "latest", a, b)
+        self.do("review", "latest", self.file({str(b): {"fit": "scene", "why": "x", "keywords": ["snow"]}}))
+        with open(os.path.join(self.root, "Housing", "rights.json")) as f:
+            self.assertEqual([x["keywords"] for x in json.load(f)], [["rope"], ["snow"]])
+
+    def test_keywords_are_written_into_the_saved_picture_and_the_picture_is_unchanged(self):
+        self.do("search", self.file(plan()))
+        n = self.number("wide")
+        self.files = {self.latest()["results"][n - 1]["file"]: REAL_JPG}
+        self.do("review", "latest", self.file({str(n): {"fit": "scene", "why": "x", "keywords": ["rope & cord"]}}))
+        self.do("save", "latest", n)
+        images = os.path.join(self.root, "Housing", "Images")
+        with open(os.path.join(images, os.listdir(images)[0]), "rb") as f:
+            data = f.read()
+        self.assertIn(b"<rdf:li>rope &amp; cord</rdf:li>", data)
+        self.assertTrue(data.endswith(REAL_JPG[REAL_JPG.index(b"\xff\xdb"):]))
+        self.do("search", self.file(plan()), "--again")
+        self.assertEqual(next(r for r in self.latest()["results"] if r["title"].startswith("wide"))["keywords"], ["rope & cord"])
+
+
+REAL_JPG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xdb\x00\x03\x01\xff\xda\x00\x02pixels\xff\xd9"
+
+
+def chunk(kind, body):
+    return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+
+class Tags(unittest.TestCase):
+    info = {"title": "Snurfer", "keywords": ["rope", "\u00e9t\u00e9"], "description": "A <board>", "creator": "Nix", "rights": "CC BY", "source": "https://x.test/1"}
+
+    def test_png_gets_a_valid_text_chunk_and_keeps_the_rest(self):
+        head, rest = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", bytes(13)), chunk(b"IDAT", b"x") + chunk(b"IEND", b"")
+        out = tags.embed(head + rest, self.info)
+        self.assertTrue(out.startswith(head) and out.endswith(rest) and len(out) > len(head + rest))
+        size = struct.unpack(">I", out[len(head):len(head) + 4])[0]
+        body = out[len(head) + 4:len(head) + 8 + size]
+        self.assertEqual(body[:4], b"iTXt")
+        self.assertEqual(struct.unpack(">I", out[len(head) + 8 + size:len(head) + 12 + size])[0], zlib.crc32(body))
+        self.assertIn("\u00e9t\u00e9".encode(), body)
+        self.assertIn(b"A &lt;board&gt;", body)
+
+    def test_files_it_cannot_tag_safely_come_back_unchanged(self):
+        tagged = tags.embed(REAL_JPG, self.info)
+        self.assertNotEqual(tagged, REAL_JPG)
+        for data in (tagged, JPG + b"https://broken", b"II*\x00tif", b"%PDF-1.4", b"\x89PNG\r\n\x1a\nshort", b""):
+            self.assertEqual(tags.embed(data, self.info), data)
 
 
 if __name__ == "__main__":

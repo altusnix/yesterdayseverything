@@ -88,6 +88,7 @@ Turn the answers into a concept. Then write a plan file as described in `referen
 - Keep terms to one to three words: a subject, or a subject plus one word from the "Words to add" list. Long terms find nothing.
 - Unless filler is off, add one to three filler terms for `pixabay`, on top of the archive terms and never in place of them.
 - Give each term a shorter backup.
+- Mark the terms closest to the main fact `"core": true`: the thing itself, its maker, its patent, its first place. They run first. A run stops at 60 finds and holds a few places for each shot type, so general terms can't crowd out the story.
 - Send terms to archives that suit them. Read the notes in `keywords.md` and the stats first.
 
 Run `collect.py check <plan>`. Replace every REPEAT with a new term, shorten every DEAD END, and fill every MISSING type. A repeat means the same term, archive and filters ran in the last 30 days. If the user wants to run it again anyway, add `--again` to the search.
@@ -122,6 +123,8 @@ If they want to keep the concept without collecting yet, save it as a Markdown f
 
 Run `collect.py search <plan>`. The Library of Congress allows 20 requests a minute, so a full run takes 10 to 20 minutes, or longer when it's busy. Run it in the background with no short time limit, because a run that's cut off keeps nothing. Tell the user how long it may take, and don't start a second search while it runs.
 
+If the run reached its limit, it lists the searches it didn't do. Tell the user, and run them only if a gap needs filling. `--max` changes the limit, but only when the user asks.
+
 Then do the guided searches for sources that suit the episode. Open each item's own page and copy its rights wording exactly. Add it with `collect.py add latest <item file>`. Fields are in `references/plan-format.md`.
 
 - Good find, but not free to use: add it with `collect.py permission <item file>`. The user sends the request.
@@ -131,12 +134,19 @@ Then do the guided searches for sources that suit the episode. Open each item's 
 
 Open the pictures in the run's `thumbs` folder and look at them. The script only knows size and shape, so you do the part that needs eyes:
 
+- **Review every find against the approved concept.** Write a marks file as described in `references/plan-format.md`, and run `collect.py review latest <marks file>`. It lists any you missed. Give each one:
+  - **Fit:** `proves` if it shows a fact in the concept, `scene` if it sets the real time, place or subject, or `off`. A search word in the title isn't enough. A lookalike place or object is `off`, unless it's useful with an honest label.
+  - **Why:** one short line that names the part of the story, or what's wrong with it.
+  - **Asset type:** the script guesses it. Correct it when it's wrong.
+  - **Keywords:** three to eight plain words for what's in the picture: objects, place, people's roles, era, colors. Never guess a name or place you can't confirm, and never name a living private person.
+- Off-topic finds move to the bottom of the board and don't count toward readiness. The user can still save them.
+
 - Mark images with one clear subject that reads at phone size: `collect.py use latest 12=Thumbnail,Shorts`. This replaces the script's guess for that image, so name every use that fits.
 - Check for recognizable living people, wrong places, and lookalikes that could pass for the real thing. Tell the user.
 
 Never crop, and never leave an image out for its size or shape.
 
-Then open the board for the user, or give them its path. Tell them the readiness call, the empty shot types, your three strongest finds and why, and any archive that failed. Readiness means:
+Then open the board for the user, or give them its path. Tell them the readiness call, the empty shot types, how many prove the story, set the scene or are off topic, your three strongest finds and why, and any archive that failed. Readiness means:
 
 | Call | When |
 | --- | --- |
@@ -157,7 +167,7 @@ The board's button copies a line like "Save 3, 8. Pass on 5 (too generic)." Run:
 
 If an item has no direct file, which is common for DPLA, give the user its page. Once they've downloaded it, run `collect.py save latest 8 --from <the file>`.
 
-Files keep their original shape, at the largest size the archive gives. The Library of Congress often gives a large TIF. Photoshop and Preview open those. They go in the playlist's `Images`, `Videos`, `Documents`, `Graphics` or `Sounds` folder, and each gets an entry in that playlist's `rights.json` with its on-screen credit and description line. Nothing is overwritten and nothing saves twice. Don't write to `Scripts` or `Icons`.
+Files keep their original shape, at the largest size the archive gives. The Library of Congress often gives a large TIF. Photoshop and Preview open those. They go in the playlist's `Images`, `Videos`, `Documents`, `Graphics` or `Sounds` folder, and each gets an entry in that playlist's `rights.json` with its on-screen credit and description line. The entry also has the asset type and keywords. JPG and PNG files get the title, keywords, credit and source written inside, so Finder, Bridge and Photoshop can search them. The picture itself isn't changed. Other formats, and files that already carry their own tags, keep their details in `rights.json` only. So review before saving. Nothing is overwritten and nothing saves twice. Don't write to `Scripts` or `Icons`.
 
 This skill doesn't change an episode's status or its `episodes/` folder. Those wait until the script is approved.
 
@@ -173,7 +183,7 @@ It saves a Markdown file in the playlist's `Concepts` folder, ending in a ready-
 
 ## Contact sheet
 
-`Contact sheet.html`, in the assets folder, shows every asset ever found, with a medium picture, its file, size, rights wording, credits, suggested uses, search term, keyword, added word, filters, archive and how those searches did. It opens on saved picks and can filter to the rest. It rebuilds itself after every search, save and pass. Run `collect.py sheet` to rebuild it by hand, such as after files were moved. Offer to open it once picks are saved, or when the user asks to see everything. It prints to PDF from the browser.
+`Contact sheet.html`, in the assets folder, shows every asset ever found, with a medium picture, its asset type, relevance, keywords, file, size, rights wording, credits, suggested uses, search term, keyword, added word, filters, archive and how those searches did. It opens on saved picks and can filter to the rest. It rebuilds itself after every search, save and pass. Run `collect.py sheet` to rebuild it by hand, such as after files were moved. Offer to open it once picks are saved, or when the user asks to see everything. It prints to PDF from the browser.
 
 ## Stats
 

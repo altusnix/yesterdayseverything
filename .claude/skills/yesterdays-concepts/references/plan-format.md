@@ -29,7 +29,7 @@ Write these to a temporary folder. The script keeps its own copy of what it need
   },
   "terms": [
     {"term": "boxcar freight", "backup": "boxcar", "keyword": "boxcar", "added": "freight", "shot": "wide",
-     "archives": ["loc", "commons"], "years": [1900, 1945]}
+     "archives": ["loc", "commons"], "years": [1900, 1945], "core": true}
   ]
 }
 ```
@@ -45,8 +45,21 @@ Write these to a temporary folder. The script keeps its own copy of what it need
 - `filler`: on by default. Set it to false if the user turned filler off in Prompt 5, and leave out `pixabay` photo and film terms.
 - `shot`: `wide`, `aerial-map`, `people`, `details`, `documents`, `then-now`, `film`, `shorts`, `graphics` or `sounds`. A full run needs all ten.
 - `archives`: `loc`, `newspapers`, `nasa`, `smithsonian`, `commons`, `dpla`, `dvids`, `pixabay`, `prelinger`, `newsreels`, `nara`. `prelinger` and `newsreels` hold only film. Graphics come from `commons`, `pixabay` and `dvids`. Sounds come from `commons`, `nara`, `dpla` and `nasa`, whose sounds are mostly podcasts. Leave it out for a sensible default.
+- `core`: true on the terms closest to the main fact. They run first, before the run reaches its limit of 60 finds.
 - `keyword` is the subject and `added` is the word from the "Words to add" list. The stats compare them, so fill both in.
 - In the outline, `assets` are board numbers and `shots` pulls in every saved pick of that type.
+
+## Marks, for `review`
+
+One entry for each board number:
+
+```json
+{"98": {"fit": "proves", "why": "A real Snurfer with a cord and no bindings", "type": "Photo", "keywords": ["Snurfer", "rope", "red stripe"]}}
+```
+
+- `fit`: `proves`, `scene` or `off`. Required, with a `why`.
+- `type`: Photo, Map, Drawing or print, Patent, Newspaper, Advertisement, Document, Book, Film, Vector graphic or Sound. Leave it out if the board already has it right.
+- `keywords`: what the picture shows. They're kept for the same asset in later runs. `fit` isn't, because it depends on the story.
 
 ## Guided find, for `add`
 
