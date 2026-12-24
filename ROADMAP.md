@@ -8,7 +8,7 @@ Last updated Dec 24, 2026.
 Everything else can wait.
 - [ ] **You:** check that Cloudflare hasn’t published the repo’s files
 - [ ] **You:** search the channel name with Michigan and USPTO, then buy yesterdayseverything.com
-- [ ] **Claude:** add the pipeline folders, episode backlog and `.env` checklist (prompt 1)
+- [ ] **Claude:** add the pipeline folders and episode backlog (prompt 1)
 
 ## Already done
 - [x] Channel name chosen and YouTube handle claimed
@@ -36,7 +36,8 @@ Everything else can wait.
 - [ ] **You:** vidIQ or TubeBuddy
 - [ ] **You:** api.data.gov key, optional. It’s free and only used to search Smithsonian images
 - [ ] **You:** pick a newsletter tool, a book affiliate program and a music source
-- [ ] **Claude:** give you a `.env` checklist, so you know which key goes where
+- [x] **Claude:** set up `.env` and a checker, `scripts/check-env.sh`
+- [ ] **You:** paste your Claude Console key into `.env`
 
 ## 3. Voice and look · by Jan 10
 

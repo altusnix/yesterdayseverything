@@ -14,5 +14,10 @@
         ]
       }
     ]
+  },
+  "permissions": {
+    "deny": [
+      "Read(./.env)"
+    ]
   }
 }
