@@ -13,6 +13,9 @@ The skill directs, and the modules in `agents/` do the work. `video-producer-pla
 | `agents/intake/review.ts` | The asset check and its page |
 | `agents/timeline/storyboard.ts` | Storyboard checks, limits and page |
 | `agents/metadata/credits.ts` | Credits, licenses and the YouTube description |
+| `agents/voice/index.ts` | Takes, pauses, loudness or line times |
+| `agents/voice/say.ts` | How numbers, dates and money are read aloud |
+| `agents/voice/speak.py` | How Chatterbox is called |
 
 - Run `npm run check` and `npm test`. The tests use made-up concepts in temporary folders, never `concept-data/`, `episodes/` or the Desktop.
 - No concept's name goes in the code or in `SKILL.md`.

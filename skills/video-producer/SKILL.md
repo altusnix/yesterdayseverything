@@ -8,7 +8,7 @@ argument-hint: "[link to the finished concept]"
 
 The step after `concept-collector` and `asset-collector`. Robyn gives you a finished concept. You read it, check every picture against it, say whether everything is there, then storyboard it.
 
-It stops at an approved storyboard with its credits. Voice, rendering and thumbnails aren't built yet. Don't start them.
+It stops at the narration. Matching shots to it, rendering and thumbnails aren't built yet. Don't start them.
 
 `videos <command>` below means this, with quotes kept:
 
@@ -91,6 +91,14 @@ Show Robyn everything under "Check these". Never drop a source or a licensed cre
 Show the page's path, the number of shots, the gaps, and anything you're unsure of. Ask one clear question and end your turn.
 
 Only Robyn's own reply to that question is a yes. Then run `videos approve <slug> storyboard --said "<their words>"`. It refuses while gaps are left. If the shots change later, the approval clears and you ask again.
+
+## 8. Narration
+
+Run `videos narrate <slug> --lines 1-5` first and give Robyn the file to listen to. The full run needs an approved storyboard. It takes about 15 seconds a line, so tell Robyn the estimate and run it in the background. Each line is saved as it's made, so running it again finishes a stopped run.
+
+It uses the recording of Robyn's voice at `VOICE_SAMPLE_PATH`. Without one, add `--draft` for the stand-in voice and say it's a draft. Never use anyone else's recording.
+
+Give Robyn any lines it lists as possibly wrong. If a name sounds wrong, ask how it's said, then add it to `agents/voice/pronunciations.json`.
 
 ## Picking it up later
 

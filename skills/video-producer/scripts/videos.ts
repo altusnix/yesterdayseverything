@@ -9,6 +9,8 @@ import { defineAgent } from "../../../agents/shared/agent.ts";
 import { ROOT, loadEnv } from "../../../agents/shared/env.ts";
 import { episodeDir } from "../../../agents/shared/episode.ts";
 import { approveStoryboard, numberLines, storyboard } from "../../../agents/timeline/storyboard.ts";
+import { narrate } from "../../../agents/voice/index.ts";
+import type { Narrated } from "../../../agents/voice/index.ts";
 import type { Shot, Storyboard } from "../../../agents/timeline/storyboard.ts";
 
 const HELP = `Usage: videos <command>
@@ -25,6 +27,9 @@ const HELP = `Usage: videos <command>
   credits <slug>              write the YouTube description with every source and image credit
   approve <slug> storyboard --said "..."
                               record Robyn's yes to the storyboard
+  narrate <slug> [--draft] [--lines 1-5]
+                              speak the script and time every line. Run it again to finish a stopped run
+                              --draft  use the stand-in voice. --lines  try the voice on a few lines
 
 For a practice run, add --root, --data, --assets and --cache with folders to use instead.`;
 
@@ -72,6 +77,15 @@ const boardReport = ({ title, shots, problems, gaps, page }: Storyboard, saving:
   ...(problems.length ? [] : [`\nPage: ${page}`]),
 ].join("\n");
 
+function voiceReport({ made, reused, draft, suspect, timings, listen }: Narrated): string {
+  const length = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+  return [
+    `${draft ? "Draft voice, not Robyn's. " : ""}${made} takes made, ${reused} already there`,
+    ...Object.entries(timings.videos).map(([name, v]) => `${name}: ${length(v.seconds)}, ${v.lines.length} lines`),
+    ...list("Listen to these, they may be wrong:", suspect.map((s) => `Line ${s.n}: ${s.text} (${s.why})`)), ...list("Listen:", listen),
+  ].join("\n");
+}
+
 /** Everything that works on a started episode goes through here, so the pipeline switch and status are always checked. */
 const forEpisode = (name: string, slug: string, root: string, run: () => void) => defineAgent({ name, needs: "script_approved", run: async () => run() })(slug, root);
 
@@ -79,7 +93,7 @@ try {
   const { positionals: [command, first = "", second = ""], values } = parseArgs({
     allowPositionals: true,
     options: {
-      said: { type: "string", default: "" }, confirm: { type: "string", multiple: true, default: [] }, marks: { type: "string" }, shots: { type: "string" },
+      said: { type: "string", default: "" }, confirm: { type: "string", multiple: true, default: [] }, marks: { type: "string" }, draft: { type: "boolean", default: false }, lines: { type: "string" }, shots: { type: "string" },
       root: { type: "string", default: ROOT }, data: { type: "string" }, assets: { type: "string", default: ASSETS }, cache: { type: "string", default: CACHE },
     },
   });
@@ -105,6 +119,11 @@ try {
       const c = credits(root, first, { data });
       console.log([`${c.bytes} of 5000 bytes. ${c.required} licensed credits, ${c.others} others`, ...(c.shortened ? ["Too long with every credit, so the unlicensed ones are named by collection. credits.md has them all"] : []),
         ...list("Check these:", c.problems), ...list("Files:", c.files)].join("\n"));
+    }),
+    narrate: () => forEpisode("narrate", first, root, () => {
+      const range = /^(\d+)(?:-(\d+))?$/.exec(values.lines ?? "");
+      if (values.lines && !range) throw new Error("--lines takes a number or a range, such as 1-5");
+      console.log(voiceReport(narrate(root, first, { draft: values.draft, cache, lines: range ? [Number(range[1]), Number(range[2] ?? range[1])] : undefined })));
     }),
     approve: () => {
       if (second !== "storyboard") throw new Error(HELP);

@@ -1,6 +1,6 @@
 # Build plan: the `video-producer` skill
 
-Written Dec 30, 2026. Phases 0, 1, 1b and 3 are built, along with credits and `SKILL.md`. Phase 2 and phases 4 to 6 aren't.
+Written Dec 30, 2026. Phases 0, 1, 1b and 3 are built, along with credits and `SKILL.md`. Phase 2 is partly built. Phases 4 to 6 aren't.
 
 ## Paste this to start
 
@@ -122,6 +122,8 @@ Added Dec 30, 2026, at Robyn's request. It runs after intake and before any voic
 **Done when:** broken files, copies and bad marks are caught by tests, and every asset has a mark.
 
 ### 2. Voice and timing: `videos narrate <slug> [--draft]`
+**Partly built Dec 30, 2026.** Chatterbox runs on this Mac, at about 15 seconds a line. Takes, retries, pauses, loudness and line times work. Still to do: word times, checking each take for skipped or added words, and a recording of Robyn's voice. Until then a take is only checked for its pace. The aligner's model is listed as MIT by PyTorch and Apache 2.0 by Hugging Face. Both allow commercial use.
+
 - First, prove Chatterbox runs on this Mac with its default voice.
 - Strip source tags and headings. Keep each sentence's source ids in `timings.json`.
 - Make one take per sentence or short group, saved by a hash of its text, voice and settings. One bad line means one new take.

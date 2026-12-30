@@ -7,6 +7,7 @@ import { findConcept } from "../../skills/concept-collector/scripts/concept.ts";
 import { html } from "../../skills/concept-collector/scripts/html.ts";
 import type { AssetTerm } from "../../skills/concept-collector/scripts/schema.ts";
 import { episodeDir } from "../shared/episode.ts";
+import { ffmpeg } from "../shared/ffmpeg.ts";
 import { page } from "../shared/page.ts";
 import { putJson, readProduction, sha256 } from "../shared/production.ts";
 import { readScript } from "../shared/script.ts";
@@ -34,7 +35,6 @@ export interface Review {
   waiting: string[];
 }
 
-const ffmpeg = (): string => [...(process.env.PATH ?? "").split(":").map((p) => join(p, "ffmpeg")), join(homedir(), ".local/bin/ffmpeg")].find((f) => existsSync(f)) ?? "ffmpeg";
 
 /** Makes a small copy to look at, which also proves the file opens. Originals are only read. */
 function thumbnail(file: string, dir: string): string | null {
