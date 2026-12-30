@@ -1,0 +1,112 @@
+[
+  {
+    "id": "brands",
+    "name": "Brands",
+    "otherNames": [],
+    "status": "on",
+    "weight": 1,
+    "lastChosen": null
+  },
+  {
+    "id": "crimes",
+    "name": "Crimes",
+    "otherNames": [
+      "Old Crimes"
+    ],
+    "status": "on",
+    "weight": 1,
+    "lastChosen": null
+  },
+  {
+    "id": "disasters",
+    "name": "Disasters",
+    "otherNames": [],
+    "status": "on",
+    "weight": 1,
+    "lastChosen": null
+  },
+  {
+    "id": "great-lakes",
+    "name": "Great Lakes",
+    "otherNames": [],
+    "status": "on",
+    "weight": 1,
+    "lastChosen": null
+  },
+  {
+    "id": "housing",
+    "name": "Housing",
+    "otherNames": [
+      "Homes"
+    ],
+    "status": "on",
+    "weight": 1,
+    "lastChosen": null
+  },
+  {
+    "id": "machines-and-megaprojects",
+    "name": "Machines and Megaprojects",
+    "otherNames": [
+      "Machines"
+    ],
+    "status": "on",
+    "weight": 1,
+    "lastChosen": null
+  },
+  {
+    "id": "places",
+    "name": "Places",
+    "otherNames": [],
+    "status": "on",
+    "weight": 1,
+    "lastChosen": null
+  },
+  {
+    "id": "ships",
+    "name": "Ships",
+    "otherNames": [],
+    "status": "on",
+    "weight": 1,
+    "lastChosen": null
+  },
+  {
+    "id": "sports",
+    "name": "Sports",
+    "otherNames": [],
+    "status": "on",
+    "weight": 1,
+    "lastChosen": "2026-12-30"
+  },
+  {
+    "id": "tools",
+    "name": "Tools",
+    "otherNames": [],
+    "status": "on",
+    "weight": 1,
+    "lastChosen": null
+  },
+  {
+    "id": "clothing-and-fashion",
+    "name": "Clothing and Fashion",
+    "otherNames": [],
+    "status": "on",
+    "weight": 1,
+    "lastChosen": null
+  },
+  {
+    "id": "medicine",
+    "name": "Medicine",
+    "otherNames": [],
+    "status": "on",
+    "weight": 1,
+    "lastChosen": null
+  },
+  {
+    "id": "science",
+    "name": "Science",
+    "otherNames": [],
+    "status": "on",
+    "weight": 1,
+    "lastChosen": null
+  }
+]

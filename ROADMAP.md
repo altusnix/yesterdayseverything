@@ -72,7 +72,7 @@ Everything else can wait.
 - [ ] **You:** watch one full test episode and approve the look, sound and pacing
 
 ## 5. Channel setup and pilots · Feb 22 to Mar 14
-- [ ] **You:** add the About text, banner, eight playlists and upload defaults
+- [ ] **You:** add the About text, banner, playlists and upload defaults
 - [ ] **You:** approve a channel trailer
 - [ ] **You:** review the scripts and uploads for all three pilots: Sears houses, the Carl D. Bradley and the Purple Gang
 - [ ] **Both:** publish them a week apart with sources, affiliate links and disclosures

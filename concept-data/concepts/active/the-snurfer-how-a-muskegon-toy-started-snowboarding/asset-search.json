@@ -1,0 +1,214 @@
+[
+  {
+    "term": "Snurfer",
+    "backup": "snurfing",
+    "shows": "An original Snurfer with its rope",
+    "fact": "F49",
+    "years": "1966-1980",
+    "places": [
+      "Muskegon, Michigan"
+    ],
+    "oldNames": [
+      "snurf board"
+    ],
+    "avoid": [
+      "Modern reissues shown as originals"
+    ]
+  },
+  {
+    "term": "Snurfer patent",
+    "backup": "surf-type ski",
+    "shows": "The drawing of boots on the board",
+    "fact": "F100",
+    "years": "1966-1968",
+    "places": [
+      "Muskegon, Michigan"
+    ],
+    "oldNames": [
+      "surf-type snow ski"
+    ],
+    "avoid": [
+      "Later snowboard patents"
+    ]
+  },
+  {
+    "term": "mono-ski patent",
+    "backup": "Weber mono-ski",
+    "shows": "The rider in a knit hat with both boots fastened",
+    "fact": "F69",
+    "years": "1973-1975",
+    "places": [
+      "Maryland"
+    ],
+    "oldNames": [
+      "skiboard"
+    ],
+    "avoid": [
+      "Side-by-side monoskis"
+    ]
+  },
+  {
+    "term": "Sno-Surf",
+    "backup": "Wicklund sled",
+    "shows": "The 1939 board or its patent drawing",
+    "fact": "F18",
+    "years": "1938-1940",
+    "places": [
+      "Oak Park, Illinois"
+    ],
+    "oldNames": [
+      "Bunker Sno-Surf"
+    ],
+    "avoid": [
+      "Ordinary toboggans"
+    ]
+  },
+  {
+    "term": "Skeeboggan",
+    "backup": "coasting device",
+    "shows": "The steel board with a handle",
+    "fact": "F13",
+    "years": "1920-1930",
+    "places": [
+      "Harvard, Illinois"
+    ],
+    "oldNames": [
+      "stand-up sled"
+    ],
+    "avoid": [
+      "Steel saucers"
+    ]
+  },
+  {
+    "term": "Muskegon dunes",
+    "backup": "Muskegon State Park",
+    "shows": "Snow on the Lake Michigan dunes",
+    "fact": "F32",
+    "years": "1955-1980",
+    "places": [
+      "Muskegon, Michigan"
+    ],
+    "oldNames": [],
+    "avoid": [
+      "Sleeping Bear Dunes"
+    ]
+  },
+  {
+    "term": "Blockhouse Hill",
+    "backup": "Muskegon State Park",
+    "shows": "The hill where the races began",
+    "fact": "F53",
+    "years": "1960-1980",
+    "places": [
+      "Muskegon, Michigan"
+    ],
+    "oldNames": [],
+    "avoid": [
+      "Mackinac Island blockhouses"
+    ]
+  },
+  {
+    "term": "Brunswick factory",
+    "backup": "bowling lanes",
+    "shows": "Bowling equipment made in Muskegon",
+    "fact": "F46",
+    "years": "1905-1970",
+    "places": [
+      "Muskegon, Michigan"
+    ],
+    "oldNames": [
+      "Brunswick-Balke-Collender"
+    ],
+    "avoid": [
+      "Brunswick, Maine"
+    ]
+  },
+  {
+    "term": "Sears catalog",
+    "backup": "Christmas catalog",
+    "shows": "A 1966 Sears catalog page",
+    "fact": "F50",
+    "years": "1966",
+    "places": [],
+    "oldNames": [
+      "Sears Roebuck"
+    ],
+    "avoid": [
+      "Other years shown as 1966"
+    ]
+  },
+  {
+    "term": "lazboard",
+    "backup": "petran",
+    "shows": "A rider on a wide wooden board with a rope",
+    "fact": "F15",
+    "years": "",
+    "places": [
+      "Rize, Turkey"
+    ],
+    "oldNames": [
+      "petranboard"
+    ],
+    "avoid": [
+      "Modern snowboards"
+    ]
+  },
+  {
+    "term": "cafeteria tray",
+    "backup": "tray sledding",
+    "shows": "Students sliding on trays",
+    "fact": "F63",
+    "years": "1965-1975",
+    "places": [],
+    "oldNames": [],
+    "avoid": [
+      "Any image said to show Milovich, unless it's sourced"
+    ]
+  },
+  {
+    "term": "Winterstick",
+    "backup": "swallowtail snowboard",
+    "shows": "A 1970s swallowtail board",
+    "fact": "F65",
+    "years": "1972-1982",
+    "places": [
+      "Utah"
+    ],
+    "oldNames": [
+      "snow surfboard"
+    ],
+    "avoid": [
+      "Modern Wintersticks shown as originals"
+    ]
+  },
+  {
+    "term": "Burton Backhill",
+    "backup": "early snowboard",
+    "shows": "A 1979 board with one strap and a rope",
+    "fact": "F76",
+    "years": "1978-1981",
+    "places": [
+      "Vermont"
+    ],
+    "oldNames": [
+      "Burton Boards"
+    ],
+    "avoid": [
+      "Later Burton boards"
+    ]
+  },
+  {
+    "term": "Vermont barn",
+    "backup": "Londonderry Vermont",
+    "shows": "A barn in winter",
+    "fact": "F72",
+    "years": "1970-1985",
+    "places": [
+      "Londonderry, Vermont"
+    ],
+    "oldNames": [],
+    "avoid": [
+      "Any barn shown as Burton's own"
+    ]
+  }
+]
