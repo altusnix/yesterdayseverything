@@ -1,6 +1,6 @@
-# Starter keywords by episode
+# Search terms by subject
 
-Starting points, not the final list. "Tested" notes come from real searches, so trust them until the search history says otherwise.
+The concept's asset list comes first. Use these for backup terms and for shot types it doesn't cover. "Tested" notes come from real searches, so trust them until the search history says otherwise.
 
 ## The three pilots (ids 1 to 3)
 

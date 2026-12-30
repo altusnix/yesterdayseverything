@@ -436,14 +436,15 @@ def search_pixabay(term, limit, years=None, want="image"):
     return out
 
 
-NARA_TYPES = {"image": "Photographs and other graphic materials", "film": "Moving Images", "sounds": "Sound Recordings"}
+NARA_TYPES = {"image": "Photographs and other Graphic Materials", "film": "Moving Images", "sounds": "Sound Recordings"}
 
 
 def search_nara(term, limit, years=None, want="image"):
     """The National Archives: federal photos, maps, film and recordings."""
     kind = "Maps and Charts" if want == "image" and re.search(r"\b(map|chart)s?\b", term, re.I) else NARA_TYPES[want]
     data = fetch_json(query("https://catalog.archives.gov/api/v2/records/search", q=term, limit=limit * 2, availableOnline="true",
-                            typeOfMaterials=kind), group="nara", gap=1, header="x-api-key: " + key_for("NARA_API_KEY", "The National Archives"))
+                            typeOfMaterials=kind), group="nara", gap=1,
+                      header="Content-Type: application/json\nx-api-key: " + key_for("NARA_API_KEY", "The National Archives"))
     ends = {"image": r"\.(jpe?g|png|gif|tiff?)$", "film": r"\.(mp4|mov|mpe?g)$", "sounds": r"\.(mp3|wav|flac|ogg)$"}[want]
     out = []
     for hit in ((data.get("body") or {}).get("hits") or {}).get("hits") or []:

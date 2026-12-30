@@ -10,7 +10,7 @@ The script searches these. Names in code style go in a term's `archives` list.
 | `nasa` | Apollo 1, satellite views | Each item is marked "check first", because NASA's search gives no rights line |
 | `smithsonian` | Objects for thumbnails | CC0 only. Uses `DATA_GOV_API_KEY`, or a slow shared demo key without it |
 | `commons` | Wide mix, good for Ponzi. Also vector graphics and sounds | Rights differ by file |
-| `nara` | National Archives photos, maps, film and recordings | Needs a free `NARA_API_KEY`. "Unrestricted" items are free to use. Others are "check first" |
+| `nara` | National Archives photos, maps, film and recordings | Needs a free `NARA_API_KEY`. The key allows 10,000 calls a month. "Unrestricted" items are free to use. Others are "check first" |
 | `prelinger` | Industrial and home films | Only films with a license on their page |
 | `newsreels` | Universal Newsreels, 1929 to 1967 | Universal gave the copyright to the US government. Some reels hold other people's material, so each is "check first" |
 | `dpla` | Local libraries, museums and archives across the US | Needs a free `DPLA_API_KEY`. Often gives only a preview, and the full file is on the holding library's page |

@@ -1,14 +1,14 @@
-"""Run with: python3 -m unittest discover -s .claude/skills/yesterdays-concepts/scripts"""
+"""Run with: python3 -m unittest discover -s skills/asset-collector/scripts"""
 import base64
 import datetime
 import io
 import json
 import os
+import shutil
 import struct
 import sys
 import tempfile
 import unittest
-import unittest.mock
 import zlib
 from contextlib import redirect_stdout
 from unittest import mock
@@ -22,8 +22,8 @@ JPG = b"\xff\xd8\xff\xe0"
 
 
 def plan(**extra):
-    return {"episode": "Test houses", "slug": "test-houses", "playlist": "Housing", "approved": True,
-            "concept": {"fact": "A fact", "facts": [{"id": "S1", "text": "Yes", "checked": True}, {"id": "S2", "text": "Maybe"}]},
+    return {"episode": "Test houses", "slug": "test-houses", "playlist": "Housing",
+            "concept": {"slug": "test-houses", "story": "A story"},
             "terms": [{"term": f"{s} term", "backup": s, "shot": s, "keyword": "house", "archives": ["prelinger" if s == "film" else "commons"]}
                       for s in collect.ALL], **extra}
 
@@ -114,6 +114,27 @@ class Archives(unittest.TestCase):
         self.assertEqual((a["status"], a["year"], a["file"]), ("use", 1935, "https://s3.test/a.jpg"))
         self.assertEqual(b["status"], "check")
 
+    def test_nara_gets_the_exact_category_names_and_headers_it_asks_for(self):
+        sent = []
+        with mock.patch.object(ar, "setting", lambda n: "k"), mock.patch.object(ar, "fetch_json", lambda url, **kw: sent.append((url, kw["header"])) or {}):
+            for term, want in (("Muskegon", "image"), ("Muskegon map", "image"), ("Muskegon", "film"), ("Muskegon", "sounds")):
+                ar.search_nara(term, 3, want=want)
+        for (url, header), name in zip(sent, ("Photographs and other Graphic Materials", "Maps and Charts", "Moving Images", "Sound Recordings")):
+            self.assertIn(name, url.replace("+", " ").replace("%20", " "))  # one wrong capital and it refuses the search
+            self.assertEqual(header.splitlines(), ["Content-Type: application/json", "x-api-key: k"])
+
+    @unittest.skipUnless(shutil.which("sips"), "needs the Mac's own picture tool")
+    def test_a_huge_picture_gets_a_small_preview_without_pillow(self):
+        row = b"\0" + os.urandom(1200 * 3)
+        chunk = lambda kind, body: struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+        big = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1200, 900, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(row * 900, 0)) + chunk(b"IEND", b"")
+        self.assertGreater(len(big), 1_500_000)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(ar, "fetch", lambda *a, **k: big), mock.patch.dict(sys.modules, {"PIL": None}):
+            name, _ = collect.get_thumb(folder, 1, "https://x.test/big.png")
+            with open(os.path.join(folder, name), "rb") as f:
+                small = f.read()
+        self.assertEqual((name, ar.measure(small)), ("thumbs/001.jpg", (800, 600)))
+
     def test_file_types(self):
         for data, kind, want in ((b"OggS..", "sound", ".ogg"), (b"OggS..", "video", ".ogv"), (b"RIFF1234WAVE", "sound", ".wav"), (b"ID3", "sound", ".mp3"),
                                  (b"<?xml version='1.0'?><svg>", "graphic", ".svg"), (b"<html><svg>", "graphic", None), (b"<svg>", "image", None)):
@@ -173,73 +194,125 @@ class Runs(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "Choose from: Crimes, Housing, Ships"):
             self.do("search", self.file({**plan(), "playlist": "Old Crimes"}))
 
-    def test_past_topics_are_listed_and_compared(self):
-        self.assertIn("Nothing covered", self.do("topics"))
-        self.do("search", self.file({**plan(), "episode": "The Carl D. Bradley: Lake Michigan's 1958 wreck", "slug": "bradley"}))
-        scripts = os.path.join(self.root, "Housing", "Scripts")
-        os.makedirs(scripts)
-        open(os.path.join(scripts, "Levittown draft.docx"), "w").close()
-        out = self.do("topics")
-        for words in ("Housing: The Carl D. Bradley", "0 saved", "About: A fact", "Keywords: house", "Housing/Scripts/Levittown draft.docx"):
-            self.assertIn(words, out)
-        out = self.do("topics", "--compare", "Sinking of the Bradley", "Levittown's first owners", "Lake Michigan car ferries").splitlines()
-        self.assertEqual([x[:5] for x in out if x[0] != " "], ["CHECK", "CHECK", "NEW  "])
+    def concept(self, slug="porch-swing", folder="active", assets=True, approved=True, **extra):
+        """A made-up concept-data folder, like the one concept-collector keeps."""
+        data = os.path.join(self.tmp.name, "concept-data")
+        here = os.path.join(data, "concepts", folder, slug)
+        os.makedirs(here)
+        collect.write_json(os.path.join(data, "playlists.json"), [{"id": "homes", "name": "Homes", "otherNames": ["Housing"]}])
+        collect.write_json(os.path.join(here, "concept.json"), {
+            "slug": slug, "title": "The first porch swing", "playlist": "homes", "site": f"homes/{slug}",
+            "approvals": {"pitch": None, "concept": {"by": "Robyn"} if approved else None, "script": None},
+            "sections": {"summary": {"story": "Who hung it."}, "facts": [{"id": "F1", "text": "It hung on rope."}]}, **extra})
+        if assets:
+            collect.write_json(os.path.join(here, "asset-search.json"), [
+                {"term": "porch swing", "backup": "swing", "shows": "A swing on a porch", "fact": "F1", "years": "1900-1910", "places": ["Ohio"],
+                 "oldNames": ["glider"], "avoid": ["Playground swings"]},
+                {"term": "swing patent", "backup": "patent", "shows": "The drawing", "fact": "F1", "years": "", "places": [], "oldNames": [], "avoid": []}])
+        env = mock.patch.dict(os.environ, {"YE_PROJECT": self.tmp.name})
+        env.start()
+        self.addCleanup(env.stop)
 
-    def test_ideas_join_the_topic_list_and_leave_the_rest_alone(self):
-        path = os.path.join(self.root, "topic-backlog.md")
-        with unittest.mock.patch.dict(os.environ, {"YE_PROJECT": self.root}):
-            mine = "# My topics\n\nA note of mine\n\n### housing\n* Old idea\n\n## Tools\n| a | b |\n"
-            with open(path, "w") as f:
-                f.write(mine)
-            self.do("idea", "The first porch swing", "--playlist", "Housing", "--note", "Who hung it")
-            self.do("idea", "Where stop signs began")
-            with open(path) as f:
-                lines = f.read().splitlines()
-            self.assertTrue(lines[6].startswith("- The first porch swing: Who hung it (added "), lines)
-            self.assertEqual(lines[:6] + lines[7:10], mine.splitlines())
-            self.assertEqual(lines[-3], "## Not sorted yet")
-            for topic in ("Old idea", "porch swing first"):
-                with self.assertRaisesRegex(SystemExit, "nothing was added"):
-                    self.do("idea", topic)
-            with self.assertRaisesRegex(SystemExit, "no playlist folder"):
-                self.do("idea", "Something else", "--playlist", "Nope")
-            os.remove(path)
-            self.do("idea", "Where stop signs began", "--playlist", "housing")
-            with open(os.path.join(self.root, "backlog", "topic-backlog.md")) as f:
-                self.assertIn("## Housing\n\n- Where stop signs began (added ", f.read())
+    def draft(self, link):
+        out = os.path.join(self.tmp.name, "plan.json")
+        said = self.do("plan", link, out)
+        with open(out) as f:
+            return json.load(f), said
 
-    def test_a_used_topic_moves_to_the_archive_after_the_search(self):
-        path, archive = (os.path.join(self.root, f"topic-{x}.md") for x in ("backlog", "archive"))
-        with unittest.mock.patch.dict(os.environ, {"YE_PROJECT": self.root}):
-            with open(path, "w") as f:
-                f.write("# Topics\n\n- Keep me\n- [ ] Porch swings: who hung them\n  - my note\n- Keep me too\n\n| Stop signs | Detroit |\n\n### Zippers\nA line\n")
-            with open(archive, "w") as f:
-                f.write("My archive\n")
-            out = self.do("search", self.file({**plan(), "backlog_line": "- [ ] Porch swings: who hung them"}))
-            self.assertIn("Moved to topic-archive.md under Housing", out)
-            with open(path) as f:
-                self.assertEqual(f.read(), "# Topics\n\n- Keep me\n- Keep me too\n\n| Stop signs | Detroit |\n\n### Zippers\nA line\n")
-            with open(archive) as f:
-                self.assertRegex(f.read(), r"^My archive\n\n## Housing\n\n- Porch swings: who hung them \(used [\d-]+\)\n  - my note\n$")
-            self.assertIn("CHECK", self.do("topics", "--compare", "Porch swings"))
-            with self.assertRaisesRegex(SystemExit, "already used"):
-                self.do("idea", "Porch swings")
-            self.assertIn("Nothing moved", self.do("used", "Keep", "--playlist", "Housing"))
-            self.do("used", "| Stop signs | Detroit |", "--playlist", "Housing")
-            self.do("used", "### Zippers", "--playlist", "Housing")
-            with open(archive) as f:
-                self.assertRegex(f.read(), r"- Stop signs \| Detroit \(used .*\)\n- Zippers \(used .*\)\n  A line\n$")
-            with open(path) as f:
-                self.assertNotIn("Zippers", f.read())
-
-    def test_nothing_is_collected_before_the_concept_is_approved(self):
-        for value in (False, None, "yes"):
-            with self.assertRaisesRegex(SystemExit, "Show the user the concept"):
-                self.do("search", self.file({**plan(), "approved": value}))
-        with self.assertRaisesRegex(SystemExit, "only when the user asks"):
-            self.do("test", self.file([{"idea": "x", "terms": ["y"]}]))
+    def test_a_concept_link_becomes_a_plan_with_its_whole_asset_list(self):
+        self.concept()
+        for link in ("http://localhost:8795/homes/porch-swing/keywords.html", "http://localhost:9000/homes/porch-swing/", "porch-swing",
+                     "/Users/x/Yesterdays Everything/Concept Collection/homes/porch-swing/index.html#assets"):
+            p, said = self.draft(link)
+            self.assertEqual((p["episode"], p["slug"], p["playlist"]), ("The first porch swing", "porch-swing", "Housing"))
+            self.assertEqual([t["term"] for t in p["terms"]], ["porch swing", "swing patent"])
+        a, b = p["terms"]
+        self.assertEqual((a["backup"], a["years"], a["core"], a["shot"]), ("swing", [1900, 1910], True, ""))
+        self.assertEqual((a["shows"], a["fact"], a["avoid"]), ("A swing on a porch", "It hung on rope.", ["Playground swings"]))
+        self.assertIsNone(b["years"])
+        self.assertIn("2 on its asset list", said)
         self.assertEqual(self.calls, [])
-        self.assertIn("usable", self.do("test", self.file([{"idea": "x", "terms": ["y"]}]), "--asked"))
+
+    def test_the_project_is_found_from_the_real_folder_and_through_the_link(self):
+        project = os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", ".."))
+        link = os.path.join(project, ".claude", "skills", "asset-collector")
+        self.assertEqual(os.path.realpath(link), os.path.join(project, "skills", "asset-collector"))
+        with mock.patch.dict(os.environ):
+            os.environ.pop("YE_PROJECT", None)
+            for folder in (link, os.path.realpath(link)):
+                with mock.patch.object(collect, "__file__", os.path.join(folder, "scripts", "collect.py")):
+                    self.assertEqual(collect.concept_data(), os.path.join(project, "concept-data"))
+
+    def test_years_are_read_from_plain_words(self):
+        for words, want in (("1966", [1966, 1966]), ("1966-1980", [1966, 1980]), ("1966\u20131980", [1966, 1980]), ("1920s", [1920, 1929]), ("", None), ("unknown", None)):
+            self.assertEqual(collect.year_range(words), want, words)
+
+    def test_a_link_that_cannot_be_used_says_why(self):
+        self.concept("no-list", assets=False)
+        self.concept("not-yet", approved=False)
+        self.concept("good", folder="saved")
+        for link, words in (("http://localhost:8795/homes/nope/", "No concept matches.*good"), ("http://localhost:8795/", "No concept matches"),
+                            ("no-list", "no asset list yet"), ("not-yet", "hasn't been approved")):
+            with self.assertRaisesRegex(SystemExit, words):
+                self.draft(link)
+
+    def test_a_link_to_a_playlist_with_no_folder_stops(self):
+        self.concept(playlist="medicine")
+        with self.assertRaisesRegex(SystemExit, "no playlist folder called 'medicine'"):
+            self.draft("porch-swing")
+
+    def test_a_plan_needs_a_linked_concept_and_every_asset_on_the_list(self):
+        with self.assertRaisesRegex(SystemExit, "collect.py plan"):
+            self.do("search", self.file({**plan(), "concept": {"story": "Made up"}}))
+        self.concept()
+        p, _ = self.draft("porch-swing")
+        with self.assertRaisesRegex(SystemExit, "needs words and a shot"):
+            self.do("search", self.file(p))
+        for t in p["terms"]:
+            t["shot"] = "details"
+        p["terms"] = p["terms"][:1] + plan()["terms"]
+        self.assertIn("MISSING  'swing patent'", self.do("check", self.file(p)))
+        with self.assertRaisesRegex(SystemExit, "swing patent"):
+            self.do("search", self.file(p))
+        self.assertEqual(self.calls, [])
+
+    def test_the_board_says_what_each_find_is_for_and_what_is_still_missing(self):
+        self.concept()
+        p, _ = self.draft("porch-swing")
+        for t in p["terms"]:
+            t.update(shot="details", archives=["commons"])
+        p["terms"] += plan()["terms"]
+        real = ar.SEARCHES["commons"]
+        with mock.patch.dict(ar.SEARCHES, {"commons": lambda term, *a, **k: [] if "patent" in term else real(term, *a, **k)}):
+            out = self.do("search", self.file(p))
+        self.assertIn("Asset list: 1 of 2 found in this run. Still missing: swing patent.", out)
+        for words in ("A swing on a porch", "It hung on rope.", "Playground swings", "Still missing: swing patent"):
+            self.assertIn(words, self.board())
+        out = self.do("add", "latest", self.file({"title": "Drawing", "url": "https://x.test/p", "collection": "C", "rights": "Public domain",
+                                                  "archive": "google-patents", "shot": "documents", "term": "swing patent", "asset": "swing patent"}))
+        self.assertIn("Asset list: 2 of 2 found", out)
+        with self.assertRaisesRegex(SystemExit, "asset list"):
+            self.do("add", "latest", self.file({"title": "D", "url": "https://x.test/q", "collection": "C", "rights": "CC0", "archive": "x",
+                                                "shot": "documents", "term": "x", "asset": "nope"}))
+        n = self.number("Drawing")
+        self.assertIn("1 of 2 found", self.do("review", "latest", self.file({str(n): {"fit": "off", "why": "Wrong patent"}})))
+
+    def test_one_asset_cannot_use_up_the_run(self):
+        def many(term, limit, years=None, want="image"):
+            return [ar.item("commons", f"{term}{i}", title=f"{term} {i}", url=f"https://x.test/{term}{i}", rights="CC0") for i in range(limit)]
+        p = plan()
+        p["assets"] = [f"thing {i}" for i in range(14)]
+        p["terms"] = [{"term": a, "asset": a, "shot": "details", "archives": ["commons", "loc", "dpla"], "core": True} for a in p["assets"]] + p["terms"]
+        with mock.patch.dict(ar.SEARCHES, {n: many for n in ar.SEARCHES}):
+            out = self.do("search", self.file(p))
+        self.assertIn("14 of 14 found", out)
+        self.assertIn("8 of 8 shot types", out)
+        self.assertLessEqual(len(self.latest()["results"]), 60)
+
+    def test_concept_work_is_gone(self):
+        for old in ("topics", "idea", "used", "test", "brief", "concept"):
+            with self.assertRaises(SystemExit), mock.patch.object(sys, "stderr", io.StringIO()):
+                self.do(old)
 
     def test_every_shot_type_is_required(self):
         with self.assertRaises(SystemExit):
@@ -325,28 +398,10 @@ class Runs(unittest.TestCase):
         self.assertNotIn('class="logo"', self.sheet())
         kit = os.path.join(self.root, "..", "Branding", "yesterdays-everything-brand-kit", "assets", "One-color")
         os.makedirs(kit)
-        for ink in ("black", "white"):
-            with open(os.path.join(kit, f"one-mark-{ink}.svg"), "w") as f:
-                f.write(f"<svg>{ink}</svg>")
+        with open(os.path.join(kit, "one-mark-white.svg"), "w") as f:
+            f.write("<svg>white</svg>")
         self.do("sheet")
         self.assertIn(base64.b64encode(b"<svg>white</svg>").decode(), self.sheet())
-        path = self.do("brief", "latest").split("Script brief: ")[1].strip()
-        with open(path) as f:
-            text = f.read()
-        self.assertTrue(text.startswith('<img class="logo"'))
-        self.assertIn(base64.b64encode(b"<svg>black</svg>").decode(), text)
-
-    def test_brief_splits_facts_and_never_overwrites(self):
-        self.do("search", self.file(plan()))
-        self.do("save", "latest", self.number("wide"))
-        self.do("brief", "latest")
-        self.do("brief", "latest")
-        folder = os.path.join(self.root, "Housing", "Concepts")
-        self.assertEqual(len(os.listdir(folder)), 2)
-        with open(os.path.join(folder, sorted(os.listdir(folder))[0])) as f:
-            words = f.read()
-        self.assertLess(words.index("[S1]"), words.index("Needs checking"))
-        self.assertGreater(words.index("[S2]"), words.index("Needs checking"))
 
     def test_pass_and_stats(self):
         self.do("search", self.file(plan()))

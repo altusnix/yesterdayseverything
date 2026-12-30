@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""YesterdaysConcepts: search archives, build the picture board, save picks, keep the history.
+"""Asset collector: turn a chosen concept into searches, search archives, build the picture board, save picks, keep the history.
 
 Run `python3 collect.py -h` for the commands. SKILL.md says when to use each one.
 """
@@ -11,8 +11,11 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import unicodedata
+import urllib.parse
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -32,6 +35,7 @@ REASONS = ["wrong era", "wrong place", "too generic", "bad quality", "already se
 RECENT_DAYS = 30
 MOST = 60  # finds in one run. Guided finds added later don't count
 KEEP = 3  # places held for each shot type that has nothing yet
+KEEP_ASSET = 2  # places held for each thing on the concept's asset list that has nothing yet
 ASSET_TYPES = ["Photo", "Map", "Drawing or print", "Patent", "Newspaper", "Advertisement", "Document", "Book", "Film", "Vector graphic", "Sound"]
 TYPES = {b"\xff\xd8\xff": ".jpg", b"\x89PNG": ".png", b"GIF8": ".gif", b"II*\x00": ".tif", b"MM\x00*": ".tif",
          b"%PDF": ".pdf", b"\x1aE\xdf\xa3": ".webm", b"OggS": ".ogv", b"\x00\x00\x01\xba": ".mpg",
@@ -161,6 +165,8 @@ def read_plan(path):
     for need in ("episode", "slug", "playlist", "concept", "terms"):
         if not plan.get(need):
             stop(f"The plan is missing '{need}'. See references/plan-format.md")
+    if not plan["concept"].get("slug"):
+        stop("The plan has no linked concept. Make it with: collect.py plan <concept link> <plan file>")
     if plan["slug"] != slug(plan["slug"], 20) or os.path.basename(plan["playlist"]) != plan["playlist"] or plan["playlist"].startswith("."):
         stop("The plan's slug must be lowercase words with hyphens, and its playlist must be one folder name.")
     for t in plan["terms"]:
@@ -186,163 +192,79 @@ def cmd_playlists(store, a):
     print("\n".join(f"{i}. {n}" for i, n in enumerate(playlists(store), 1)) or "No playlist folders yet.")
 
 
-COMMON = set("""a an and are as at by for from how in into is it its of on or that the this to was were what when who why with your
-american built first great greatest history lake lakes made michigan michigans new old story town true world""".split())
+def concept_data():
+    """The folder concept-collector keeps. This script only reads it."""
+    project = os.environ.get("YE_PROJECT") or os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..")
+    return os.path.join(os.path.abspath(project), "concept-data")
 
 
-def key_words(value):
-    """The words that say what a topic is about, with plurals and possessives folded together."""
-    words = re.findall(r"[a-z0-9]+", slug(re.sub(r"['\u2019]s\b", "", str(value)), 400).replace("-", " "))
-    return {w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in words if w not in COMMON}
+def find_concept(link):
+    """The concept a link points to. Takes any page of it on the Concept Collection site, its file path or its short name."""
+    home = os.path.join(concept_data(), "concepts")
+    parts = [x for x in urllib.parse.unquote(urllib.parse.urlparse(link.strip()).path).split("/") if x]
+    found, others = [], []
+    for state in ("active", "saved", "used"):
+        folder = os.path.join(home, state)
+        for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            concept = read_json(os.path.join(folder, name, "concept.json"))
+            if not concept:
+                continue
+            assets = read_json(os.path.join(folder, name, "asset-search.json"), [])
+            site = concept["site"].split("/")
+            if concept["slug"] in parts or any(parts[i:i + len(site)] == site for i in range(len(parts))):
+                found.append((concept, assets))
+            elif assets:
+                others.append(concept["slug"])
+    if len(found) != 1:
+        stop(f"{'More than one' if found else 'No'} concept matches {link!r}. Concepts with an asset list: {', '.join([c['slug'] for c, _ in found] + others) or 'none yet'}")
+    concept, assets = found[0]
+    if not (concept.get("approvals") or {}).get("concept"):
+        stop(f"\"{concept['title']}\" hasn't been approved yet. Finish it with the concept-collector skill first.")
+    if not assets:
+        stop(f"\"{concept['title']}\" has no asset list yet. The concept-collector skill makes it with the script.")
+    return concept, assets
 
 
-def past_topics(store):
-    """Every topic searched so far, plus the concept and script files in each playlist folder."""
-    topics = {}
-    for run_id in store.data["runs"]:
-        run = store.run(run_id)
-        c = run["concept"]
-        t = topics.setdefault((run["playlist"], run["slug"]), {"playlist": run["playlist"], "name": run["episode"], "facts": [], "details": [], "keywords": [],
-                                                               "saved": 0})
-        t["last"] = run["at"][:10]
-        t["facts"] += [x for x in (c.get("fact"), c.get("idea")) if x and x not in t["facts"]]
-        t["details"] += [x for x in c.get("details") or [] if x not in t["details"]]
-        t["keywords"] += [x for x in dict.fromkeys(s["keyword"] for s in run["searches"] if s.get("keyword")) if x not in t["keywords"]]
-        t["saved"] += sum(r["state"] == "saved" and store.data["items"].get(r["uid"], {}).get("run") == run_id for r in run["results"])
-    files = [{"playlist": p, "name": os.path.splitext(n)[0], "file": f"{p}/{kind}/{n}"} for p in playlists(store) for kind in ("Concepts", "Scripts")
-             if os.path.isdir(os.path.join(store.root, p, kind)) for n in sorted(os.listdir(os.path.join(store.root, p, kind))) if n[0] not in "._"]
-    used = [{"playlist": "topic-archive.md", "name": x.strip(" -*")} for x in read_topics(topic_file("archive"))[0] if re.match(r"[-*+|]|\d+[.)]", x)]
-    return list(topics.values()), files, used
+def playlist_folder(store, playlist):
+    """The user's folder for a concept's playlist, matched by its name or one of its other names."""
+    known = next((p for p in read_json(os.path.join(concept_data(), "playlists.json"), []) if p["id"] == playlist), {})
+    names = {slug(n, 20): n for n in playlists(store)}
+    for name in (known.get("name"), playlist, *known.get("otherNames", [])):
+        if name and slug(name, 20) in names:
+            return names[slug(name, 20)]
+    stop(f"There's no playlist folder called '{known.get('name') or playlist}'. The user can add it in {store.root}. Folders there now: {', '.join(names.values()) or 'none'}")
 
 
-def cmd_topics(store, a):
-    """What's been covered, so new topics can be fresh."""
-    topics, files, used = past_topics(store)
-    if a.compare:
-        for idea in a.compare:
-            mine, hits = key_words(idea), []
-            for t in [*topics, *files, *used]:
-                about = key_words(" ".join([t["name"], *t.get("facts", []), *t.get("details", [])]))
-                shared = mine & about
-                if len(shared) >= 2 or (shared and shared == mine) or shared & key_words(t["name"]):
-                    hits.append(f"  close to {t['name']!r} in {t['playlist']} (shares: {', '.join(sorted(shared))})")
-            print(f"{'CHECK' if hits else 'NEW  '} {idea}", *hits, sep="\n")
-        return
-    for t in topics:
-        print(f"{t['playlist']}: {t['name']} (last searched {t['last']}, {t['saved']} saved)")
-        for label, words in (("About", t["facts"]), ("Details", t["details"]), ("Keywords", t["keywords"])):
-            if words:
-                print(f"  {label}: {'; '.join(words)}")
-    if files:
-        print("\nCONCEPT AND SCRIPT FILES\n" + "\n".join("  " + f["file"] for f in files))
-    if not topics and not files:
-        print("Nothing covered yet.")
-    for kind, label in (("backlog", "The user's own topic list"), ("archive", "Topics already used")):
-        path = topic_file(kind)
-        print(f"\n{label}: {path}{'' if os.path.exists(path) else ' (not there yet, it is made when first needed)'}")
+def year_range(words):
+    """"1966-1980", "1966" or "1920s" as a first and last year, or None."""
+    years = [(int(y), int(y) + 9 if s else int(y)) for y, s in re.findall(r"\b(\d{4})(s?)\b", str(words or ""))]
+    return [min(a for a, _ in years), max(b for _, b in years)] if years else None
 
 
-def topic_file(kind="backlog"):
-    """The user's own topic-backlog.md or topic-archive.md. Uses the one that's there, wherever it sits in the project."""
-    name = f"topic-{kind}.md"
-    project = os.environ.get("YE_PROJECT") or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4))
-    found = []
-    for folder, inside, names in os.walk(project):
-        deep = os.path.relpath(folder, project).count(os.sep) >= 2
-        inside[:] = [] if deep else [d for d in inside if d[0] != "." and d != "node_modules"]
-        found += [os.path.join(folder, n) for n in names if n.lower() == name]
-    if len(found) > 1:
-        stop(f"There's more than one {name}. Ask the user which one to keep: " + ", ".join(found))
-    if found:
-        return found[0]
-    return os.path.join(os.path.dirname(topic_file()) if kind == "archive" else os.path.join(project, "backlog"), name)
+def cmd_plan(store, a):
+    """Turn a chosen concept's asset list into a search plan. Only the shot types are left to fill in."""
+    concept, assets = find_concept(a.link)
+    folder = playlist_folder(store, concept["playlist"])
+    sections = concept.get("sections") or {}
+    facts = {f["id"]: f["text"] for f in sections.get("facts") or []}
+    plan = {"episode": concept["title"], "slug": concept["slug"], "playlist": folder, "filters": {"avoid": []},
+            "concept": {"slug": concept["slug"], "site": concept["site"], "story": (sections.get("summary") or {}).get("story", "")},
+            "assets": [x["term"] for x in assets],
+            "terms": [{"term": x["term"], "backup": x.get("backup", ""), "asset": x["term"], "shot": "", "keyword": x["term"], "added": "",
+                       "years": year_range(x.get("years")), "core": True, "shows": x.get("shows", ""), "fact": facts.get(x.get("fact"), ""),
+                       "places": x.get("places") or [], "old_names": x.get("oldNames") or [], "avoid": x.get("avoid") or []} for x in assets]}
+    write_json(os.path.abspath(a.out), plan)
+    print(f"{concept['title']} ({folder}): {len(assets)} on its asset list.\nPlan: {os.path.abspath(a.out)}\nGive every term a shot, then add terms for the empty shot types.")
 
 
-def read_topics(path, fresh=""):
-    """The lines, the line ending, and where the headings are."""
-    text = fresh
-    if os.path.exists(path):
-        with open(path, encoding="utf-8", newline="") as f:
-            text = f.read()
-    lines = text.splitlines()
-    return lines, "\r\n" if "\r\n" in text else "\n", [i for i, x in enumerate(lines) if re.match(r"#{1,6}\s", x)]
+def missing_assets(plan):
+    """Things on the concept's asset list that no term looks for."""
+    return [x for x in plan.get("assets") or [] if x not in {t.get("asset") for t in plan["terms"]}]
 
 
-def write_topics(path, lines, end):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(end.join(lines) + end)
-
-
-def put_under(path, heading, new, fresh):
-    """Add lines at the end of a heading's part, or start that heading at the bottom."""
-    lines, end, heads = read_topics(path, fresh)
-    at = next((i for i in heads if lines[i].strip("# \t").lower() == heading.lower()), None)
-    if at is None:
-        lines += [*([""] if lines and lines[-1].strip() else []), f"## {heading}", "", *new]
-    else:
-        spot = next((i for i in heads if i > at), len(lines))
-        while spot > at + 1 and not lines[spot - 1].strip():
-            spot -= 1
-        lines[spot:spot] = ["", *new] if spot == at + 1 else new
-    write_topics(path, lines, end)
-
-
-def same_topic(lines, topic):
-    mine = key_words(topic)
-    return [x.strip() for x in lines if x.strip() and not x.startswith("#") and (topic.lower() in x.lower() or (len(mine) > 1 and mine <= key_words(x)))]
-
-
-def cmd_idea(store, a):
-    """Add one topic to topic-backlog.md, under its playlist. Every other line stays as it was."""
-    names = {n.lower(): n for n in playlists(store)}
-    if a.playlist and a.playlist.lower() not in names:
-        stop(f"There's no playlist folder called '{a.playlist}'. Choose from: {', '.join(names.values())}")
-    heading = names[a.playlist.lower()] if a.playlist else "Not sorted yet"
-    topic, note = (" ".join(str(x or "").split()) for x in (a.topic, a.note))
-    if not topic:
-        stop("Give the topic some words.")
-    path = topic_file()
-    for where, label in ((path, "already on the list"), (topic_file("archive"), "already used, in topic-archive.md")):
-        same = same_topic(read_topics(where)[0], topic)
-        if same and not a.anyway:
-            stop(f"That looks like one {label}, so nothing was added: " + " / ".join(same[:3]) + ". Add --anyway if the user still wants it.")
-    new = f"- {topic}{': ' + note if note else ''} (added {now():%Y-%m-%d})"
-    put_under(path, heading, [new], "# Topic backlog\n\nIdeas for future videos, by playlist. Add your own on any line.\n")
-    print(f"Added under {heading}: {new[2:]}\n{path}")
-
-
-def move_topic(line, playlist):
-    """Move a used topic from topic-backlog.md to topic-archive.md, with any notes indented under it. Returns what happened."""
-    path, archive = topic_file(), topic_file("archive")
-    lines, end, heads = read_topics(path)
-    want = line.strip()
-    at = [i for i, x in enumerate(lines) if want and x.strip() == want]
-    if len(at) != 1:
-        return f"Nothing moved to the archive: {'no line' if not at else 'more than one line'} in topic-backlog.md is exactly {want!r}."
-    at = at[0]
-    if at in heads:
-        level = len(re.match(r"#+", lines[at])[0])
-        stop_at = next((i for i in heads if i > at and len(re.match(r"#+", lines[i])[0]) <= level), len(lines))
-        block = [f"- {want.strip('# ')} (used {now():%Y-%m-%d})", *("  " + x if x.strip() else "" for x in lines[at + 1:stop_at])]
-        while not block[-1].strip():
-            block.pop()
-    else:
-        depth = len(lines[at]) - len(lines[at].lstrip())
-        stop_at = at + 1
-        while stop_at < len(lines) and lines[stop_at].strip() and len(lines[stop_at]) - len(lines[stop_at].lstrip()) > depth:
-            stop_at += 1
-        words = " | ".join(c.strip() for c in want.strip("|").split("|")) if want.startswith("|") else re.sub(r"^([-*+]|\d+[.)])\s+(\[.\]\s+)?", "", want)
-        block = [f"- {words} (used {now():%Y-%m-%d})", *(x[depth:] for x in lines[at + 1:stop_at])]
-    put_under(archive, playlist, block, "# Topic archive\n\nTopics already used, by playlist.\n")  # saved here before it leaves the backlog
-    del lines[at:stop_at]
-    write_topics(path, lines, end)
-    return f"Moved to topic-archive.md under {playlist}: {block[0][2:]}"
-
-
-def cmd_used(store, a):
-    need_playlist(store, {"playlist": a.playlist})
-    print(move_topic(a.line, a.playlist))
+def asset_note(source):
+    """What a find is for, from the concept's asset list."""
+    return {k: source[k] for k in ("asset", "shows", "fact", "avoid") if source.get(k)}
 
 
 def missing_shots(plan):
@@ -366,7 +288,8 @@ def cmd_check(store, a):
             elif old and not old["found"]:
                 lines.append(f"DEAD END {t['term']!r} in {n}: found nothing last time. Try a shorter term.")
     if not any(t.get("core") is True for t in plan["terms"]):
-        lines.append('NO CORE  mark the terms closest to the main fact with "core": true, so they run first.')
+        lines.append('NO CORE  mark the terms closest to the asset list with "core": true, so they run first.')
+    lines += [f"MISSING  {x!r} is on the concept's asset list, but no term looks for it." for x in missing_assets(plan)]
     for s in missing_shots(plan):
         lines.append(f"MISSING  no term for {ALL[s]}. Every run covers all eight shot types, graphics and sounds.")
     print("\n".join(lines) or "All terms are new and every type is covered.")
@@ -424,6 +347,29 @@ def alike(a, b):
     return bool(a and b) and bin(int(a, 16) ^ int(b, 16)).count("1") <= 4
 
 
+def shrink(data):
+    """A small JPG copy for the board, made with Pillow or the Mac's own sips. None if neither can."""
+    try:
+        from PIL import Image
+        img = Image.open(io.BytesIO(data)).convert("RGB")
+        img.thumbnail((800, 800))
+        out = io.BytesIO()
+        img.save(out, "JPEG", quality=82)
+        return out.getvalue()
+    except Exception:  # no Pillow, or it can't read this one
+        pass
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            big, small = os.path.join(folder, "big"), os.path.join(folder, "small.jpg")
+            with open(big, "wb") as f:
+                f.write(data)
+            subprocess.run(["sips", "-Z", "800", "-s", "format", "jpeg", big, "--out", small], capture_output=True, timeout=60, check=True)
+            with open(small, "rb") as f:
+                return f.read()
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def get_thumb(run_dir, n, url):
     if not url:
         return None, None
@@ -433,15 +379,9 @@ def get_thumb(run_dir, n, url):
         return None, None
     ext = file_type(data)
     if len(data) > 400_000:  # some archives have no small copy, so make one
-        try:
-            from PIL import Image
-            img = Image.open(io.BytesIO(data)).convert("RGB")
-            img.thumbnail((800, 800))
-            out = io.BytesIO()
-            img.save(out, "JPEG", quality=82)
-            data, ext = out.getvalue(), ".jpg"
-        except Exception:  # without Pillow, the size limit below decides
-            pass
+        small = shrink(data)
+        if small:
+            data, ext = small, ".jpg"
     if ext not in (".jpg", ".png", ".gif", ".webp") or len(data) > 1_500_000:
         return None, None
     name = f"thumbs/{n:03}{ext}"
@@ -489,7 +429,7 @@ def brief_item(it):
 
 
 def search_order(terms):
-    """The terms closest to the main fact, then one for each shot type, then the rest."""
+    """The terms from the concept's asset list, then one for each shot type, then the rest."""
     core = [t for t in terms if t.get("core") is True]
     first, seen = [], {t["shot"] for t in core}
     for t in terms:
@@ -504,8 +444,8 @@ def cmd_search(store, a):
     need_playlist(store, plan)
     if missing_shots(plan) and not a.partial:
         stop("Every run covers all eight shot types, graphics and sounds. Missing: " + ", ".join(ALL[s] for s in missing_shots(plan)))
-    if plan.get("approved") is not True:
-        stop("Show the user the concept first. Set \"approved\": true in the plan only after they say yes to collecting.")
+    if missing_assets(plan) and not a.partial:
+        stop("Every run covers the concept's whole asset list. Missing: " + ", ".join(missing_assets(plan)))
     at = now()
     base = f"{at:%Y-%m-%d}-{plan['slug']}"
     n, run_id = 1, base
@@ -513,6 +453,7 @@ def cmd_search(store, a):
         n, run_id = n + 1, f"{base}-{n + 1}"
     run = {"id": run_id, "at": at.isoformat(), "episode": plan["episode"], "slug": plan["slug"], "playlist": plan["playlist"],
            "concept": plan["concept"], "filters": plan.get("filters") or {},
+           "assets": {t["asset"]: asset_note(t) for t in plan["terms"] if t.get("asset")},
            "results": [], "searches": [], "problems": []}
     down, waiting, left = Counter(), search_order(plan["terms"]), []
     while waiting:
@@ -521,7 +462,9 @@ def cmd_search(store, a):
         names, want = term_archives(t)
         for name in names:
             have = {r["shot"] for r in run["results"]}
-            held = KEEP * len({x["shot"] for x in waiting} - have - {t["shot"]})
+            got = {h.get("asset") for r in run["results"] for h in r["found_by"]}
+            due = [x for x in waiting if x.get("asset") and x["asset"] not in got and x["asset"] != t.get("asset")]
+            held = KEEP_ASSET * len({x["asset"] for x in due}) + KEEP * len({x["shot"] for x in waiting} - have - {t["shot"]} - {x["shot"] for x in due})
             room = a.max - len(run["results"]) - held
             if room < 1:
                 left.append(f"{t['term']} in {name}")
@@ -554,7 +497,7 @@ def cmd_search(store, a):
                 removed, new, seen, usable = Counter(), 0, 0, 0
                 for pos, it in enumerate(found, 1):
                     how = {"term": words, "keyword": t.get("keyword", t["term"]), "added": t.get("added", ""),
-                           "filters": filters, "archive": name, "shot": t["shot"], "position": pos, "date": run["at"][:10]}
+                           "filters": filters, "archive": name, "shot": t["shot"], "position": pos, "date": run["at"][:10], **asset_note(t)}
                     before = it["uid"] in store.data["items"]
                     dup = any(r["uid"] == it["uid"] for r in run["results"])
                     row = add_result(store, run, it, how, removed)
@@ -584,11 +527,6 @@ def cmd_search(store, a):
     for p in run["problems"]:
         print("NOTE " + p)
     print(readiness(run)["line"])
-    if plan.get("backlog_line") and run["results"]:
-        try:
-            print(move_topic(plan["backlog_line"], plan["playlist"]))
-        except (OSError, UnicodeError) as e:
-            print(f"NOTE The search is saved, but the topic didn't move to the archive: {e}")
 
 
 def finish(store, run):
@@ -626,28 +564,6 @@ def cmd_sheet(store, a):
     write_sheet(store)
 
 
-def cmd_test(store, a):
-    """Idea test: a quick count for each suggested fact. Not logged as a search."""
-    if not a.asked:
-        stop("The idea test searches the archives, so run it only when the user asks for it. Then add --asked.")
-    ideas = read_json(a.ideas) or stop(f"Can't find {a.ideas}")
-    for idea in ideas:
-        seen, big, by, failed = set(), 0, Counter(), []
-        for words in idea["terms"][:3]:
-            for name in idea.get("archives") or ["commons", "loc"]:
-                try:
-                    for it in ar.SEARCHES[name](words, 8):
-                        if it["status"] == "skip" or it["uid"] in seen:
-                            continue
-                        seen.add(it["uid"])
-                        by[it["status"]] += 1
-                        big += max(it["width"], it["height"]) >= 1920
-                except (ar.ArchiveError, KeyError, TypeError, ValueError, AttributeError) as e:
-                    failed.append(f"{name} ({e})")
-        print(f"{idea['idea']}\n  {len(seen)} usable: {by['use']} free to use, {by['check']} to check first, {big} large"
-              + (f"\n  Couldn't reach: {', '.join(sorted(set(failed)))}" if failed else ""))
-
-
 def cmd_add(store, a):
     """Add something found by guided search, after its own page was opened."""
     run = store.run(a.run)
@@ -657,12 +573,15 @@ def cmd_add(store, a):
             stop(f"Missing '{need}'. Copy the rights wording from the item's own page.")
     if f["shot"] not in ALL or f.get("kind", "image") not in ("image", "video", "document", "graphic", "sound"):
         stop("The shot or kind isn't one the skill uses.")
+    if f.get("asset") and f["asset"] not in (run.get("assets") or {}):
+        stop(f"'{f['asset']}' isn't on this run's asset list: {', '.join(run.get('assets') or {}) or 'it has none'}")
     it = ar.item(slug(f["archive"]), hashlib.sha256(f["url"].encode()).hexdigest()[:12],
                  **{k: f.get(k) for k in ("title", "creator", "date", "collection", "url", "thumb", "file", "width", "height", "rights")},
                  kind=f.get("kind", "image"))
     removed = Counter()
     how = {"term": f["term"], "keyword": f.get("keyword", f["term"]), "added": f.get("added", ""), "filters": "guided search",
-           "archive": f["archive"], "shot": f["shot"], "position": f.get("position") or "", "date": now().isoformat()[:10]}
+           "archive": f["archive"], "shot": f["shot"], "position": f.get("position") or "", "date": now().isoformat()[:10],
+           **((run.get("assets") or {}).get(f.get("asset")) or {})}
     before = it["uid"] in store.data["items"]
     row = add_result(store, run, it, how, removed)
     rec = {"key": search_key(f["term"], slug(f["archive"]), "guided search", {"video": "film", "graphic": "graphics", "sound": "sounds"}.get(it["kind"], "image")), "at": now().isoformat(),
@@ -672,6 +591,7 @@ def cmd_add(store, a):
     run["searches"].append(rec)
     finish(store, run)
     print(f"Added as No. {row['n']}, marked {row['status']}: {row['why']}" if row else f"Not added: {dict(removed) or 'already on the board'}")
+    print(readiness(run)["line"])
 
 
 def pick_rows(run, numbers):
@@ -902,9 +822,13 @@ def readiness(run):
         call = "Needs another search"
     else:
         call = "Move it later"
-    return {"call": call, "filled": len(full), "empty": [SHOTS[s] for s in SHOTS if not filled[s]], "thumbs": thumb,
+    listed = list(run.get("assets") or {})
+    got = {h.get("asset") for r in good for h in r["found_by"]} if listed else set()
+    gaps = [x for x in listed if x not in got]
+    about = f"Asset list: {len(listed) - len(gaps)} of {len(listed)} found in this run." + (f" Still missing: {', '.join(gaps)}." if gaps else "") if listed else ""
+    return {"call": call, "assets": about, "filled": len(full), "empty": [SHOTS[s] for s in SHOTS if not filled[s]], "thumbs": thumb,
             "line": f"Readiness: {call}. {len(full)} of 8 shot types filled. Thumbnail images: "
-                    + (", ".join(f"No. {n}" for n in thumb) or "none marked yet")}
+                    + (", ".join(f"No. {n}" for n in thumb) or "none marked yet") + (f"\n{about}" if about else "")}
 
 
 def tally(searches, field, picks):
@@ -993,79 +917,6 @@ def cmd_stats(store, a):
     print("PASSED ON FOR: " + (", ".join(f"{k} ({v})" for k, v in s["passed"]) or "none"))
 
 
-def cmd_brief(store, a):
-    """The script brief: a Markdown file for prompting the video script."""
-    for run_id in a.runs:
-        run = store.run(run_id)
-        c, L = run["concept"], []
-        facts = c.get("facts") or []
-        solid, doubt = [f for f in facts if f.get("checked")], [f for f in facts if not f.get("checked")]
-
-        def line(f):
-            quote = f" \"{f['quote']}\"" if f.get("quote") else ""
-            return f"- [{f['id']}] {f['text']}{quote} ({f.get('source', '')}, {f.get('url', '')})" + (f" **Why:** {f['doubt']}" if f.get("doubt") else "")
-
-        saved = [r for r in run["results"] if r["state"] == "saved"]
-        logs = {x["file"]: x for x in read_json(os.path.join(store.root, run["playlist"], "rights.json"), [])}
-
-        def asset(r):
-            log = logs.get(r["saved_as"].split("/", 1)[1], {})
-            return f"- `{r['saved_as']}`: {r['title']}. {ALL[r['shot']]}. On screen: \"{log.get('on_screen_credit') or credits(r)[0]}\""
-
-        mark = board.logo(store.root, "black", ' style="background:#fff;padding:8px"')  # the white patch keeps it readable in a dark preview
-        L += [mark, ""] if mark else []
-        L += [f"# Script brief: {run['episode']}", "", f"Playlist: {run['playlist']}. Made {now():%B %-d, %Y}.", "", "## Concept", "",
-              f"- **Surprising fact:** {c.get('fact', '')}", f"- **Subject idea:** {c.get('idea', '')}", f"- **Why it matters today:** {c.get('today', '')}"]
-        L += [f"- **{label}:** {c[k]}" for k, label in (("story", "The story"), ("origin", "Where it started"), ("ours", "What makes it ours")) if c.get(k)]
-        if c.get("details"):
-            L.append(f"- **Years, places, people and old names:** {', '.join(c['details'])}")
-        L += ["", "## Checked facts", "", *(map(line, solid) if solid else ["None yet. Check the facts below against a primary source first."])]
-        L += ["", "## Needs checking before it goes in the script", "", *(map(line, doubt) if doubt else ["Nothing."])]
-        L += ["", "## Story outline", ""]
-        used = set()
-        for i, ch in enumerate(c.get("outline") or [], 1):
-            rows = [r for r in saved if r["n"] in (ch.get("assets") or []) or r["shot"] in (ch.get("shots") or [])]
-            used |= {r["n"] for r in rows}
-            L += [f"{i}. **{ch['title']}:** {ch.get('about', '')}", *("   " + asset(r) for r in rows)]
-        if not c.get("outline"):
-            L.append("Not written yet.")
-        rest = [r for r in saved if r["n"] not in used]
-        L += ["", "## Other saved pictures and film", "", *(map(asset, rest) if rest else ["None." if saved else "No picks saved yet."])]
-        L += ["", "## Two Shorts", "", *([f"- {s}" for s in c.get("shorts") or []] or ["Not written yet."])]
-        rules = ["3,000 to 4,000 words, for a 20 to 30 minute video.",
-                 "Cold open with the most surprising true fact, three to five chapters, then a short ending that ties back to today.",
-                 "End every factual sentence with its source tag, like [S3]. Use only the facts and tags in this brief.",
-                 "Leave out anything under \"Needs checking\", or mark it [CHECK].",
-                 "Warm and plain. Short sentences, no em dashes, no hype words.",
-                 "Never invent a source, quote, date or number. Where sources disagree, say so.",
-                 "People who have died can be named. Name living people only for what they publicly did. Leave living private people unnamed.",
-                 "For a crime or wrongdoing by a living person, use only the exact words of court records or official findings, and mark it [CHECK].",
-                 "Add a visual note wherever a listed picture or clip fits, using its file name and on-screen credit.",
-                 "Also write two Shorts of about 150 words each: one surprising fact, and one map or photo moment."]
-        L += ["", "## Script rules", "", *[f"- {r}" for r in rules], "", "## Ready-to-paste prompt", "", "Paste this with the whole brief attached or above it.", "",
-              "```text", f"Write the full narration script for a Yesterday's Everything episode: {run['episode']}.",
-              "Use the attached script brief as your only source of facts.", f"Build it around this surprising fact: {c.get('fact', '')}",
-              "Follow the story outline and every script rule in the brief.",
-              "Finish with a list of any claims you were unsure about, so I can check them.", "```", ""]
-        folder = os.path.join(store.root, run["playlist"], "Concepts")
-        os.makedirs(folder, exist_ok=True)
-        stem, k = f"{run['slug']}-{now():%Y-%m-%d}", 1
-        name = stem + ".md"
-        while os.path.exists(os.path.join(folder, name)):
-            k += 1
-            name = f"{stem}-{k}.md"
-        with open(os.path.join(folder, name), "x", encoding="utf-8") as f:
-            f.write("\n".join(L))
-        print("Script brief: " + os.path.join(folder, name))
-
-
-def cmd_concept(store, a):
-    """Replace the concept on a run, after facts are checked or the outline is written."""
-    run = store.run(a.run)
-    run["concept"] = read_json(a.concept) or stop(f"Can't find {a.concept}")
-    finish(store, run)
-
-
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", default=os.environ.get("YE_ASSETS", DEFAULT_ROOT), help="the Playlists Assets folder")
@@ -1079,16 +930,10 @@ def main():
 
     run = (("run",), {"help": "a run name, or 'latest'"})
     add("playlists", cmd_playlists, "list the playlist folders")
-    add("topics", cmd_topics, "what's been covered, in every playlist",
-        (("--compare",), {"nargs": "+", "metavar": "TOPIC", "help": "flag new ideas that are close to a past topic"}))
-    add("idea", cmd_idea, "add a topic to the user's topic-backlog.md", (("topic",), {}), (("--playlist",), {"help": "leave out if it isn't decided"}),
-        (("--note",), {"help": "one line on the story, with a source link if there is one"}), (("--anyway",), {"action": "store_true", "help": "add it even if it's close to one there"}))
-    add("used", cmd_used, "move a used topic from topic-backlog.md to topic-archive.md", (("line",), {"help": "the whole line, exactly as it is in the file"}),
-        (("--playlist",), {"required": True}))
+    add("plan", cmd_plan, "turn a chosen concept's asset list into a search plan", (("link",), {"help": "a page of the concept on the Concept Collection site, or its short name"}),
+        (("out",), {"help": "where to write the plan"}))
     add("stats", cmd_stats, "what past searches found")
     add("alert", cmd_alert, "what just became public domain", (("--again",), {"action": "store_true"}))
-    add("test", cmd_test, "count images for each suggested fact, only when the user asks", (("ideas",), {}),
-        (("--asked",), {"action": "store_true", "help": "the user asked for this count"}))
     add("check", cmd_check, "find repeats in a plan before searching", (("plan",), {}))
     add("search", cmd_search, "run a plan and build the board", (("plan",), {}), (("--limit",), {"type": int, "default": 6}),
         (("--max",), {"type": int, "default": MOST, "help": f"the most finds in one run, {MOST} unless set"}),
@@ -1102,9 +947,7 @@ def main():
         (("--from",), {"dest": "source", "help": "a file the user already downloaded, for one number"}))
     add("pass", cmd_pass, "record passes, like 5=wrong-era", run, (("passes",), {"nargs": "+"}))
     add("permission", cmd_permission, "add to the permission list", (("item",), {}))
-    add("concept", cmd_concept, "update a run's concept", run, (("concept",), {}))
     add("sheet", cmd_sheet, "rebuild the contact sheet")
-    add("brief", cmd_brief, "write script briefs", (("runs",), {"nargs": "+"}))
     a = p.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)  # so a long search shows its progress

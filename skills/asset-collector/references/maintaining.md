@@ -2,17 +2,19 @@
 
 Read this before changing the skill. The user looks after it in Claude Code, inside VS Code.
 
+The files are in `skills/asset-collector/`. `.claude/skills/asset-collector` is a link to that folder, so Claude Code can find the skill. Edit the real files and keep the link.
+
 ## What each file does
 
 | File | Change it when |
 | --- | --- |
-| `SKILL.md` | The steps or the five prompts change |
-| `references/channel-notes.md` | The channel filter, playlist table, shot types or the "Words to add" list change |
-| `references/keywords.md` | An episode is added, or a term proves good or useless |
+| `SKILL.md` | The steps change |
+| `references/channel-notes.md` | The channel filter, shot types or the "Words to add" list change |
+| `references/keywords.md` | A term proves good or useless |
 | `references/sources-and-rights.md` | A source or a rights rule changes |
 | `references/plan-format.md` | A plan field changes |
 | `scripts/archives.py` | An archive changes, or a new one is added. The rights check, `judge()`, is here too |
-| `scripts/collect.py` | Commands, saving, stats, the spreadsheets or the script brief change |
+| `scripts/collect.py` | Commands, reading a concept link, saving, stats or the spreadsheets change |
 | `scripts/tags.py` | The details written inside saved JPG and PNG files change |
 | `scripts/board.py`, `scripts/sheet.py` | The picture board or contact sheet changes |
 | `scripts/test_collect.py` | Always, along with any script change |
@@ -31,7 +33,8 @@ Read this before changing the skill. The user looks after it in Claude Code, ins
 - Tagging a file never changes the picture. If a file can't be tagged safely, it's saved as it came.
 - Never crop a picture, or drop one for its size or shape.
 - A date alone never makes something free to use.
-- No archive is searched until the user has approved the concept, except the idea test when they ask for it.
+- Every search starts from a concept the user chose and approved in `concept-collector`. This skill never makes topics, facts, concepts or scripts.
+- `concept-data/` is only read, never changed. Its fields belong to `concept-collector`, so if `asset-search.json` changes there, update `cmd_plan()` here.
 - "Check first" items aren't saved without the user's yes.
 - Nothing is overwritten, and nothing saves twice.
 - Keys come from `.env` and are never printed.
@@ -42,7 +45,7 @@ Read this before changing the skill. The user looks after it in Claude Code, ins
 From the project folder:
 
 ```
-python3 -m unittest discover -s .claude/skills/yesterdays-concepts/scripts
+python3 -m unittest discover -s skills/asset-collector/scripts
 ```
 
 The tests use made-up answers, so they're quick and don't touch the real archives or the user's files. To try a real search safely, make an empty folder and pass it with `--root`.

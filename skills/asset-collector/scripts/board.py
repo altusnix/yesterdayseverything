@@ -92,12 +92,12 @@ def data_uri(path, kind):
         return f"data:{kind};base64," + base64.b64encode(f.read()).decode()
 
 
-def logo(root, ink, style=""):
+def logo(root, ink):
     """The channel's Y from the user's brand kit, exactly as it is there. Ink is black or white. Empty if the kit isn't beside the assets folder."""
     path = os.path.join(root, "..", "Branding", "yesterdays-everything-brand-kit", "assets", "One-color", f"one-mark-{ink}.svg")
     if not os.path.isfile(path):
         return ""
-    return f'<img class="logo" src="{data_uri(path, "image/svg+xml")}" alt="Yesterday’s Everything" width="56"{style}>'
+    return f'<img class="logo" src="{data_uri(path, "image/svg+xml")}" alt="Yesterday’s Everything" width="56">'
 
 
 def player(src, local=False):
@@ -123,7 +123,11 @@ def card(r, folder, reasons):
         if ext in MIME else player(r["file"]) if r["kind"] == "sound" else "<span>No preview. Open the item page</span>"
     size = measured(r)
     how = r["found_by"][0]
-    notes = f'<p class="meta" style="margin:0"><strong>Relevance:</strong> {esc(r["fit_why"])}</p>' if r.get("fit_why") else ""
+    def note(label, words):
+        return f'<p class="meta" style="margin:0"><strong>{label}:</strong> {esc(words)}</p>' if words else ""
+
+    aim = note("Looking for", how.get("shows")) + note("Supports", how.get("fact")) + note("Avoid", "; ".join(how.get("avoid") or []))
+    notes = aim + f'<p class="meta" style="margin:0"><strong>Relevance:</strong> {esc(r["fit_why"])}</p>' if r.get("fit_why") else aim
     if r.get("keywords"):
         notes += f'<p class="meta" style="margin:0"><strong>Keywords:</strong> {esc(", ".join(r["keywords"]))}</p>'
     if r.get("saved_as"):
@@ -187,9 +191,8 @@ def write(path, run, stats, ready, shots, uses, reasons, root):
     problems = [p for p in run["problems"] if "nothing found" not in p]
     page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(run['episode'])}: picture board</title><style>{COLORS}{CSS}</style></head><body>
-<header>{logo(root, 'white')}<div><h1>{esc(run['episode'])}</h1><p>{esc(c.get('fact', ''))}</p><p class="small">{esc(c.get('idea', ''))}</p>
-<p class="small">{esc(', '.join(c.get('details') or []))}</p><p class="small">{esc(run['playlist'])}, searched {esc(run['at'][:10])}</p></div></header>
-<div class="ready"><strong>{esc(ready['call'])}.</strong> {ready['filled']} of 8 shot types filled.{esc(empty)} {esc(thumbs)}</div>
+<header>{logo(root, 'white')}<div><h1>{esc(run['episode'])}</h1><p>{esc(c.get('story') or c.get('fact', ''))}</p><p class="small">{esc(run['playlist'])}, searched {esc(run['at'][:10])}</p></div></header>
+<div class="ready"><strong>{esc(ready['call'])}.</strong> {ready['filled']} of 8 shot types filled.{esc(empty)} {esc(thumbs)} {esc(ready['assets'])}</div>
 <main><div class="tools">{pick('use', 'Suggested use', [(u, u) for u in uses])}{pick('rights', 'Rights', MARKS.items())}{pick('state', 'Status', STATES.items())}{pick('fit', 'Relevance', FITS.items())}{pick('type', 'Asset type', [(t, t) for t in sorted({r.get('type') for r in run['results'] if r.get('type')})])}</div>
 {sections}<section><h2>Search stats</h2><p class="lede">{"This is an early run, so the sample is small. " if stats['runs'] < 5 else ""}The same numbers are in the two spreadsheet files in Search history.</p>
 {table('Search terms', stats['terms'])}{table('Keywords', stats['keywords'])}{table('Added words', stats['added'])}{table('Filters', stats['filters'])}{table('Archives', stats['archives'])}
