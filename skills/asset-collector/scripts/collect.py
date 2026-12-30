@@ -740,7 +740,9 @@ def cmd_save(store, a):
             "file": f"{folder_for(row)}/{name}", "title": row["title"], "creator": row["creator"], "date": row["date"],
             "collection": row["collection"], "source_url": row["url"], "rights_statement": row["rights"], "rights_basis": row["why"],
             "date_retrieved": now().isoformat()[:10], "ai_generated": False, "confirmed_by_user": row["status"] == "check",
-            "episode": run["episode"], "asset_type": row.get("type") or asset_type(row), "keywords": words, "keywords_in_file": tagged,
+            "episode": run["episode"], "concept": (run.get("concept") or {}).get("slug") or "",
+            "asset": next((h["asset"] for h in row["found_by"] if h.get("asset")), ""),
+            "asset_type": row.get("type") or asset_type(row), "keywords": words, "keywords_in_file": tagged,
             "shot": ALL[row["shot"]], "suggested_uses": row["uses"], "on_screen_credit": credit,
             "description_source": source, "width": row["width"], "height": row["height"], "bytes": len(data), "found_by": how, "also_found_by": row["found_by"][1:]})
         write_json(log_path, log)

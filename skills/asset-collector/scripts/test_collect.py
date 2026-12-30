@@ -373,6 +373,17 @@ class Runs(unittest.TestCase):
         self.assertEqual(log[0]["rights_statement"], "Public domain")
         self.assertEqual(log[0]["found_by"]["term"], "wide term")
 
+    def test_each_saved_file_names_its_concept_and_what_it_was_for(self):
+        asset = {"term": "wide term", "asset": "porch swing", "shot": "wide", "core": True}
+        p = plan()
+        p = {**p, "assets": ["porch swing"], "terms": [asset if x["shot"] == "wide" else x for x in p["terms"]]}
+        self.do("search", self.file(p))
+        self.do("save", "latest", self.number("wide"), self.number("people"))
+        with open(os.path.join(self.root, "Housing", "rights.json")) as f:
+            wide, people = json.load(f)
+        self.assertEqual((wide["concept"], wide["asset"]), (p["concept"]["slug"], "porch swing"))
+        self.assertEqual((people["concept"], people["asset"]), (p["concept"]["slug"], ""))
+
     def test_same_file_from_another_place_is_not_saved_twice(self):
         self.do("search", self.file(plan()))
         a, b = self.number("wide"), self.number("people")
