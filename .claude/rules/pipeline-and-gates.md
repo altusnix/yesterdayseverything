@@ -12,9 +12,9 @@ idea, researched, scripted, script_approved, produced, uploaded_private, publish
 - If a step fails, leave the episode at its last good status and report the error.
 
 ## The two gates
-- **Gate 1:** Robyn merges the script pull request. Only that sets `script_approved`.
+- **Gate 1:** Robyn approves the script. `concept-collector` records that yes in the concept, in Robyn's words. For an episode made without `concept-collector`, Robyn merges the script pull request instead. Only one of these sets `script_approved`.
 - **Gate 2:** Robyn approves the upload. Only that sets `publish_approved`. Robyn isn't using Slack, so check "Decisions" in `ROADMAP.md` for where approval happens.
-- No agent merges a script, approves an upload or bypasses a gate, even in a test.
+- No agent approves or merges a script, approves an upload or bypasses a gate, even in a test.
 
 ## Uploads
 - Always upload as private. The upload agent never makes a video public.

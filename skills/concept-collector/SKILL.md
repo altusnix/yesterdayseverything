@@ -101,7 +101,7 @@ Read `references/script.md` first. Use only facts you've collected. Never pad. T
 Start a separate agent that didn't write the script, with the prompt in `references/script.md`. Fix or cut every line that isn't supported, then have those lines checked again. Save the result as `factcheck`. If any wording changes later, check it again.
 
 ### 9. Show the script: Robyn approves it
-Save the titles, description, `youtube` words and asset search list first. Then show the script, both Shorts, the fact-check result and everything that needs Robyn's eye: named living people, claims of wrongdoing and numbers. Ask, stop, then record the approval. That finishes the concept. It doesn't approve production, and it doesn't replace the script pull request.
+Save the titles, description, `youtube` words and asset search list first. Then show the script, both Shorts, the fact-check result and everything that needs Robyn's eye: named living people, claims of wrongdoing and numbers. Ask, and say in the question that a yes also clears the script for video. Stop, then record the approval. That finishes the concept and counts as Gate 1, so no script pull request is needed. It doesn't approve the finished video or publishing.
 
 ### 10. Save and update the site
 Do this at the end of every run, and whenever Robyn stops early:

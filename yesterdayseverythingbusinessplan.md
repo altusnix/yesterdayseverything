@@ -300,7 +300,7 @@ A code-first stack you already know: Claude agents in a GitHub repo, Remotion fo
 | Captions | Word timings from the voice step | Burned-in and uploaded captions | Free |
 | Thumbnails | Figma template plus an AI image | Three options per episode; you pick | Pennies |
 | Upload | YouTube Data API v3 | Private upload, thumbnail, AI-content flag, scheduled publish | Free within quota ([quota](https://developers.google.com/youtube/v3/determine_quota_cost)) |
-| Review gates | GitHub pull requests; Slack buttons | You approve the script, then the upload | Free |
+| Review gates | Script approval in `concept-collector`, or a GitHub pull request; Slack buttons | You approve the script, then the upload | Free |
 | Site | Static site on Cloudflare Pages | Episode pages with sources | Free hosting |
 | Analytics | YouTube Analytics API | Monthly report of what held viewers | Free |
 
@@ -368,8 +368,8 @@ Start with the archives. Use modern stock only to fill gaps.
 + Backlog pick · Next idea in rotation
 + Research · Primary sources first
 + Script · Every claim cited
-+ Fact-check · Opens a pull request
-+ Gate 1 · You merge the script (blue)
++ Fact-check · Every line against its source
++ Gate 1 · You approve the script (blue)
 + Assets · Archive, rights log
 + Voice · Your cloned voice
 + Render · Remotion, captions
@@ -392,7 +392,7 @@ Start with the archives. Use modern stock only to fill gaps.
 + Gate 2 → Scheduled publish
 + Scheduled publish → Monthly analytics
 
-The Monday run stops at Gate 1. Nothing renders or uploads until you merge the script, and nothing goes public until you approve the upload.
+The Monday run stops at Gate 1. Nothing renders or uploads until you approve the script, and nothing goes public until you approve the upload.
 
 ## Setup steps
 
@@ -407,7 +407,7 @@ Build in this order. Each step works before the next one starts, so you always h
 7. **Build the asset step** with its rights log (prompt 5).
 8. **Build voice and render** (prompts 6–7). Render pilot one end to end on your machine.
 9. **Build thumbnails, metadata and upload** (prompts 8–9). Upload pilot one as private.
-10. **Add the two review gates** (prompt 10): a pull request for each script, a Slack approval for each upload.
+10. **Add the two review gates** (prompt 10): your script approval in `concept-collector`, or a pull request for a script made without it, and a Slack approval for each upload.
 11. **Set up the channel:** About text, banner, playlists, upload defaults, a trailer.
 12. **Publish the three pilots** a week apart. Watch retention for two weeks.
 13. **Turn on the schedule** (prompt 11): one weekly run that drafts next week's episode.
@@ -464,13 +464,13 @@ For every claim, fetch the cited source and check that it supports the exact wor
 Write factcheck.md: a table of claim, verdict (supported, partly supported, not supported, source unreachable) and a suggested fix.
 Flag any named living person, any claim about a crime or wrongdoing, and any number, for human review even when supported.
 Fail the run if any claim is not supported.
-When it passes, open a GitHub pull request titled "Script: {title}" with the script, fact-check table and flags in the description. Set status to scripted.
+When it passes, and the script wasn't approved in concept-collector, open a GitHub pull request titled "Script: {title}" with the script, fact-check table and flags in the description. Set status to scripted.
 ```
 
 **5. Asset finder and rights log**
 
 ```text
-Build agents/assets. Runs after the script pull request is merged (status script_approved).
+Build agents/assets. Runs after I approve the script (status script_approved).
 For each visual note in script.md, search the Library of Congress, Smithsonian Open Access and NOAA Photo Library for matching images and maps. For film, search the Library of Congress and the Prelinger Archives.
 Accept an image only if its rights statement says public domain, CC0, or no known restrictions. Save the statement verbatim.
 Write rights.json: asset file, source url, collection, rights statement, date retrieved.
@@ -522,7 +522,7 @@ Handle quota errors and token errors with a clear message and no retries that co
 **10. Review gates**
 
 ```text
-Gate 1 is the script pull request from the fact-checker. Merging it sets status to script_approved and triggers a GitHub Action that runs assets, voice, render, thumbs, metadata and upload.
+Gate 1 is my script approval, recorded by concept-collector. For an episode made without it, Gate 1 is the script pull request from the fact-checker, and merging it is my approval. Either one sets status to script_approved and triggers a GitHub Action that runs assets, voice, render, thumbs, metadata and upload.
 Gate 2: when an upload finishes, post to Slack #approvals with the private video link, the thumbnail options, the title options and the fact-check flags, with Approve and Reject buttons.
 Handle the button click in a small Cloudflare Worker that calls a GitHub repository_dispatch event.
 On Approve, a GitHub Action sets the chosen title and thumbnail and sets publishAt to the next Tuesday at 10:00 America/Detroit, keeping privacyStatus private until then. On Reject, it sets status back to produced and posts my reason to the episode folder.
@@ -533,7 +533,7 @@ On Approve, a GitHub Action sets the chosen title and thumbnail and sets publish
 ```text
 Set up a Claude Code scheduled task that runs every Monday at 6:17 America/Detroit.
 It checks PIPELINE_ENABLED, picks the next backlog.csv row with status idea (rotating series so no series runs twice in a row), creates the episode folder, then runs research, script and fact-check.
-It ends by opening the script pull request and posting a one-line summary to Slack. It never merges or publishes anything.
+It ends by opening the script pull request, for scripts not approved in concept-collector, and posting a one-line summary to Slack. It never merges or publishes anything.
 If any step fails, post the error to Slack and leave the episode at its last good status.
 ```
 

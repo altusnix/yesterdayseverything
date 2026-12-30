@@ -139,7 +139,7 @@ ${s.notes && section("notes", "People, places and names", html`${madeBy(s.notes.
     const isShort = (part: string) => part.startsWith("## Short");
     const f = s.factcheck;
     const scriptPage = make("script", "Script", "The full script, two Shorts and the fact-check", html`
-${section("script", "Script", script ? html`${madeBy("ai", c.approvals.script)}<p class="small">${plural(wordCount(parts.filter((p) => !isShort(p)).join("\n").replace(/^## .*$/gm, "")), "word")}. ${c.approvals.script ? "Your approval finishes the concept. Production still needs the script pull request." : "Not approved yet."}</p>` : placeholder("no script yet."), script && copyButton("script", script))}
+${section("script", "Script", script ? html`${madeBy("ai", c.approvals.script)}<p class="small">${plural(wordCount(parts.filter((p) => !isShort(p)).join("\n").replace(/^## .*$/gm, "")), "word")}. ${c.approvals.script ? "Your approval finishes the concept. No script pull request is needed." : "Not approved yet."}</p>` : placeholder("no script yet."), script && copyButton("script", script))}
 ${script && html`<div class="script">${markdown(parts.filter((p) => !isShort(p)).join("\n\n"), scriptTag)}</div>
 <div class="script">${markdown(parts.filter(isShort).join("\n\n"), scriptTag)}</div>`}
 ${section("factcheck", "Fact-check", f ? html`${labels(label(f.result === "pass" ? "Passed" : "Failed", f.result === "pass" ? "navy" : "coral"))}<p>Checked ${day(f.date)} by ${f.checkedBy}.</p>

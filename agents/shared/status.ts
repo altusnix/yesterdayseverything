@@ -12,7 +12,7 @@ export const STATUSES = [
 
 export type Status = (typeof STATUSES)[number];
 
-/** Robyn's approval: the merged script pull request, or the approved upload. */
+/** Robyn's approval: the script approved in concept-collector, a merged script pull request, or the approved upload. */
 export interface Approval {
   by: string;
   link: string;

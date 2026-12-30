@@ -2,7 +2,7 @@
 
 Everything your business plan needs, in order, with its own target dates. Boxes marked **You** need you. Boxes marked **Claude** are mine to build. You make every purchase and upgrade.
 
-Last updated Dec 24, 2026.
+Last updated Dec 30, 2026.
 
 ## Do these now
 Everything else can wait.
@@ -46,7 +46,7 @@ Everything else can wait.
 
 ## 3. Voice and look · by Jan 10
 
-**Voice** (paused, pick up later)
+**Voice**
 - [x] **Claude:** install Chatterbox and its voice model on your Mac, in `~/ChatterboxTTS`
 - [ ] **Claude:** confirm it runs, using its default voice
 - [ ] **You:** record about a minute of reading in a quiet room, saved as a WAV
@@ -113,13 +113,17 @@ Everything else can wait.
 - **Design files:** Photoshop files stay on your Mac. We’re not using Google Drive or Adobe storage.
 - **Footage:** archives first, from the [Library of Congress](https://www.loc.gov/free-to-use/public-domain-films-from-the-national-film-registry) and [Prelinger Archives](https://help.archive.org/help/prelinger-archive/). Pexels, Coverr, Pixabay and Mixkit fill gaps. Every clip’s link and license goes in `rights.json`. Details are in “Film and stock footage” in the plan.
 - **Naming people:** people who have died can be named, with sources. Living people only for their public role. Living private people stay unnamed unless they agree or the story truly needs it. The full rules are in `.claude/rules/sources-and-scripts.md`.
-- **Order:** admin first. The research agent, scripts and voice are on hold until Robyn says go.
+- **Order:** admin first. Scripts and voice are off hold as of Dec 30, 2026. The research agent is still on hold until Robyn says go.
+- **Script approval (Gate 1), Dec 30, 2026:** approving the script in `concept-collector` counts as Gate 1. There's no second approval through a pull request. Episodes made without it still use the pull request.
+- **Video narration, Dec 30, 2026:** a Chatterbox clone of Robyn’s voice. Drafts use Chatterbox’s default voice.
+- **Where `video-producer` stops, Dec 30, 2026:** at ready-to-upload files. Uploading is a separate step.
+- **Video approvals, Dec 30, 2026:** Robyn approves twice, first the storyboard with audio, then the finished video. Neither one approves publishing.
 
 ## Decisions I need from you
 - Where do you approve uploads without Slack? I’d use a second GitHub pull request. Merging it approves the upload.
 
 ## Different from the business plan
-The plan now has your footage sources, added Dec 24. The rest of it hasn’t changed. These differences come from what you’ve told me since.
+The plan now has your footage sources, added Dec 24, and your new Gate 1, added Dec 30. These differences come from what you’ve told me since.
 - **Design tools:** Photoshop and your brand kit do most of the work your plan gives Figma. Figma is optional, and only in the one file you gave me.
 - **Voice and approvals:** Chatterbox instead of a paid ElevenLabs clone, and no Slack.
 - **Naming people:** the plan covers only people who died long ago. Your newer rules, under “Decisions made”, replace that.

@@ -1,6 +1,6 @@
 ---
 name: episode-assets
-description: Finds archive images for an approved Yesterday's Everything script and logs their rights, following prompt 5 of the business plan. Use it after Robyn merges the script, when the status is script_approved. Pass it the episode slug. It fills assets/ and rights.json and lists the scenes that need an AI image.
+description: Finds archive images for an approved Yesterday's Everything script and logs their rights, following prompt 5 of the business plan. Use it after Robyn approves the script, when the status is script_approved. Pass it the episode slug. It fills assets/ and rights.json and lists the scenes that need an AI image.
 tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch, WebFetch
 ---
 

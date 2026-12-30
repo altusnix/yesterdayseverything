@@ -46,7 +46,7 @@ Change a status only with `episode:move` or `moveEpisode()`, never by editing `s
 - Photoshop files stay on Robyn's Mac, in `design/`, which git ignores for PSDs. Don't use Google Drive or Adobe cloud storage for them.
 - Secrets come from environment variables only. Never commit or print one.
 - Every pipeline agent checks `PIPELINE_ENABLED` first and stops if it is off.
-- Nothing renders or uploads before Robyn merges the script. Nothing goes public before Robyn approves the upload.
+- Nothing renders or uploads before Robyn approves the script (Gate 1 in `.claude/rules/pipeline-and-gates.md`). Nothing goes public before Robyn approves the upload.
 
 ## Detailed rules
 
