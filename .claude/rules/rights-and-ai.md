@@ -17,5 +17,10 @@
 - "Archive photo, {collection}" as a lower third on archive images.
 - "Source: {document}" under any quote or figure.
 
+## Credits
+- The YouTube description credits every source and every image, film or sound the video uses.
+- Creative Commons work needs its title, creator, link and license in the description, and its creator and license on screen.
+- Never drop a source or a licensed credit to fit YouTube's 5,000-byte limit.
+
 ## Upload flag
 - Set `containsSyntheticMedia` from `metadata.json`, which gets it from the rights log.

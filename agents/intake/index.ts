@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { FOLDERS, STEPS } from "../../skills/concept-collector/scripts/schema.ts";
 import type { Concept, Idea, Playlist, Source } from "../../skills/concept-collector/scripts/schema.ts";
-import { readJson, today } from "../../skills/concept-collector/scripts/store.ts";
+import { readJson } from "../../skills/concept-collector/scripts/store.ts";
 import { defineAgent } from "../shared/agent.ts";
 import { addBacklogRow, readBacklog, slugify } from "../shared/backlog.ts";
 import { createEpisode, episodeDir, moveEpisode, readEpisode } from "../shared/episode.ts";
@@ -16,18 +16,14 @@ import type { Sorted } from "./assets.ts";
 
 export const ASSETS = join(homedir(), "Desktop/Yesterdays Everything/Playlists Assets");
 const SITE = "http://localhost:8795";
-/** Script approvals before this day were asked for before they counted as Gate 1. */
-const GATE_1_SINCE = "2026-12-31";
 
 export interface StartOptions {
-  /** Robyn's words clearing an older script approval for video. */
-  said?: string;
   /** Unmatched files Robyn confirmed are for this video. */
   confirm?: string[];
   data?: string;
   assets?: string;
 }
-export interface Started { slug: string; title: string; changed: string[]; assets: Sorted; flags: Production["flags"] }
+export interface Started { slug: string; title: string; changed: string[]; assets: Sorted; flags: string[] }
 
 interface Found { concept: Concept; dir: string }
 
@@ -101,7 +97,7 @@ function episodeFiles(c: Concept, script: string, sources: readonly Source[], se
 }
 
 /** Finds the linked concept and checks everything about it. Only reads. */
-function prepare(root: string, link: string, { said = "", confirm = [], data = join(root, "concept-data"), assets = ASSETS }: StartOptions) {
+function prepare(root: string, link: string, { confirm = [], data = join(root, "concept-data"), assets = ASSETS }: StartOptions) {
   const concepts = allConcepts(data);
   const { concept: c, dir } = findByLink(link, concepts);
   checkReady(c);
@@ -130,24 +126,15 @@ function prepare(root: string, link: string, { said = "", confirm = [], data = j
     }
   }
 
-  let cleared = before?.clearedForVideo?.approval === script.approval ? before.clearedForVideo : null;
-  if (!cleared && script.approvedOn < GATE_1_SINCE) {
-    if (said.trim()) cleared = { said: said.trim(), date: today(), approval: script.approval };
-  }
-  const needsClearing = !cleared && script.approvedOn < GATE_1_SINCE;
   const folder = playlistFolder(assets, playlist);
   const confirmedAssets = [...new Set([...(before?.confirmedAssets ?? []), ...confirm])];
   const sorted = sortAssets(folder, c.slug, concepts.map((x) => x.concept), confirmedAssets);
-  const flags = c.sections.factcheck!.flags.map((flag) => ({
-    text: flag, needsOk: /needs? Robyn['’]s OK/i.test(flag), ok: before?.flags.find((f) => f.text === flag)?.ok ?? null,
-  }));
-  return { c, data, page, text, script, playlist, sources, slug, before, cleared, needsClearing, folder, confirmedAssets, sorted, flags };
+  return { c, dir, data, page, text, script, playlist, sources, slug, before, folder, confirmedAssets, sorted, flags: c.sections.factcheck!.flags };
 }
 
 /** Turns a finished concept into an episode folder. Everything is checked before anything is written. */
 function intake(root: string, link: string, options: StartOptions): Started {
-  const { c, data, page, text, script, playlist, sources, before, cleared, needsClearing, folder, confirmedAssets, sorted, flags, ...found } = prepare(root, link, options);
-  if (needsClearing) throw new Error(`Robyn approved this script on ${script.approvedOn}, before that counted as Gate 1. Ask once if it's cleared for video, then add --said "<their words>"`);
+  const { c, data, page, text, script, playlist, sources, before, folder, confirmedAssets, sorted, flags, ...found } = prepare(root, link, options);
   let { slug } = found;
   const changed: string[] = [];
   if (!slug) {
@@ -158,7 +145,7 @@ function intake(root: string, link: string, options: StartOptions): Started {
   const here = episodeDir(root, slug);
   const sameScript = before?.script.sha256 === script.sha256;
   if (writeProduction(root, slug, {
-    concept: c.slug, link: page, script, clearedForVideo: cleared, flags, confirmedAssets,
+    concept: c.slug, link: page, script, confirmedAssets,
     stages: sameScript ? before.stages : {}, approvals: sameScript ? before.approvals : { storyboard: null, video: null },
   })) changed.push("production.json");
   const { series, status } = readEpisode(root, slug);
@@ -174,30 +161,19 @@ function intake(root: string, link: string, options: StartOptions): Started {
 }
 
 export interface Checked {
-  title: string; playlist: string; page: string; scriptPage: string; approvedOn: string; started: boolean; needsClearing: boolean;
-  assets: Sorted; flags: Production["flags"];
+  title: string; playlist: string; page: string; scriptPage: string; approvedOn: string; started: boolean;
+  assets: Sorted; flags: string[]; files: { concept: string; script: string };
 }
 
-/** Shows which concept a link points to, so Robyn can confirm it before anything starts. */
+/** Shows which concept a link points to, and the files to read, before anything starts. */
 export function check(link: string, root: string, options: StartOptions = {}): Checked {
-  const { c, page, script, playlist, before, needsClearing, sorted, flags } = prepare(root, link, options);
-  return { title: c.title, playlist: playlist.name, page, scriptPage: page.replace("index.html", "script.html"), approvedOn: script.approvedOn, started: !!before, needsClearing, assets: sorted, flags };
+  const { c, dir, page, script, playlist, before, sorted, flags } = prepare(root, link, options);
+  return { title: c.title, playlist: playlist.name, page, scriptPage: page.replace("index.html", "script.html"), approvedOn: script.approvedOn, started: !!before, assets: sorted, flags,
+    files: { concept: join(dir, "concept.json"), script: join(dir, "script.md") } };
 }
 
 export async function start(link: string, root?: string, options: StartOptions = {}): Promise<Started> {
   let result: Started | undefined;
   await defineAgent({ name: "intake", run: async (context) => { result = intake(context.root, link, options); } })(undefined, root);
   return result!;
-}
-
-/** Records Robyn's OK on something the fact-check flagged. */
-export function okFlag(root: string, slug: string, words: string, said: string): string {
-  const production = readProduction(root, slug);
-  if (!production) throw new Error(`${slug} hasn't been started`);
-  if (!said.trim()) throw new Error("An OK needs Robyn's own words. Ask, and wait for the answer");
-  const matches = production.flags.filter((f) => f.needsOk && words.trim() && f.text.includes(words));
-  if (matches.length !== 1) throw new Error(`${matches.length ? "More than one flag matches" : "No flag that needs an OK matches"} “${words}”`);
-  matches[0]!.ok = { said: said.trim(), date: today() };
-  writeProduction(root, slug, production);
-  return matches[0]!.text;
 }

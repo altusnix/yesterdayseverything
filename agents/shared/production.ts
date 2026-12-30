@@ -11,9 +11,6 @@ export interface Production {
   link: string;
   /** `approval` counts the script approvals so far, so a new one is noticed even on the same day. */
   script: { sha256: string; approvedOn: string; approval: number; said: string };
-  /** Only for a script approved before that approval counted as Gate 1. */
-  clearedForVideo: (Said & { approval: number }) | null;
-  flags: { text: string; needsOk: boolean; ok: Said | null }[];
   /** Files Robyn confirmed belong to this video, when nothing else ties them to it. */
   confirmedAssets: string[];
   /** Finished stages, each with a hash of what went into it. */

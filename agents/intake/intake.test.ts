@@ -14,7 +14,7 @@ import { readProduction, writeProduction } from "../shared/production.ts";
 import { readScript } from "../shared/script.ts";
 import { ownerOf, refusal } from "./assets.ts";
 import type { AssetEntry } from "./assets.ts";
-import { check, okFlag, start } from "./index.ts";
+import { check, start } from "./index.ts";
 
 // Every concept, file and approval here is made up, and lives in a temporary folder.
 const SLUG = "a-made-up-house";
@@ -59,7 +59,7 @@ test("a finished concept becomes an episode with an approved script", async () =
   const before = snapshot(data);
   const result = await go();
   assert.equal(result.slug, SLUG);
-  assert.deepEqual(result.flags.map((f) => f.text), ["Numbers: 1920"]);
+  assert.deepEqual(result.flags, ["Numbers: 1920"]);
   const episode = readEpisode(root, SLUG);
   assert.deepEqual(episode.history.map((h) => h.status), ["idea", "researched", "scripted", "script_approved"]);
   assert.deepEqual(episode.history.at(-1)!.approval, { by: "Robyn", link: LINK, date: "2027-01-04" });
@@ -98,7 +98,6 @@ const refusals: [string, (c: Concept) => void, RegExp][] = [
   ["there's no fact-check", (c) => { c.sections.factcheck = null; }, /fact-check hasn't passed/],
   ["something needs an OK", (c) => { c.needsOk = ["Naming a neighbor"]; }, /still has to OK: Naming a neighbor/],
   ["a source is missing", (c) => { c.sections.sources = ["S1", "S9"]; }, /doesn't list: S9/],
-  ["the script was approved before that counted as Gate 1", (c) => { c.approvals.script!.date = "2026-12-30"; }, /before that counted as Gate 1/],
 ];
 for (const [name, change, why] of refusals) test(`it stops, and writes nothing, when ${name}`, async () => {
   writeConcept(data, concept(change));
@@ -115,23 +114,17 @@ test("it stops when the pipeline is off", async () => {
 });
 
 test("check shows the linked concept and changes nothing, even with the pipeline off", async () => {
-  writeConcept(data, concept((c) => { c.approvals.script!.date = "2026-12-30"; }));
+  writeConcept(data, concept());
   writeConcept(data, concept((c) => { c.slug = "another-house"; c.site = "housing/another-house"; c.title = "Another house"; }));
   delete process.env.PIPELINE_ENABLED;
   const before = snapshot(root);
   const look = (link: string) => check(link, root, { data, assets });
   const first = look(LINK);
-  assert.deepEqual([first.title, first.needsClearing, first.started, first.scriptPage], ["A made-up house", true, false, LINK.replace("index", "script")]);
-  assert.deepEqual([look("another-house").title, look("another-house").needsClearing], ["Another house", false]);
+  assert.deepEqual([first.title, first.started, first.scriptPage], ["A made-up house", false, LINK.replace("index", "script")]);
+  assert.ok(existsSync(first.files.script) && existsSync(first.files.concept));
+  assert.equal(look("another-house").title, "Another house");
   assert.throws(() => look("no-such-house"), /No concept matches/);
   assert.deepEqual(snapshot(root), before);
-});
-
-test("an older script approval needs Robyn's words once", async () => {
-  writeConcept(data, concept((c) => { c.approvals.script!.date = "2026-12-30"; }));
-  await go({ said: "yes, clear it" });
-  assert.equal(readProduction(root, SLUG)!.clearedForVideo!.said, "yes, clear it");
-  assert.deepEqual((await go()).changed, []);
 });
 
 test("a changed script stops, and a new approval clears later stages and approvals", async () => {
@@ -217,16 +210,6 @@ test("the longest matching name owns a file", () => {
   const known = ["a-house", "a-house-two"].map((slug) => ({ slug, idea: null, title: slug }));
   assert.equal(ownerOf(entry("Images/a-house-two-plan.jpg"), known), "a-house-two");
   assert.equal(ownerOf(entry("Images/plan.jpg"), known), null);
-});
-
-test("a flag that needs an OK is recorded in Robyn's words and kept", async () => {
-  writeConcept(data, concept((c) => { c.sections.factcheck!.flags = ["Not confirmed dead, needs Robyn's OK: A. Builder", "Numbers: 1920"]; }));
-  assert.deepEqual((await go()).flags.map((f) => f.needsOk), [true, false]);
-  assert.throws(() => okFlag(root, SLUG, "A. Builder", " "), /own words/);
-  assert.throws(() => okFlag(root, SLUG, "1920", "ok"), /No flag/);
-  okFlag(root, SLUG, "A. Builder", "fine to name");
-  const again = await go();
-  assert.deepEqual([again.changed, again.flags[0]!.ok!.said], [[], "fine to name"]);
 });
 
 test("a script splits into sentences, and tags stay with the sentence they follow", () => {

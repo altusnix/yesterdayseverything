@@ -1,6 +1,6 @@
 # Build plan: the `video-producer` skill
 
-Written Dec 30, 2026. Nothing here is built yet. To start, paste the prompt below into a new Claude Code session.
+Written Dec 30, 2026. Phases 0, 1, 1b and 3 are built, along with credits and `SKILL.md`. Phase 2 and phases 4 to 6 aren't.
 
 ## Paste this to start
 
@@ -32,8 +32,10 @@ This skill takes a concept link, such as `http://localhost:8795/sports/<slug>/in
 - Script approval on the concept site counts as Gate 1. No second approval through a pull request.
 - Narration is a Chatterbox clone of Robyn's voice. Drafts use its default voice.
 - It stops at ready-to-upload files. Uploading is a separate step.
-- Robyn approves twice: the storyboard with audio, then the finished video.
-- Robyn chooses the concept every time. The skill asks for its link, shows what it found and waits for a yes. It never assumes a concept.
+- Robyn approves twice: the storyboard, then the finished video.
+- Robyn chooses the concept every time. The skill asks for its link and works from that. It never assumes a concept.
+- The order is concept, reading, asset check, storyboard. Voice and video come later.
+- Every source and every image is credited in the YouTube description. Licensed images are credited on screen too.
 
 ## What exists today, and what's missing
 
@@ -98,7 +100,7 @@ concept + picks -> intake -> narrate -> timings.json -> storyboard.json
 **Done when:** no file still says only a merged pull request opens Gate 1, and all tests pass.
 
 ### 1. Intake: `videos check "<link>"`, then `videos start "<link>"`
-If Robyn hasn't given a link, ask only this, then wait: "What's the link to the concept you want to make into a video?" Run `videos check`, which changes nothing. Show Robyn the title, the script link and anything that needs their OK, ask if it's the right concept, and end the turn. Run `videos start` only after a yes.
+If Robyn hasn't given a link, ask only for the link, then wait. The link is the go-ahead. `videos check` changes nothing. It shows the title and the files to read.
 
 Stop with a clear reason unless:
 - the pitch, concept and script are all approved, and `finished` is set
@@ -106,13 +108,18 @@ Stop with a clear reason unless:
 
 Then find or add the backlog row, create the episode folder and write its files from the concept. Move the status one step at a time to `script_approved`, with Robyn's approval date and the concept page as the link. Save the script's hash. If the script changes later, stop.
 
-Read `rights.json` fresh on every run. Match assets by `concept`, then by the `<slug>-` file name prefix. For older saves, match when `slugify()` of the entry's `episode` title equals the concept's slug or `idea`. The Snurfer's older files start with `snurfer-`, so the prefix alone misses them. List anything unmatched for Robyn to confirm. Copy picks to `assets/` and their entries to the episode's `rights.json`. Refuse NC, ND and unclear rights, unless `confirmed_by_user` is true for an unclear one.
+Read `rights.json` fresh on every run. Match assets by `concept`, then by the `<slug>-` file name prefix. For older saves, match when `slugify()` of the entry's `episode` title equals the concept's slug or `idea`. Older files can start with a shorter name, so the prefix alone misses them. List anything unmatched for Robyn to confirm. Copy picks to `assets/` and their entries to the episode's `rights.json`. Refuse NC, ND and unclear rights, unless `confirmed_by_user` is true for an unclear one.
 
 Show Robyn every line in `factcheck.flags`.
 
-**For any concept:** if its script was approved before the Gate 1 change, ask Robyn once to confirm it's cleared for video. If a flag says it needs Robyn's OK while `needsOk` is empty, raise it before narrating. The Snurfer has both.
+Never ask for the script's approval again. Approving it in the concept covers the script as written, including its flags.
 
 **Done when:** made-up concepts test every refusal, and running it twice changes nothing.
+
+### 1b. Asset check: `videos assets <slug>`
+Added Dec 30, 2026, at Robyn's request. It runs after intake and before any voice work. Check that every asset opens and is big enough, and look for copies. Claude looks at each picture and marks it `proves`, `scene` or `off`, with a reason, the asset list item it shows and the parts of the script it suits. Marks go in `assets-review.json`. Show Robyn what's off topic, what's missing and the page it makes. Gaps go to `asset-collector`. The storyboard uses these marks.
+
+**Done when:** broken files, copies and bad marks are caught by tests, and every asset has a mark.
 
 ### 2. Voice and timing: `videos narrate <slug> [--draft]`
 - First, prove Chatterbox runs on this Mac with its default voice.
@@ -128,6 +135,13 @@ Show Robyn every line in `factcheck.flags`.
 **Done when:** a full chapter plays cleanly, every script word has a time, and 20 spot-checked words land within 0.1 seconds.
 
 ### 3. Storyboard: `videos storyboard <slug>`
+**Built Dec 30, 2026, before phase 2, at Robyn's request.** What differs from the text below:
+- It comes straight after the asset check. Shots are tied to numbered script lines, and lengths are estimates at 140 words a minute until there's narration.
+- `videos storyboard` does the checking that `videos check` was going to do. `videos check` now looks at a concept link.
+- The page is a list of shots with no sound. The version that plays with narration, on port 8796, waits for phase 2.
+- A missing picture is a `gap` shot. The storyboard can't be approved while any are left.
+- `videos credits` is built too. It writes the YouTube description with every source and image credit, which was part of phase 6.
+
 Claude looks at every picture, then writes `storyboard.json`. Each shot has its words, type, asset, movement, label and a one-line reason.
 
 | Shot type | Use it for |
@@ -195,7 +209,7 @@ Never overwrite a finished video without asking. This yes doesn't approve publis
 **Done when:** a draft voice, a missing approval or an existing file each stop packaging.
 
 ### 7. Write the skill and try it for real
-- Write `SKILL.md` last, from commands that work. Use `superpowers:writing-skills`. Keep it short and put detail in `references/`.
+- `SKILL.md` was written Dec 30, 2026 for the steps built so far. Add each new step once its commands work. Use `superpowers:writing-skills`. Keep it short and put detail in `references/`.
 - Trigger on: make, build, render, continue or fix the video for a concept. Leave ideas and scripts to `concept-collector`, and pictures to `asset-collector`.
 - `videos status <slug>` says what's done, what's next and what's waiting on Robyn, so any session can pick it up.
 - Script problems go back to `concept-collector`. This skill never rewords the script or writes to `concept-data/`.
