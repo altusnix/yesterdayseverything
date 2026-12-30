@@ -118,6 +118,7 @@ Everything else can wait.
 - **Video narration, Dec 30, 2026:** a Chatterbox clone of Robyn’s voice. Drafts use Chatterbox’s default voice.
 - **Where `video-producer` stops, Dec 30, 2026:** at ready-to-upload files. Uploading is a separate step.
 - **Video approvals, Dec 30, 2026:** Robyn approves twice, first the storyboard with audio, then the finished video. Neither one approves publishing.
+- **Choosing the video, Dec 30, 2026:** Robyn gives `video-producer` a concept’s link each time and confirms what it found. It never assumes one.
 
 ## Decisions I need from you
 - Where do you approve uploads without Slack? I’d use a second GitHub pull request. Merging it approves the upload.

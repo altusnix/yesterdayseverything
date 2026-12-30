@@ -33,6 +33,7 @@ This skill takes a concept link, such as `http://localhost:8795/sports/<slug>/in
 - Narration is a Chatterbox clone of Robyn's voice. Drafts use its default voice.
 - It stops at ready-to-upload files. Uploading is a separate step.
 - Robyn approves twice: the storyboard with audio, then the finished video.
+- Robyn chooses the concept every time. The skill asks for its link, shows what it found and waits for a yes. It never assumes a concept.
 
 ## What exists today, and what's missing
 
@@ -96,7 +97,9 @@ concept + picks -> intake -> narrate -> timings.json -> storyboard.json
 
 **Done when:** no file still says only a merged pull request opens Gate 1, and all tests pass.
 
-### 1. Intake: `videos start "<link>"`
+### 1. Intake: `videos check "<link>"`, then `videos start "<link>"`
+If Robyn hasn't given a link, ask only this, then wait: "What's the link to the concept you want to make into a video?" Run `videos check`, which changes nothing. Show Robyn the title, the script link and anything that needs their OK, ask if it's the right concept, and end the turn. Run `videos start` only after a yes.
+
 Stop with a clear reason unless:
 - the pitch, concept and script are all approved, and `finished` is set
 - `factcheck.result` is `pass` and `needsOk` is empty
@@ -107,7 +110,7 @@ Read `rights.json` fresh on every run. Match assets by `concept`, then by the `<
 
 Show Robyn every line in `factcheck.flags`.
 
-**For the Snurfer:** its script was approved before the Gate 1 change, so ask Robyn once to confirm it's cleared for video. Its flags also say Howard Ferris and the Burgesons aren't confirmed dead and need Robyn's OK, while `needsOk` is empty. Raise it before narrating.
+**For any concept:** if its script was approved before the Gate 1 change, ask Robyn once to confirm it's cleared for video. If a flag says it needs Robyn's OK while `needsOk` is empty, raise it before narrating. The Snurfer has both.
 
 **Done when:** made-up concepts test every refusal, and running it twice changes nothing.
 
@@ -196,7 +199,7 @@ Never overwrite a finished video without asking. This yes doesn't approve publis
 - Trigger on: make, build, render, continue or fix the video for a concept. Leave ideas and scripts to `concept-collector`, and pictures to `asset-collector`.
 - `videos status <slug>` says what's done, what's next and what's waiting on Robyn, so any session can pick it up.
 - Script problems go back to `concept-collector`. This skill never rewords the script or writes to `concept-data/`.
-- Run the Snurfer from link to finished files, then run `plan-check`.
+- Ask Robyn for a concept link, and run that concept from link to finished files, then run `plan-check`.
 
 ## Rules for the whole build
 - Nothing paid: no ElevenLabs, vidIQ credits, Vertex AI or upgrades. Ask before any download.
@@ -211,7 +214,7 @@ Never overwrite a finished video without asking. This yes doesn't approve publis
 2. Tests use made-up concepts in a temporary folder, never `concept-data/`, `episodes/` or the Desktop.
 3. The 20-second made-up episode goes from link to packaged files with one command each.
 4. Change one sentence of its script. Intake stops. Approve it again, and only that line's audio, its shots and its chapter are remade.
-5. The Snurfer passes every check, and Robyn watches it start to finish.
+5. The concept Robyn linked passes every check, and Robyn watches it start to finish.
 
 ## What Robyn needs to do
 

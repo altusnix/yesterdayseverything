@@ -16,6 +16,7 @@
     "episodes": "node agents/list-episodes.ts",
     "brand": "node design/brand-viewer/server.ts",
     "concepts": "node skills/concept-collector/scripts/concepts.ts",
+    "videos": "node skills/video-producer/scripts/videos.ts",
     "check": "tsc --noEmit",
     "test": "node --test \"agents/**/*.test.ts\" \"skills/**/*.test.ts\" \"design/**/*.test.ts\""
   },

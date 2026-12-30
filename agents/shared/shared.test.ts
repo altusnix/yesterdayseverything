@@ -25,10 +25,11 @@ afterEach(() => {
   Object.assign(process.env, saved);
 });
 
-test("the real backlog has 50 episodes with unique slugs", () => {
+test("the real backlog keeps its 50 episodes, numbered in order, with unique slugs", () => {
   const rows = readBacklog(ROOT);
-  assert.deepEqual(rows.map((r) => r.id), Array.from({ length: 50 }, (_, i) => String(i + 1)));
-  assert.equal(new Set(rows.map((r) => slugify(r.title))).size, 50);
+  assert.deepEqual(rows.map((r) => r.id), rows.map((_, i) => String(i + 1)));
+  assert.ok(rows.length >= 50);
+  assert.equal(new Set(rows.map((r) => slugify(r.title))).size, rows.length);
   for (const row of rows) assert.ok(STATUSES.includes(row.status) && row.series && row.title && row.notes);
 });
 

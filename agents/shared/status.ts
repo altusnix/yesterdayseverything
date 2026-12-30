@@ -16,6 +16,8 @@ export type Status = (typeof STATUSES)[number];
 export interface Approval {
   by: string;
   link: string;
+  /** The day Robyn gave it, when that's earlier than the move. */
+  date?: string;
 }
 
 const GATES: readonly Status[] = ["script_approved", "publish_approved"];

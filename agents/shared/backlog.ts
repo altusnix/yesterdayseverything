@@ -49,6 +49,18 @@ export function setBacklogStatus(root: string, id: string, status: Status): void
   const row = rows.find((r) => r.id === id);
   if (!row) throw new Error(`No episode ${id} in backlog.csv`);
   row.status = status;
+  writeBacklog(root, rows);
+}
+
+/** Adds an episode at the end, with the next free number. Returns its id. */
+export function addBacklogRow(root: string, row: Pick<BacklogRow, "series" | "title" | "notes">): string {
+  const rows = readBacklog(root);
+  const id = String(Math.max(0, ...rows.map((r) => Number(r.id))) + 1);
+  writeBacklog(root, [...rows, { ...row, id, status: "idea" }]);
+  return id;
+}
+
+function writeBacklog(root: string, rows: readonly BacklogRow[]): void {
   const lines = [COLUMNS.join(), ...rows.map((r) => COLUMNS.map((name) => toCell(r[name])).join())];
   writeFileSync(fileIn(root), lines.join("\n") + "\n");
 }
