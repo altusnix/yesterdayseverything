@@ -1,4 +1,16 @@
 // Filters and copy buttons. Everything on a page works without this file, except those two.
+
+// The menu's groups open on their own. This closes them with Escape, a click somewhere else or tabbing away.
+for (const group of document.querySelectorAll(".top details")) {
+  group.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !group.open) return;
+    group.open = false;
+    group.querySelector("summary").focus();
+  });
+  group.addEventListener("focusout", (event) => { if (event.relatedTarget && !group.contains(event.relatedTarget)) group.open = false; });
+  document.addEventListener("click", (event) => { if (!group.contains(event.target)) group.open = false; });
+}
+
 const form = document.querySelector(".filters");
 if (form) {
   const items = [...document.querySelectorAll("[data-item]")].map((item) => ({ item, text: item.textContent.toLowerCase() }));

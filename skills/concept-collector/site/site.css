@@ -26,7 +26,7 @@ main:focus { outline: none; }
 .skip:focus { top: 12px; }
 
 /* Top bar */
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 16px var(--side); }
+.top { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 16px var(--side); }
 /* One left edge for the logo, tabs and content, up to 1240px wide. */
 .top, .content, .tabs { --side: max(clamp(16px, 4vw, 56px), calc(50% - 620px)); }
 .logo { display: block; flex: none; }
@@ -36,6 +36,15 @@ main:focus { outline: none; }
 .top li a, .tabs a { display: block; padding: 8px 0; font-weight: 500; text-decoration: none; }
 .top li a:hover, .tabs a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
 .top li a[aria-current], .tabs a[aria-current] { box-shadow: inset 0 -4px var(--surface-alt); font-weight: 600; }
+/* Groups in the menu open a short list of links. */
+.top summary { display: flex; align-items: center; gap: 8px; padding: 8px 0; color: var(--link); font-weight: 500; list-style: none; }
+.top summary::-webkit-details-marker { display: none; }
+.top summary::after { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.top [open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.top summary:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; }
+.top summary[aria-current] { box-shadow: inset 0 -4px var(--surface-alt); font-weight: 600; }
+.top details ul { position: absolute; z-index: 2; display: block; min-width: 180px; padding: 8px 16px; background: var(--page); border: 2px solid var(--line); }
+@media (max-width: 700px) { .top details ul { left: var(--side); right: var(--side); } }
 
 /* The split. Letters change color exactly where the page does, even partway through one. */
 .split { background: linear-gradient(90deg, var(--surface) 50%, var(--surface-alt) 50%); padding: clamp(32px, 6vw, 72px) 0 0; }

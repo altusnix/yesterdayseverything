@@ -4,6 +4,7 @@ import { dirname, join, relative } from "node:path";
 import { test } from "node:test";
 import { dataFolder, finishedConcept, idea, tempDir, writeConcept } from "./fixtures.ts";
 import { SHOWN } from "./guide.ts";
+import { MENU } from "./html.ts";
 import { KIT_FILES, buildSite } from "./site.ts";
 import { writeJson } from "./store.ts";
 
@@ -63,6 +64,19 @@ test("each page has its own title and description, and loads nothing from the in
     assert.equal([...html.matchAll(/<h1[ >]/g)].length, 1, `${page} needs one h1`);
   }
   assert.doesNotMatch(read(site, "site-files/site.js"), /fetch\(|XMLHttpRequest|import /);
+});
+
+test("the menu reaches every main page once, and marks the page you're on and its group", () => {
+  const { site } = build(fullData());
+  const main = pagesIn(site).filter((page) => !page.includes("/"));
+  const links = MENU.flatMap(([target]) => typeof target === "string" ? [target] : target.map(([href]) => href));
+  assert.deepEqual([...links].sort(), main);
+  for (const page of main) {
+    const nav = /<nav aria-label="Main">[\s\S]*?<\/nav>/.exec(read(site, page))![0];
+    assert.deepEqual([...nav.matchAll(/href="([^"]+)" aria-current="page"/g)].map((m) => m[1]), [page]);
+    const group = MENU.find(([target]) => typeof target !== "string" && target.some(([href]) => href === page))?.[1];
+    assert.deepEqual([...nav.matchAll(/<summary aria-current="true">([^<]+)/g)].map((m) => m[1]), group ? [group] : []);
+  }
 });
 
 test("text from the data is escaped", () => {

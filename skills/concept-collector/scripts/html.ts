@@ -62,8 +62,16 @@ export const filters = (what: string, choices: readonly Choice[]): Html => html`
 ${choices.map((c) => html`<p><label for="by-${c.name}">${c.label}</label><select id="by-${c.name}" name="${c.name}"><option value="">All</option>${c.options.map(([v, t]) => html`<option value="${v}"${v === c.start && html` selected`}>${t}</option>`)}</select></p>`)}
 <p class="count" role="status"></p></form><p class="empty none" hidden>Nothing matches. Try fewer words, or set the filters back to All.</p>`;
 
-const MENU = [["index.html", "Concepts"], ["library.html", "Library"], ["playlists.html", "Playlists"], ["ideas.html", "Ideas"], ["calendar.html", "Calendar"], ["sources.html", "Sources"],
-  ["keywords.html", "Keywords"], ["corrections.html", "Corrections"], ["logs.html", "Logs"], ["how-this-works.html", "How this works"]] as const;
+type MenuLink = readonly [href: string, text: string];
+/** The main menu. An entry with a list instead of a page opens to show its links. */
+export const MENU: readonly (readonly [target: string | readonly MenuLink[], text: string])[] = [
+  ["index.html", "Concepts"],
+  ["library.html", "Library"],
+  [[["ideas.html", "Ideas"], ["playlists.html", "Playlists"], ["calendar.html", "Calendar"]], "Planning"],
+  [[["sources.html", "Sources"], ["keywords.html", "Keywords"]], "Research"],
+  [[["corrections.html", "Corrections"], ["logs.html", "Logs"]], "Records"],
+  ["how-this-works.html", "How this works"],
+];
 
 export interface Page {
   /** Where it goes, from the top of the site. */
@@ -82,6 +90,9 @@ export function page({ path, title, description, heading, left, right, bar, body
   const up = "../".repeat(path.split("/").length - 1);
   const file = path.split("/").at(-1);
   const current = (here: boolean) => here && html` aria-current="page"`;
+  const menuLink = ([href, text]: MenuLink) => html`<li><a href="${up}${href}"${current(path === href)}>${text}</a></li>`;
+  const menu = MENU.map(([target, text]) => typeof target === "string" ? menuLink([target, text])
+    : html`<li><details name="menu"><summary${target.some(([href]) => href === path) && html` aria-current="true"`}>${text}</summary><ul>${target.map(menuLink)}</ul></details></li>`);
   return html`<!doctype html>
 <html lang="en" data-theme="navy">
 <head>
@@ -99,7 +110,7 @@ export function page({ path, title, description, heading, left, right, bar, body
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><a class="logo" href="${up}index.html"><img src="${up}site-files/navy-horizontal.svg" alt="Yesterday’s Everything, Concept Collection home" width="240" height="59"></a>
-<nav aria-label="Main"><ul>${MENU.map(([href, text]) => html`<li><a href="${up}${href}"${current(path === href)}>${text}</a></li>`)}</ul></nav></header>
+<nav aria-label="Main"><ul>${menu}</ul></nav></header>
 <main id="main" tabindex="-1">
 <div class="split"><h1${heading.length > 24 && html` class="long"`}>${heading}</h1><div class="halves"><p>${left}</p><p>${right}</p></div>${bar}</div>
 ${tabs && html`<nav class="tabs" aria-label="This concept"><ul>${tabs.map(([href, text]) => html`<li><a href="${href}"${current(href === file)}>${text}</a></li>`)}</ul></nav>`}
