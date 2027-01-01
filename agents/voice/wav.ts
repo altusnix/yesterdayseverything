@@ -26,11 +26,12 @@ export function writeWav(file: string, { rate, samples }: Sound): void {
   writeFileSync(file, Buffer.concat([head, Buffer.from(samples.buffer, samples.byteOffset, samples.byteLength)]));
 }
 
-/** Cuts the quiet from both ends, keeping a little so no word is clipped. */
-export function trim({ rate, samples }: Sound, quiet = 330, keep = 0.06): Sound {
+/** Cuts the quiet from both ends, keeping a little so no word is clipped. `cut` is the seconds taken off the start. */
+export function trim({ rate, samples }: Sound, quiet = 330, keep = 0.06): Sound & { cut: number } {
   const loud = (s: number) => Math.abs(s) > quiet;
   const first = samples.findIndex(loud);
-  if (first < 0) return { rate, samples: new Int16Array() };
+  if (first < 0) return { rate, samples: new Int16Array(), cut: 0 };
   const pad = Math.round(keep * rate);
-  return { rate, samples: samples.slice(Math.max(0, first - pad), samples.findLastIndex(loud) + 1 + pad) };
+  const from = Math.max(0, first - pad);
+  return { rate, cut: from / rate, samples: samples.slice(from, samples.findLastIndex(loud) + 1 + pad) };
 }

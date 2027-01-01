@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, test } from "node:test";
 import { readProduction, sha256, writeProduction } from "../shared/production.ts";
-import { narrate } from "./index.ts";
-import type { Job, NarrateOptions } from "./index.ts";
+import { narrate, scriptWords } from "./index.ts";
+import type { AlignJob, Job, NarrateOptions } from "./index.ts";
 import { say } from "./say.ts";
 import { readWav, trim, writeWav } from "./wav.ts";
 
@@ -35,7 +35,11 @@ const speak = (seconds = (text: string, _seed: number) => text.split(" ").length
   jobs.push(job);
   for (const { text, seed, out } of job.lines) writeWav(out, { rate: 24000, samples: Int16Array.from({ length: Math.round(seconds(text, seed) * 24000) }, (_, i) => 8000 * Math.sin(i / 20)) });
 };
-const run = (more: NarrateOptions = {}) => narrate(root, SLUG, { draft: true, cache: join(root, "cache"), voice: undefined, speak: speak(), ...more });
+/** Stands in for the aligner: words spread evenly, and a planted fault. */
+const align = (wrong: (job: AlignJob) => string | null = () => null) => (list: AlignJob[]) => {
+  for (const job of list) writeFileSync(job.out, JSON.stringify({ wrong: wrong(job), words: job.text.split(" ").map((text, i) => ({ text, start: i / 2.5, end: (i + 0.9) / 2.5 })) }));
+};
+const run = (more: NarrateOptions = {}) => narrate(root, SLUG, { draft: true, cache: join(root, "cache"), voice: undefined, speak: speak(), align: align(), ...more });
 const approve = (storyboard = true) => writeProduction(root, SLUG, {
   concept: SLUG, link: "", script: { sha256: sha256(SCRIPT), approvedOn: "", approval: 1, said: "" }, confirmedAssets: [], stages: {}, approvals: { storyboard: storyboard ? { said: "yes", date: "" } : null, video: null },
 });
@@ -54,6 +58,8 @@ test("each line gets one take and its times, and a second run makes nothing new"
   const { lines, audio } = first.timings.videos.Video!;
   assert.deepEqual(lines.map((l) => [l.n, l.text]), [[1, "The house came by train."], [2, "It was built in 1920."], [3, "The house came by train."]]);
   assert.ok(Math.abs(lines[1]!.start - lines[0]!.end - 0.35) < 0.001 && Math.abs(lines[2]!.start - lines[1]!.end - 1.1) < 0.001);
+  assert.deepEqual([lines[1]!.words.at(-1)!.text, lines[1]!.words.length], ["1920.", 5]);
+  assert.ok(lines[1]!.words[0]!.start >= lines[1]!.start - 0.001);
   assert.equal(first.timings.videos["Short 1"]!.lines[0]!.start, 0);
   const { rate, samples } = readWav(audio);
   assert.ok(Math.abs(samples.length / rate - first.timings.videos.Video!.seconds) < 0.01, "leveling keeps the length");
@@ -68,6 +74,17 @@ test("a bad take is tried again, and listed when it never comes right", () => {
   writeFileSync(join(root, "episodes", SLUG, "script.md"), SCRIPT);
   approve();
   assert.match(run({ speak: speak(() => 30) }).suspect[0]!.why, /repeated/);
+});
+
+test("a take with a skipped word is tried again", () => {
+  assert.equal(run({ align: align((job) => (job.wav.endsWith("-1.wav") ? "“train” may be missing" : null)) }).suspect.length, 0);
+  assert.equal(jobs.length, 2);
+});
+
+test("the script's words take the times of what was said", () => {
+  const spoken = "In nineteen twenty it cost two dollars, he said.".split(" ").map((text, i) => ({ text, start: i, end: i + 1 }));
+  assert.deepEqual(scriptWords("In 1920 it cost $2, he said.", spoken).map((w) => [w.text, w.start, w.end]), [["In", 0, 1], ["1920", 1, 3], ["it", 3, 4], ["cost", 4, 5], ["$2,", 5, 7], ["he", 7, 8], ["said.", 8, 9]]);
+  assert.deepEqual(scriptWords("Two in 1905", [{ text: "Two", start: 0, end: 1 }, { text: "in", start: 1, end: 2 }, { text: "nineteen", start: 2, end: 3 }, { text: "five", start: 3, end: 4 }]).at(-1), { text: "1905", start: 2, end: 4 });
 });
 
 test("it stops without an approved storyboard, a voice or the approved script", () => {

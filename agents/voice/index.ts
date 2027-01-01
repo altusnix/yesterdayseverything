@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { CACHE } from "../intake/review.ts";
 import { defineAgent } from "../shared/agent.ts";
 import { episodeDir } from "../shared/episode.ts";
@@ -18,29 +18,64 @@ const PAUSE = { line: 0.35, section: 1.1 };
 const PACE = { slow: 1.1, fast: 5 };
 
 export interface Job { voice: string | null; settings: typeof SETTINGS; lines: { text: string; seed: number; out: string }[] }
-export interface TimedLine { n: number; section: string; start: number; end: number; text: string }
+export interface Word { text: string; start: number; end: number }
+export interface Aligned { words: Word[]; wrong: string | null }
+export interface AlignJob { wav: string; text: string; out: string }
+/** `words` are the script's own words, for captions, timed from when the voice says them. */
+export interface TimedLine { n: number; section: string; start: number; end: number; text: string; words: Word[] }
 export interface Timings { voice: string; script: string; videos: Record<string, { audio: string; seconds: number; lines: TimedLine[] }> }
 export interface Narrated { made: number; reused: number; draft: boolean; suspect: { n: number; text: string; why: string }[]; timings: Timings; listen: string[] }
-export interface NarrateOptions { draft?: boolean; lines?: [number, number]; cache?: string; voice?: string; speak?: (job: Job) => void }
+export interface NarrateOptions { draft?: boolean; lines?: [number, number]; cache?: string; voice?: string; speak?: (job: Job) => void; align?: (jobs: AlignJob[]) => void }
 
-/** Runs Chatterbox in its own Python, away from the repo. */
-function chatterbox(job: Job): void {
+/** Runs one of the voice scripts in Chatterbox's own Python, away from the repo. */
+function python(script: string, folder: string, job: unknown): void {
   const home = process.env.CHATTERBOX_HOME ?? join(homedir(), "ChatterboxTTS");
-  const python = join(home, "venv/bin/python");
-  if (!existsSync(python)) throw new Error(`Chatterbox isn't at ${home}. Set CHATTERBOX_HOME`);
-  const file = join(job.lines[0]!.out, "../job.json");
+  const program = join(home, "venv/bin/python");
+  if (!existsSync(program)) throw new Error(`Chatterbox isn't at ${home}. Set CHATTERBOX_HOME`);
+  const file = join(folder, `${script}.json`);
   writeFileSync(file, JSON.stringify(job));
-  const { status, stderr } = spawnSync(python, ["-I", join(import.meta.dirname, "speak.py"), file], {
+  const { status, stderr } = spawnSync(program, ["-I", join(import.meta.dirname, `${script}.py`), file], {
     stdio: ["ignore", "inherit", "pipe"], encoding: "utf8", maxBuffer: 1e9, env: { ...process.env, HF_HOME: join(home, "models"), PYTORCH_ENABLE_MPS_FALLBACK: "1" },
   });
-  if (status !== 0) throw new Error(`Chatterbox stopped: ${stderr.trim().split("\n").at(-1)}`);
+  if (status !== 0) throw new Error(`${script}.py stopped: ${stderr.trim().split("\n").at(-1)}`);
+}
+
+const chatterbox = (job: Job) => python("speak", dirname(job.lines[0]!.out), job);
+const aligner = (jobs: AlignJob[]) => python("align", dirname(jobs[0]!.out), jobs);
+const timesOf = (take: string) => take.replace(/wav$/, "json");
+const readTimes = (take: string) => JSON.parse(readFileSync(timesOf(take), "utf8")) as Aligned;
+
+const plain = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/** Gives the script's words the times of the spoken ones. "1920" gets the whole of "nineteen twenty". */
+export function scriptWords(text: string, spoken: readonly Word[]): Word[] {
+  const written = text.split(/\s+/).filter(plain);
+  const out: Word[] = [];
+  let [i, j] = [0, 0];
+  while (i < written.length && spoken.length) {
+    // Skip ahead to the next word that's the same in both, and share the time between out among the rest.
+    let [a, b] = [written.length, spoken.length];
+    for (let k = i; k < written.length; k++) {
+      const same = spoken.findIndex((s, at) => at >= j + (k - i) && plain(s.text) === plain(written[k]!));
+      if (same >= 0) { [a, b] = [k, same]; break; }
+    }
+    if (a > i) {
+      const from = spoken[Math.min(j, spoken.length - 1)]!.start;
+      const to = spoken[Math.max(j, b - 1)]?.end ?? spoken.at(-1)!.end;
+      const each = Math.max(0, to - from) / (a - i);
+      for (let k = i; k < a; k++) out.push({ text: written[k]!, start: from + each * (k - i), end: from + each * (k - i + 1) });
+    }
+    if (a < written.length) out.push({ ...spoken[b]!, text: written[a]! });
+    [i, j] = [a + 1, b + 1];
+  }
+  return out;
 }
 
 const problem = (file: string, text: string): string | null => {
   const { rate, samples } = trim(readWav(file));
   const pace = text.split(/[\s-]+/).length / (samples.length / rate);
   // One or two words can fairly be slow, so only longer lines are held to the slow limit.
-  return !samples.length ? "silent" : pace > PACE.fast ? "too fast, so words may be missing" : pace < PACE.slow && text.split(/\s+/).length > 2 ? "too slow, so something may be repeated" : null;
+  return !samples.length ? "silent" : pace > PACE.fast ? "too fast, so words may be missing" : pace < PACE.slow && text.split(/\s+/).length > 2 ? "too slow, so something may be repeated" : readTimes(file).wrong;
 };
 
 /** Levels the voice to -16 LUFS, measuring first so its natural ups and downs stay. */
@@ -56,7 +91,7 @@ function level(from: string, wav: string, mp3: string): void {
 }
 
 /** Speaks the approved script, one take per line, and works out when every line starts and ends. */
-export function narrate(root: string, slug: string, { draft = false, lines: only, cache = CACHE, voice = process.env.VOICE_SAMPLE_PATH, speak = chatterbox }: NarrateOptions = {}): Narrated {
+export function narrate(root: string, slug: string, { draft = false, lines: only, cache = CACHE, voice = process.env.VOICE_SAMPLE_PATH, speak = chatterbox, align = aligner }: NarrateOptions = {}): Narrated {
   const production = readProduction(root, slug);
   if (!production) throw new Error(`${slug} hasn't been started. Run videos start first`);
   if (!only && !production.approvals.storyboard) throw new Error("Robyn hasn't approved the storyboard yet. Use --lines to try the voice on a few lines");
@@ -86,6 +121,8 @@ export function narrate(root: string, slug: string, { draft = false, lines: only
     const need = [...new Map(left.filter((l) => !existsSync(l.file(seed))).map((l) => [l.file(seed), { text: l.say, seed, out: l.file(seed) }])).values()];
     if (need.length) speak({ voice: draft ? null : voice!, settings: SETTINGS, lines: need });
     made += need.length;
+    const untimed = [...new Map(left.filter((l) => !existsSync(timesOf(l.file(seed)))).map((l) => [l.file(seed), { wav: l.file(seed), text: l.say, out: timesOf(l.file(seed)) }])).values()];
+    if (untimed.length) align(untimed);
     for (const l of left) if (!problem(l.file(seed), l.say)) good.set(l.n, l.file(seed));
   }
   const suspect = spoken.filter((l) => !good.has(l.n)).map((l) => ({ n: l.n, text: l.text, why: problem(l.file(1), l.say)! }));
@@ -97,7 +134,8 @@ export function narrate(root: string, slug: string, { draft = false, lines: only
     const timed: TimedLine[] = [];
     let [at, rate, section] = [0, 0, ""];
     for (const l of spoken.filter((x) => x.video === video)) {
-      const sound = trim(readWav(good.get(l.n) ?? l.file(1)));
+      const take = good.get(l.n) ?? l.file(1);
+      const sound = trim(readWav(take));
       rate ||= sound.rate;
       if (sound.rate !== rate) throw new Error("The takes have different sample rates");
       if (timed.length) {
@@ -106,7 +144,8 @@ export function narrate(root: string, slug: string, { draft = false, lines: only
         at += gap.length;
       }
       section = l.section;
-      timed.push({ n: l.n, section, start: at / rate, end: (at + sound.samples.length) / rate, text: l.text });
+      timed.push({ n: l.n, section, start: at / rate, end: (at + sound.samples.length) / rate, text: l.text,
+        words: scriptWords(l.text, readTimes(take).words).map((w) => ({ text: w.text, start: at / rate + w.start - sound.cut, end: at / rate + w.end - sound.cut })) });
       parts.push(sound.samples);
       at += sound.samples.length;
     }
