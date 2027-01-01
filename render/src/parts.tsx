@@ -1,13 +1,14 @@
 import type { CSSProperties } from "react";
+import { CLEAR } from "./geo.ts";
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 
 export const HEADLINE = "var(--font-headline)";
 export const TEXT = "var(--font-text)";
-/** Safe edges. Shorts keep clear of YouTube's own buttons. */
+/** Safe edges. Shorts keep clear of YouTube's own buttons. `inset` keeps headlines out of the outer tenth of the frame. */
 export const useFrame = () => {
   const { width, height } = useVideoConfig();
   const tall = height > width;
-  return { width, height, tall, edge: tall ? 64 : 96, captions: tall ? 400 : 44, clear: tall ? 580 : 214, top: tall ? 160 : 40 };
+  return { width, height, tall, edge: tall ? 64 : 96, inset: tall ? 108 : 192, captions: tall ? 400 : 108, clear: tall ? CLEAR.tall : CLEAR.wide, top: tall ? 160 : 40 };
 };
 export const between = (frame: number, from: number[], to: number[]) => interpolate(frame, from, to, { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
 

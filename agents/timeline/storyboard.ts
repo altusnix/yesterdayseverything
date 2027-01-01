@@ -14,11 +14,18 @@ import { putJson, readProduction, sha256, writeProduction } from "../shared/prod
 import { readScript } from "../shared/script.ts";
 import { MAP_SOURCE, checkMap, mapWords } from "./geo.ts";
 import type { MapPlan } from "./geo.ts";
+import { LIMITS, pace, sameness } from "./pacing.ts";
+import type { Look } from "./pacing.ts";
 
 const WITH_ASSET = ["photo", "film", "document", "map"] as const;
 const DRAWN = ["timeline", "comparison", "quote", "drawn-map"] as const;
 const CARDS = ["opening", "chapter", "end"] as const;
-export const TYPES = [...WITH_ASSET, ...DRAWN, ...CARDS, "gap"] as const;
+export const TYPES = [...WITH_ASSET, "b-roll", ...DRAWN, ...CARDS, "gap"] as const;
+
+type Box = [number, number, number, number];
+/** One quick picture or clip in a b-roll run. */
+export interface Cutaway { asset: number | string; crop?: Box; move?: string; color?: boolean; start?: number }
+export const JOINS = ["dissolve", "match", "sound-first"] as const;
 
 export interface Shot {
   type: (typeof TYPES)[number];
@@ -34,8 +41,18 @@ export interface Shot {
   fill?: boolean;
   /** Keeps a photo's color. Archive photos are black and white, so this is for museum objects. */
   color?: boolean;
+  /** A close-up: the part of the picture to fill the frame with, as left, top, width and height from 0 to 1. */
+  crop?: Box;
+  /** A b-roll run, in order. */
+  cuts?: Cutaway[];
+  /** How long b-roll with no narration runs. */
+  seconds?: number;
+  /** How it joins the shot before it. Left out, it's a hard cut. */
+  into?: (typeof JOINS)[number];
+  /** Seconds of quiet before its first word, for the line that matters most. Music drops out too. */
+  beat?: number;
   /** A box around part of a document: left, top, width and height, from 0 to 1. */
-  highlight?: [number, number, number, number];
+  highlight?: Box;
   /** Where each of a map's `text` names goes, from 0 to 1. */
   pins?: [number, number][];
   /** What a drawn map shows. */
@@ -53,13 +70,23 @@ export interface Shot {
 }
 export interface Line { n: number; section: string; video: string; text: string; seconds: number }
 interface Saved { script: string; shots: Shot[] }
-export interface Storyboard { title: string; lines: Line[]; shots: (Shot & { label: string | null; seconds: number })[]; problems: string[]; gaps: Shot[]; page: string }
+/** A shot with its label and length worked out. `labels` has one for each picture in a b-roll run. */
+export type Laid = Shot & { label: string | null; labels?: (string | null)[]; seconds: number };
+export interface Storyboard { title: string; lines: Line[]; shots: Laid[]; problems: string[]; notes: string[]; gaps: Shot[]; page: string }
 interface Options { data?: string; cache?: string }
 
 // Starting points from the build plan. Robyn can change them after the first video.
 const WORDS_A_MINUTE = 140;
-const LONGEST_STILL = 12;
 const MOST_USES = 3;
+const RUN = { least: 2, most: 6 };
+/** B-roll with no narration: long enough to breathe, short enough not to stall. */
+const BREATHER = { least: 3, most: 8 };
+/** A close-up has to keep at least this much real detail across. */
+const CLOSE_UP_PIXELS = 900;
+export const FILM = [".mp4", ".mov", ".webm", ".m4v", ".ogv", ".mpg", ".mpeg"];
+
+/** Every picture a storyboard shows, with how it shows it. */
+export const pictured = (shots: readonly Shot[]): (Cutaway & { type: string })[] => shots.flatMap((s) => (s.type === "b-roll" ? (s.cuts ?? []).map((c) => ({ type: "b-roll", ...c })) : s.asset === undefined ? [] : [{ ...s, asset: s.asset }]));
 
 /** The script as numbered lines. Lengths are estimates until there's narration. */
 export function numberLines(script: string): Line[] {
@@ -92,9 +119,10 @@ function examine(shots: readonly Shot[], { lines, review, known, sources }: Load
   const problems: string[] = [];
   const known_ = new Set(numbers(known));
   const uses = new Map<string, number>();
+  const looks = new Map<string, Look[]>();
   let next = 1;
-  let last: { asset: string; video: string } | null = null;
-  const done = shots.map((shot, i) => {
+  let last: { asset: string; crop: string; video: string } | null = null;
+  const done = shots.map((shot, i): Laid => {
     const say = (problem: string) => problems.push(`Shot ${i + 1}: ${problem}`);
     const has = (list: readonly string[]) => list.includes(shot.type);
     const bad = !(TYPES as readonly string[]).includes(shot.type);
@@ -103,10 +131,12 @@ function examine(shots: readonly Shot[], { lines, review, known, sources }: Load
 
     const [from, to] = shot.lines ?? [0, -1];
     const covered = lines.slice(from - 1, to);
-    const seconds = shot.lines ? covered.reduce((sum, l) => sum + l.seconds, 0) : 0;
+    const breather = shot.type === "b-roll" && !shot.lines;
+    const seconds = shot.lines ? covered.reduce((sum, l) => sum + l.seconds, 0) + (shot.beat ?? 0) : breather ? shot.seconds ?? 0 : 0;
     const video = covered[0]?.video ?? last?.video ?? "Video";
     const ahead = lines[(shots.slice(i).find((s) => s.lines)?.lines?.[0] ?? 0) - 1]?.video;
     if (shot.type === "opening" && ahead !== "Video" || shot.type === "end" && video !== "Video") say("a Short has no opening or end card");
+    if (shot.type === "opening" && next === 1) say("the opening film plays after the cold open, so start with the story");
     if (shot.lines) {
       if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from || to > lines.length) say(`lines ${from} to ${to} aren't in the script. It has ${lines.length}`);
       else {
@@ -115,26 +145,55 @@ function examine(shots: readonly Shot[], { lines, review, known, sources }: Load
         if (new Set(covered.map((l) => l.section)).size > 1) say("runs from one part of the script into the next");
         next = Math.max(next, to + 1);
       }
+      if (shot.seconds !== undefined) say("its length comes from its lines, so leave out seconds");
+    } else if (breather) {
+      if (!(seconds >= BREATHER.least && seconds <= BREATHER.most)) say(`b-roll with no narration needs seconds, from ${BREATHER.least} to ${BREATHER.most}`);
+      if (ahead !== "Video") say("b-roll with no narration goes before a line of the main video");
+      if (next === 1) say("the video starts with the story, not b-roll");
     } else if (!has(CARDS)) say("needs lines");
 
-    let item: Checked | undefined;
-    if (has(WITH_ASSET)) {
-      item = review.items.find((x) => x.n === shot.asset || x.entry.file === shot.asset);
-      if (!item) say(`there's no asset ${shot.asset ?? "given"} with cleared rights`);
-      else {
-        const isFilm = [".mp4", ".mov", ".webm", ".m4v", ".ogv", ".mpg", ".mpeg"].includes(extname(item.entry.file).toLowerCase());
-        if (!item.thumb) say(`No. ${item.n} won't open`);
-        if (!item.mark) say(`No. ${item.n} hasn't been looked at yet`);
-        if (item.mark?.fit === "off") say(`No. ${item.n} is off topic`);
-        if (isFilm !== (shot.type === "film")) say(`No. ${item.n} ${isFilm ? "is" : "isn't"} film`);
-        if (!isFilm && seconds > LONGEST_STILL) say(`holds one picture for about ${Math.round(seconds)} seconds. The most is ${LONGEST_STILL}`);
-        const key = `${video} ${item.entry.file}`;
-        uses.set(key, (uses.get(key) ?? 0) + 1);
-        if (uses.get(key) === MOST_USES + 1) say(`uses No. ${item.n} more than ${MOST_USES} times in one video`);
-        if (last?.asset === item.entry.file && last.video === video) say(`uses No. ${item.n} twice in a row`);
+    const run = shot.type === "b-roll";
+    if (run && !((shot.cuts?.length ?? 0) >= RUN.least && shot.cuts!.length <= RUN.most)) say(`b-roll needs ${RUN.least} to ${RUN.most} cuts`);
+    if (!run && shot.cuts) say("only b-roll has cuts");
+    const shown: Cutaway[] = run ? shot.cuts ?? [] : has(WITH_ASSET) ? [{ ...shot, asset: shot.asset ?? "" }] : [];
+    const each = run && shown.length ? seconds / shown.length : seconds;
+    if (run && shown.length && seconds && each < LIMITS.cut) say(`shows each picture for ${each.toFixed(1)} seconds. The least is ${LIMITS.cut}`);
+    const items = shown.map((cut) => {
+      const item = review.items.find((x) => x.n === cut.asset || x.entry.file === cut.asset);
+      if (!item) { say(`there's no asset ${cut.asset || "given"} with cleared rights`); return undefined; }
+      const isFilm = FILM.includes(extname(item.entry.file).toLowerCase());
+      if (!item.thumb) say(`No. ${item.n} won't open`);
+      if (!item.mark) say(`No. ${item.n} hasn't been looked at yet`);
+      if (item.mark?.fit === "off") say(`No. ${item.n} is off topic`);
+      if (!run && isFilm !== (shot.type === "film")) say(`No. ${item.n} ${isFilm ? "is" : "isn't"} film`);
+      const crop = cut.crop?.join() ?? "";
+      if (cut.crop) {
+        const [x, y, w, h] = cut.crop;
+        if (cut.crop.length !== 4 || !(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1.001 && y + h <= 1.001)) say("crop is left, top, width and height from 0 to 1, inside the picture");
+        if (isFilm || shot.type === "map" || shot.highlight) say("only a photo or document with no highlight can be a close-up");
+        if (item.entry.width && item.entry.width * w < CLOSE_UP_PIXELS) say(`this close-up of No. ${item.n} is only ${Math.round(item.entry.width * w)} pixels wide, so it would look soft. It needs ${CLOSE_UP_PIXELS}`);
       }
+      const key = `${video} ${item.entry.file} ${crop && "close-up"}`;
+      uses.set(key, (uses.get(key) ?? 0) + 1);
+      if (uses.get(key) === MOST_USES + 1) say(`uses No. ${item.n} more than ${MOST_USES} times in one video`);
+      if (last?.asset === item.entry.file && last.video === video && last.crop === crop) say(`uses No. ${item.n} twice in a row`);
+      last = { asset: item.entry.file, crop, video };
+      return item;
+    });
+    const item = run ? undefined : items[0];
+    if (!shown.length) last = { asset: "", crop: "", video };
+    if (from === 1 && shot.type !== "gap" && items[0]?.mark?.fit !== "proves") say("the video opens here, so start on a picture that proves the story");
+
+    const before = shots[i - 1];
+    if (shot.into) {
+      if (!(JOINS as readonly string[]).includes(shot.into)) say(`into is ${JOINS.join(", ")}, or left out for a hard cut`);
+      const same = before?.lines && shot.lines && lines[before.lines[1] - 1]?.video === video;
+      if (!same) say(`${shot.into} joins two shots with narration, so it can't come right after a card or start a video`);
+      else if (shot.into === "dissolve" && lines[before.lines![1] - 1]?.section !== covered[0]?.section) say("a dissolve stays inside one part of the script");
+      if (shot.into === "match" && !(shot.crop && before?.crop)) say("a match cut needs a crop on both shots, so their shapes line up");
+      if (shot.into === "sound-first" && shot.beat) say("it can't have quiet before it and sound that starts early");
     }
-    last = { asset: item?.entry.file ?? "", video };
+    if (shot.beat !== undefined && !(shot.beat >= 0.3 && shot.beat <= 2 && shot.lines && shots.slice(0, i).some((s) => s.lines && lines[s.lines[0] - 1]?.video === video))) say("beat is 0.3 to 2 seconds of quiet before a line, and never the first one");
 
     if (shot.map && shot.type !== "drawn-map") say("only a drawn-map has a map");
     if (shot.type === "drawn-map" && shot.text) say("a drawn map keeps its words in map, not text");
@@ -145,7 +204,7 @@ function examine(shots: readonly Shot[], { lines, review, known, sources }: Load
     if (shot.type === "map" && shot.pins?.length !== text.length) say("needs one pin for each name in text");
     if ((has(DRAWN) && shot.type !== "drawn-map" || shot.type === "map" || shot.type === "chapter") && !text.length) say("needs the words it shows");
     if (shot.source && !source) say(`${shot.source} isn't one of the concept's sources`);
-    if (!has(CARDS) && !shot.source && (shot.type === "quote" || text.some((t) => numbers(t).length || /["“]/.test(t)))) say("shows a quote or number, so it needs its source id");
+    if (!has(CARDS) && !run && !shot.source && (shot.type === "quote" || text.some((t) => numbers(t).length || /["“]/.test(t)))) say("shows a quote or number, so it needs its source id");
     for (const t of text) {
       const strange = numbers(t).filter((x) => !known_.has(x));
       if (strange.length) say(`${strange.join(", ")} isn't in the approved script or concept`);
@@ -154,11 +213,20 @@ function examine(shots: readonly Shot[], { lines, review, known, sources }: Load
     if (shot.type === "quote" && text[0] && !known.includes(plain(text[0]).replace(/^"|"$/g, ""))) say("the quote's wording isn't in the approved script or concept");
     if (shot.type === "gap" && !(shot.need?.trim() && shot.search?.trim())) say("a gap needs what picture is missing and what to search for");
 
-    const credit = item && onScreen(item.entry);
-    if (item && !credit) say(`No. ${item.n} has no on-screen credit`);
-    const label = [credit, source && `Source: ${source.title}`, shot.type === "drawn-map" && MAP_SOURCE, shot.map?.modern && "Modern borders"].filter(Boolean).join(" · ") || null;
-    return { ...shot, ...(item && { asset: item.entry.file }), label, seconds };
+    const credit = items.map((x) => x && onScreen(x.entry));
+    items.forEach((x, k) => { if (x && !credit[k]) say(`No. ${x.n} has no on-screen credit`); });
+    const label = [...new Set(credit), source && `Source: ${source.title}`, shot.type === "drawn-map" && MAP_SOURCE, shot.map?.modern && "Modern borders"].filter(Boolean).join(" · ") || null;
+    const words = text.join(" ").split(/\s+/).filter(Boolean).length;
+    const base = { shot: i + 1, seconds: each, words: run ? 0 : words, card: has(CARDS) || shot.type === "gap" };
+    const list = looks.get(video) ?? looks.set(video, []).get(video)!;
+    if (shown.length) shown.forEach((cut, k) => list.push({ ...base, key: `${items[k]?.entry.file} ${cut.crop ?? ""}`, still: !FILM.includes(extname(items[k]?.entry.file ?? "").toLowerCase()) }));
+    else list.push({ ...base, key: `shot ${i}`, still: false, ...(shot.map && { map: shot.map.places?.length ?? 0 }) });
+    return {
+      ...shot, ...(item && { asset: item.entry.file }), label, seconds,
+      ...(run && { cuts: shown.map((cut, k) => ({ ...cut, asset: items[k]?.entry.file ?? cut.asset })), labels: credit.map((c) => c ?? null) }),
+    };
   });
+  for (const list of looks.values()) problems.push(...pace(list));
   if (next <= lines.length) problems.push(`Nothing covers lines ${next} to ${lines.length}`);
   return { shots: done, problems };
 }
@@ -173,10 +241,10 @@ export function storyboard(root: string, slug: string, shots?: Shot[], options: 
   const result = examine(shots ?? saved!.shots, all);
   if (!shots && saved!.script !== all.production.script.sha256) result.problems.unshift("The script has changed since this storyboard was made");
   if (shots && !result.problems.length) {
-    const keep = { script: all.production.script.sha256, shots: result.shots.map(({ label: _, seconds: __, ...shot }) => shot) };
+    const keep = { script: all.production.script.sha256, shots: result.shots.map(({ label: _, labels: __, seconds, ...shot }): Shot => (shot.type === "b-roll" && !shot.lines ? { ...shot, seconds } : shot)) };
     if (putJson(all.file, keep)) writeProduction(root, slug, { ...all.production, approvals: { storyboard: null, video: null } });
   }
-  const board: Storyboard = { ...result, title: all.concept.title, lines: all.lines, gaps: result.shots.filter((s) => s.type === "gap"), page: all.page };
+  const board: Storyboard = { ...result, notes: sameness(root, slug, result.shots), title: all.concept.title, lines: all.lines, gaps: result.shots.filter((s) => s.type === "gap"), page: all.page };
   if (!result.problems.length) writeFileSync(all.page, boardPage(board, all.review.items));
   return board;
 }
@@ -207,13 +275,14 @@ ${sections.map((s, i) => {
   const now = lines.find((l) => l.section === s)!.video;
   if (now !== video) { video = now; at = 0; }
   return html`<h2 id="part-${i + 1}">${s}</h2><ol class="grid">${placed.filter((p) => p.section === s).map(({ shot, n }) => {
-    const thumb = items.find((x) => x.entry.file === shot.asset)?.thumb;
+    const pictures = pictured([shot]).map((p) => items.find((x) => x.entry.file === p.asset)).filter((x) => x?.thumb);
+    const thumb = pictures[0]?.thumb;
     const start = clock(at);
     at += shot.seconds;
-    return html`<li>${thumb ? html`<img src="${pathToFileURL(thumb).href}" alt="${items.find((x) => x.entry.file === shot.asset)!.entry.title}" loading="lazy">` : html`<div class="blank">${shot.type === "gap" ? html`<strong>Gap:</strong> ${shot.need}` : (shot.map ? mapWords(shot.map) : shot.text)?.map((t) => html`<p>${t}</p>`) ?? shot.type}</div>`}
+    return html`<li>${thumb ? html`<div class="run">${pictures.map((x) => html`<img src="${pathToFileURL(x!.thumb!).href}" alt="${x!.entry.title}" loading="lazy">`)}</div>` : html`<div class="blank">${shot.type === "gap" ? html`<strong>Gap:</strong> ${shot.need}` : (shot.map ? mapWords(shot.map) : shot.text)?.map((t) => html`<p>${t}</p>`) ?? shot.type}</div>`}
 <h3>Shot ${n}: ${shot.type}, ${start}</h3>${shot.lines && html`<p>${lines.slice(shot.lines[0] - 1, shot.lines[1]).map((l) => l.text).join(" ")}</p>`}
 ${thumb && shot.text?.map((t) => html`<p><strong>On screen:</strong> ${t}</p>`)}${shot.search && html`<p><strong>Search:</strong> ${shot.search}</p>`}
-<p class="soft">${shot.why}</p>${shot.map && html`<p class="soft">Map: ${[shot.map.view ?? "places"].flat().join(" to ")}</p>`}${shot.move && html`<p class="soft">Movement: ${shot.move}</p>`}${shot.label && html`<p class="soft">Label: ${shot.label}</p>`}</li>`;
+<p class="soft">${shot.why}</p>${shot.map && html`<p class="soft">Map: ${[shot.map.view ?? "places"].flat().join(" to ")}</p>`}${shot.move && html`<p class="soft">Movement: ${shot.move}</p>`}${shot.crop && html`<p class="soft">Close-up</p>`}${shot.into && html`<p class="soft">Joins with: ${shot.into}</p>`}${shot.beat && html`<p class="soft">Quiet before it: ${shot.beat} seconds</p>`}${shot.label && html`<p class="soft">Label: ${shot.label}</p>`}</li>`;
   })}</ol>`;
 })}`);
 }

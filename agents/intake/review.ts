@@ -14,6 +14,8 @@ import { readScript } from "../shared/script.ts";
 import type { AssetEntry } from "./assets.ts";
 
 export const CACHE = join(homedir(), "Library/Caches/yesterdays-everything");
+/** One picture for about 20 seconds of narration. Close-ups, repeats and drawn shots cover the rest. */
+const WORDS_A_PICTURE = 47;
 /** The same three calls the asset-collector skill makes on its boards. */
 export const FITS = { proves: "Proves the story", scene: "Sets the scene", off: "Off topic" } as const;
 
@@ -30,7 +32,8 @@ export interface Checked { n: number; entry: Entry; thumb: string | null; proble
 export interface Review {
   title: string; items: Checked[]; page: string;
   wanted: { term: string; shows: string; found: number[] }[];
-  parts: { name: string; proves: number; scene: number }[];
+  /** `wanted` is about how many pictures the part needs to keep moving, b-roll included. */
+  parts: { name: string; proves: number; scene: number; wanted: number }[];
   /** What stands between these pictures and a storyboard. Empty means everything is here. */
   waiting: string[];
 }
@@ -82,7 +85,9 @@ export function reviewAssets(root: string, slug: string, { marks, data = join(ro
   const list = join(dir, "asset-search.json");
   const wanted = existsSync(list) ? JSON.parse(readFileSync(list, "utf8")) as AssetTerm[] : [];
   const entries = JSON.parse(readFileSync(join(here, "rights.json"), "utf8")) as Entry[];
-  const parts = readScript(readFileSync(join(here, "script.md"), "utf8")).map((s) => s.heading.split(":")[0]!);
+  const script = readScript(readFileSync(join(here, "script.md"), "utf8"));
+  const parts = script.map((s) => s.heading.split(":")[0]!);
+  const spoken = script.map((s) => s.sentences.reduce((n, x) => n + x.text.split(/\s+/).length, 0));
 
   const saved = join(here, "assets-review.json");
   const before = existsSync(saved) ? JSON.parse(readFileSync(saved, "utf8")) as Record<string, Mark> : {};
@@ -107,9 +112,9 @@ export function reviewAssets(root: string, slug: string, { marks, data = join(ro
     waiting: [],
     title: concept.title, items, page: join(cache, slug, "assets.html"),
     wanted: wanted.map(({ term, shows }) => ({ term, shows, found: useful.filter((i) => i.mark!.item === term).map((i) => i.n) })),
-    parts: parts.map((name) => {
+    parts: parts.map((name, i) => {
       const of = (fit: Mark["fit"]) => useful.filter((i) => i.mark!.fit === fit && i.mark!.parts?.includes(name)).length;
-      return { name, proves: of("proves"), scene: of("scene") };
+      return { name, proves: of("proves"), scene: of("scene"), wanted: Math.ceil(spoken[i]! / WORDS_A_PICTURE) };
     }),
   };
   const todo = items.filter((i) => !i.mark).length;
@@ -126,7 +131,7 @@ function reviewPage({ title, items, wanted, parts }: Review): string {
   const missing = wanted.filter((w) => !w.found.length);
   return page(`Asset check: ${title}`, html`<nav aria-label="On this page"><ul>${missing.length > 0 && html`<li><a href="#missing">Still missing (${missing.length})</a></li>`}${groups.map((g) => html`<li><a href="#${g.id}">${g.name} (${g.of.length})</a></li>`)}</ul></nav>
 ${missing.length > 0 && html`<h2 id="missing">Still missing</h2><ul>${missing.map((w) => html`<li><strong>${w.term}</strong>: ${w.shows}</li>`)}</ul>`}
-<h2>Pictures for each part</h2><ul>${parts.map((p) => html`<li>${p.name}: ${p.proves} that prove it, ${p.scene} that set the scene</li>`)}</ul>
+<h2>Pictures for each part</h2><ul>${parts.map((p) => html`<li>${p.name}: ${p.proves} that prove it, ${p.scene} that set the scene${p.proves + p.scene < p.wanted && `. Aim for about ${p.wanted}, so it needs more b-roll`}</li>`)}</ul>
 ${groups.map((g) => html`<h2 id="${g.id}">${g.name} (${g.of.length})</h2><ul class="grid">${g.of.map(({ n, entry, thumb, problems, mark }) => html`<li>
 ${thumb ? html`<img src="${pathToFileURL(thumb).href}" alt="${entry.title}" loading="lazy">` : html`<p>No picture</p>`}
 <h3>No. ${n}. ${entry.title}</h3>${mark && html`<p>${mark.why}</p>`}${mark?.parts?.length && html`<p class="soft">For: ${mark.parts.join(", ")}</p>`}

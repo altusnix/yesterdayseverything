@@ -33,7 +33,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "board-"));
   data = dataFolder();
   const c = finishedConcept();
-  c.sections.description!.text = "A hook.\n\nSources\n1. https://example.com/S1\n2. https://example.com/S2\n3. https://example.com/S3\n\nAbout this video: narrated by an AI model of my voice.";
+  c.sections.description!.text = "A hook.\n\nWho built the house, and who only said so.\n\nSources\n1. https://example.com/S1\n2. https://example.com/S2\n3. https://example.com/S3\n\nAbout this video: narrated by an AI model of my voice.";
   writeConcept(data, c);
   here = join(root, "episodes", SLUG);
   mkdirSync(join(here, "assets"), { recursive: true });
@@ -59,6 +59,18 @@ test("good shots are saved by file, with labels worked out", () => {
   assert.equal(board().shots[0]!.asset, "assets/1.pgm", "a new asset never shifts it");
 });
 
+const run = (more: Partial<Shot> = {}): Shot => ({ type: "b-roll", lines: [1, 2], cuts: [{ asset: 1 }, { asset: 2 }], why: "Quick looks at the house", ...more });
+test("b-roll runs, close-ups and quiet sections are saved with every picture's label", () => {
+  const [, , chapter, plan, short] = good();
+  const shots = [run(), { type: "b-roll", seconds: 4, cuts: [{ asset: 1, crop: [0, 0, 0.5, 0.5] }, { asset: 1 }], why: "Room to breathe" } as Shot, chapter!, plan!, short!];
+  const result = board(shots);
+  assert.deepEqual(result.problems, []);
+  assert.deepEqual(result.shots[0]!.labels, ["Archive photo, Library of Congress", "Archive photo, Library of Congress, Maker 2, CC BY-SA 4.0"]);
+  const saved = JSON.parse(readFileSync(join(here, "storyboard.json"), "utf8")) as { shots: Shot[] };
+  assert.deepEqual([saved.shots[0]!.cuts![1]!.asset, saved.shots[0]!.seconds, saved.shots[1]!.seconds], ["assets/2.pgm", undefined, 4]);
+  assert.match(credits(root, SLUG, { data }).description, /CC BY-SA 4\.0 \(.*\), panned and zoomed, shown in black and white/);
+});
+
 const faults: [string, (s: Shot[]) => void, RegExp][] = [
   ["a line has no shot", (s) => { s.splice(1, 1); }, /nothing covers lines 2 to 2/],
   ["the end has no shot", (s) => { s.pop(); }, /Nothing covers lines 4 to 4/],
@@ -76,6 +88,19 @@ const faults: [string, (s: Shot[]) => void, RegExp][] = [
   ["a source is made up", (s) => { s[1]!.source = "S9"; }, /isn't one of the concept's sources/],
   ["a type is made up", (s) => { s[0]!.type = "hologram" as Shot["type"]; }, /isn't a shot type/],
   ["there's no reason", (s) => { s[0]!.why = ""; }, /needs a why/],
+  ["b-roll has one cut", (s) => { s.splice(0, 2, run({ cuts: [{ asset: 1 }] })); }, /2 to 6 cuts/],
+  ["b-roll flickers", (s) => { s.splice(0, 2, run({ cuts: [1, 2, 1, 2].map((asset) => ({ asset })) })); }, /The least is 1.5/],
+  ["b-roll hides an off-topic picture", (s) => { s.splice(0, 2, run({ cuts: [{ asset: 1 }, { asset: 3 }] })); }, /off topic/],
+  ["a quiet section has no length", (s) => { s.splice(2, 0, run({ lines: undefined })); }, /needs seconds, from 3 to 8/],
+  ["a quiet section is in a Short", (s) => { s.splice(4, 0, run({ lines: undefined, seconds: 4 })); }, /before a line of the main video/],
+  ["the video opens on a weak picture", (s) => { s[0]!.asset = 2; }, /opens here/],
+  ["the opening film comes first", (s) => { s.unshift({ type: "opening", why: "x" }); }, /after the cold open/],
+  ["a close-up leaves the picture", (s) => { s[0]!.crop = [0.8, 0, 0.5, 0.5]; }, /inside the picture/],
+  ["a join follows a card", (s) => { s[3]!.into = "dissolve"; }, /right after a card/],
+  ["a match cut has nothing to match", (s) => { s[1]!.into = "match"; }, /crop on both/],
+  ["a join is made up", (s) => { s[1]!.into = "star-wipe" as "match"; }, /hard cut/],
+  ["the first line has a beat", (s) => { s[0]!.beat = 1; }, /never the first one/],
+  ["words go by too fast", (s) => { s[1]!.text = ["The house came by train. It was built in 1920. Two people drew it."]; }, /to read twice/],
   ["a gap says nothing", (s) => { s[0] = { type: "gap", lines: [1, 1], why: "x" }; }, /what picture is missing/],
 ];
 for (const [name, change, why] of faults) test(`it isn't saved when ${name}`, () => {
@@ -89,7 +114,7 @@ test("long stills, repeats and overuse are caught, and a Short counts on its own
   writeFileSync(join(here, "script.md"), `## Cold open\n\n${"word ".repeat(40)}end. ${"A b. ".repeat(4)}\n\n## Short 1\n\nOne.\n`);
   const photo = (n: number, asset: number): Shot => ({ type: "photo", lines: [n, n], asset, why: "x" });
   const { problems } = board([photo(1, 1), photo(2, 1), photo(3, 2), photo(4, 1), photo(5, 1), photo(6, 1)]);
-  assert.deepEqual(problems, ["Shot 1: holds one picture for about 18 seconds. The most is 12", "Shot 2: uses No. 1 twice in a row", "Shot 5: uses No. 1 more than 3 times in one video", "Shot 5: uses No. 1 twice in a row"]);
+  assert.deepEqual(problems, ["Shot 2: uses No. 1 twice in a row", "Shot 5: uses No. 1 more than 3 times in one video", "Shot 5: uses No. 1 twice in a row", "Shot 1: holds one picture for about 18 seconds. The most is 12"]);
 });
 
 test("approval needs Robyn's words, no gaps and passing checks, and new shots clear it", () => {

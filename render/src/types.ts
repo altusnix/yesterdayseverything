@@ -28,6 +28,10 @@ export interface Clip {
   /** Fills the frame and crops the edges. Off shows the whole picture. */
   fill: boolean;
   grey: boolean;
+  /** A close-up: the part of the picture that fills the frame, as left, top, width and height from 0 to 1. */
+  crop?: [number, number, number, number];
+  /** Frames this one takes to fade in over the clip before it. */
+  dissolve?: number;
   /** A box around part of a document: left, top, width and height, from 0 to 1. */
   highlight?: [number, number, number, number];
   pins?: [number, number][];

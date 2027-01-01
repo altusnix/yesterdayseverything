@@ -1,9 +1,18 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { episodeDir } from "./episode.ts";
 
 export interface Said { said: string; date: string }
+
+export interface Details {
+  /** The one video to watch after this. */
+  next?: string;
+  /** A real question for the pinned comment. */
+  question?: string;
+  /** A title for each Short, such as {"Short 1": "..."}. */
+  shorts?: Record<string, string>;
+}
 
 /** production.json: where a video has got to, and Robyn's approvals in Robyn's words. */
 export interface Production {
@@ -15,12 +24,27 @@ export interface Production {
   confirmedAssets: string[];
   /** The brand kit look its last full render used. */
   look?: "navy" | "torn" | "press";
+  /** The three titles Robyn picked to test, main one first. `fresh` is any new wording Robyn approved. */
+  titles?: { main: string; tests: string[]; said: string; fresh: string[] };
+  /** What the publishing list needs that isn't in the concept. */
+  publish?: Details;
+  /** The thumbnail Robyn picked, from 1 to 3. */
+  thumb?: number;
   /** Finished stages, each with a hash of what went into it. */
   stages: Record<string, { inputs: string; at: string }>;
   approvals: { storyboard: Said | null; video: Said | null };
 }
 
 export const sha256 = (text: string | Buffer): string => createHash("sha256").update(text).digest("hex");
+
+/** The same as sha256 of a whole file, read in pieces so a long video never fills the memory. */
+export function hashFile(file: string): string {
+  const hash = createHash("sha256");
+  const from = openSync(file, "r");
+  const piece = Buffer.alloc(2 ** 22);
+  try { for (let n; (n = readSync(from, piece)) > 0;) hash.update(piece.subarray(0, n)); } finally { closeSync(from); }
+  return hash.digest("hex");
+}
 
 /** Writes only when something is different, so running a step twice changes nothing. */
 export function put(file: string, text: string): boolean {

@@ -10,17 +10,21 @@ import type { Caption, Clip, Cut } from "./types.ts";
 function Picture({ clip, children }: { clip: Clip; children?: ReactNode }) {
   const frame = useCurrentFrame();
   const { width, height, clear, top } = useFrame();
-  const { picture, move, focus, fill, grey, frames } = clip;
+  const { picture, move, focus, crop, grey, frames } = clip;
+  const fill = clip.fill || !!crop;
   if (!picture) return null;
   const room = fill ? { width, height, top: 0 } : { width, height: height - clear - top, top };
-  const scale = (fill ? Math.max : Math.min)(room.width / picture.width, room.height / picture.height);
+  // A close-up is big enough for its box to fill the frame, and sits with the box in the middle.
+  const scale = Math.max((fill ? Math.max : Math.min)(room.width / picture.width, room.height / picture.height), crop ? Math.min(room.width / (picture.width * crop[2]), room.height / (picture.height * crop[3])) : 0);
   const w = picture.width * scale, h = picture.height * scale;
-  const t = interpolate(frame, [0, frames], [0, 1], { extrapolateRight: "clamp" });
+  // It keeps moving while the next shot dissolves over it.
+  const t = interpolate(frame, [0, frames], [0, 1]);
+  const place = (size: number, full: number, f: number) => (crop ? Math.min(0, Math.max(full - size, full / 2 - size * f)) : (full - size) * (fill ? f : 0.5));
   const zoom = move === "still" ? 1 : move === "in" ? 1 + 0.08 * t : move === "out" ? 1.08 - 0.08 * t : 1.06;
   const slide = move === "left" ? 1 - 2 * t : move === "right" ? 2 * t - 1 : 0;
   return (
     <div style={{ position: "absolute", left: 0, top: room.top, width: room.width, height: room.height, overflow: "hidden" }}>
-      <div style={{ position: "absolute", left: (room.width - w) * (fill ? focus[0] : 0.5), top: (room.height - h) * (fill ? focus[1] : 0.5), width: w, height: h, transform: `translateX(${slide * w * 0.025}px) scale(${zoom})`, transformOrigin: `${focus[0] * 100}% ${focus[1] * 100}%` }}>
+      <div style={{ position: "absolute", left: place(w, room.width, focus[0]), top: place(h, room.height, focus[1]), width: w, height: h, transform: `translateX(${slide * w * 0.025}px) scale(${zoom})`, transformOrigin: `${focus[0] * 100}% ${focus[1] * 100}%` }}>
         <Img src={staticFile(picture.file)} style={{ width: "100%", height: "100%", display: "block", filter: grey ? "grayscale(1)" : undefined }} />
         {children}
       </div>
@@ -29,30 +33,30 @@ function Picture({ clip, children }: { clip: Clip; children?: ReactNode }) {
 }
 
 function Chapter({ clip }: { clip: Clip }) {
-  const { width, edge, tall } = useFrame();
-  const { lines, size } = fit(clip.text.join(" "), width - edge * 2, tall ? 260 : 300);
-  return <AbsoluteFill style={{ background: "var(--surface)", justifyContent: "center", paddingLeft: edge }}><Headline lines={lines} size={size} color="var(--headline)" /></AbsoluteFill>;
+  const { width, inset, tall } = useFrame();
+  const { lines, size } = fit(clip.text.join(" "), width - inset * 2, tall ? 260 : 300);
+  return <AbsoluteFill style={{ background: "var(--surface)", justifyContent: "center", paddingLeft: inset }}><Headline lines={lines} size={size} color="var(--headline)" /></AbsoluteFill>;
 }
 
 function Quote({ clip }: { clip: Clip }) {
-  const { width, edge, clear } = useFrame();
+  const { width, inset, clear } = useFrame();
   const words = clip.text.join(" ");
   return (
-    <AbsoluteFill style={{ background: "var(--surface)", color: "var(--on-surface)", justifyContent: "center", padding: `0 ${edge}px ${clear}px`, fontFamily: TEXT, fontWeight: 600, fontSize: Math.max(54, Math.min(88, Math.sqrt((width * 560) / words.length) * 1.05)), lineHeight: 1.25, textWrap: "balance" }}>
+    <AbsoluteFill style={{ background: "var(--surface)", color: "var(--on-surface)", justifyContent: "center", padding: `0 ${inset}px ${clear}px`, fontFamily: TEXT, fontWeight: 600, fontSize: Math.max(54, Math.min(88, Math.sqrt((width * 560) / words.length) * 1.05)), lineHeight: 1.25, textWrap: "balance" }}>
       {words}
     </AbsoluteFill>
   );
 }
 
-/** "1926: The steel board" becomes a date and what happened. */
+/** "Year: What happened" becomes a date and what happened. */
 const halves = (text: string): [string, string] => { const at = text.indexOf(": "); return at < 0 ? [text, ""] : [text.slice(0, at), text.slice(at + 2)]; };
 
 function Timeline({ clip }: { clip: Clip }) {
   const frame = useCurrentFrame();
-  const { edge, clear, tall } = useFrame();
+  const { inset, clear, tall } = useFrame();
   const step = Math.min(24, clip.frames / (clip.text.length + 1));
   return (
-    <AbsoluteFill style={{ background: "var(--surface)", color: "var(--on-surface)", justifyContent: "center", padding: `0 ${edge}px ${clear}px` }}>
+    <AbsoluteFill style={{ background: "var(--surface)", color: "var(--on-surface)", justifyContent: "center", padding: `0 ${inset}px ${clear}px` }}>
       <div style={{ display: "flex", flexDirection: tall ? "column" : "row", gap: 36, [tall ? "borderLeft" : "borderTop"]: "8px solid var(--on-surface)" }}>
         {clip.text.map((item, i) => {
           const [date, what] = halves(item);
@@ -70,14 +74,14 @@ function Timeline({ clip }: { clip: Clip }) {
 }
 
 function Comparison({ clip }: { clip: Clip }) {
-  const { edge, clear, tall } = useFrame();
+  const { inset, clear, tall } = useFrame();
   return (
     <AbsoluteFill style={{ flexDirection: tall ? "column" : "row" }}>
       {clip.text.map((item, i) => {
         const [name, rest] = halves(item);
         const alt = i % 2 ? "-alt" : "";
         return (
-          <div key={item} style={{ flex: 1, minWidth: 0, background: `var(--surface${alt})`, color: `var(--on-surface${alt})`, padding: `${tall ? 80 : 150}px ${edge / 1.5}px ${tall && i < clip.text.length - 1 ? 40 : clear}px` }}>
+          <div key={item} style={{ flex: 1, minWidth: 0, background: `var(--surface${alt})`, color: `var(--on-surface${alt})`, padding: tall ? `${i ? 80 : 190}px ${inset}px ${i < clip.text.length - 1 ? 40 : clear}px` : `150px ${i < clip.text.length - 1 ? 64 : inset}px ${clear}px ${i ? 64 : inset}px` }}>
             <div style={{ fontFamily: HEADLINE, fontWeight: 900, fontSize: clip.text.length > 2 ? 84 : 120, lineHeight: 0.95, color: `var(--headline${alt})`, textWrap: "balance" }}>{name}</div>
             {rest.split(";").filter((r) => r.trim()).map((r) => <div key={r} style={{ fontFamily: TEXT, fontWeight: 600, fontSize: 48, lineHeight: 1.25, marginTop: 28 }}>{r.trim()}</div>)}
           </div>
@@ -127,6 +131,13 @@ function Shot({ clip }: { clip: Clip }) {
   );
 }
 
+/** One shot with its labels. It can fade in over the one before. */
+function Scene({ clip }: { clip: Clip }) {
+  const frame = useCurrentFrame();
+  const opacity = clip.dissolve ? interpolate(frame, [0, clip.dissolve], [0, 1], { extrapolateRight: "clamp" }) : 1;
+  return <AbsoluteFill style={{ background: "var(--surface)", opacity }}><Shot clip={clip} /><Labels clip={clip} /></AbsoluteFill>;
+}
+
 function Captions({ captions }: { captions: Caption[] }) {
   const frame = useCurrentFrame();
   const { width, edge, captions: bottom } = useFrame();
@@ -149,8 +160,8 @@ export function Video({ look, draft, clips, captions, css }: Cut) {
   return (
     <AbsoluteFill data-theme={look} style={{ background: "var(--surface)" }}>
       <style>{css}</style>
-      {clips.map((clip) => (
-        <Sequence key={clip.from} from={clip.from} durationInFrames={clip.frames}><Shot clip={clip} /><Labels clip={clip} /></Sequence>
+      {clips.map((clip, i) => (
+        <Sequence key={clip.from} from={clip.from} durationInFrames={clip.frames + (clips[i + 1]?.dissolve ?? 0)}><Scene clip={clip} /></Sequence>
       ))}
       <Captions captions={captions} />
       {draft && <div style={{ ...strip("ai"), ...LABEL, position: "absolute", right: 0, top: 48 }}>DRAFT</div>}

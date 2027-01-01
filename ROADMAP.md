@@ -119,8 +119,14 @@ Everything else can wait.
 - **Video narration, Dec 30, 2026:** a Chatterbox clone of Robyn’s voice. Drafts use Chatterbox’s default voice.
 - **Where `video-producer` stops, Dec 30, 2026:** at ready-to-upload files. Uploading is a separate step.
 - **Video approvals, Dec 30, 2026:** Robyn approves twice, first the storyboard, then the finished video. Neither one approves publishing.
-- **Choosing the video, Dec 30, 2026:** Robyn gives `video-producer` a concept’s link each time, and it works only from that. It reads the concept, checks the pictures, says what’s missing, then storyboards. Voice and video come later.
+- **Choosing the video, Dec 30, 2026:** Robyn gives `video-producer` a concept’s link each time, and it works only from that. It reads the concept, checks the pictures, says what’s missing, then storyboards. No video is made until Robyn approves the storyboard. The skill names no real concept or its assets in its guides, code or tests, and a test checks that.
 - **Credits, Dec 30, 2026:** the YouTube description lists every source and every image used. Licensed images are credited on screen too.
+- **YouTube playbook, Jan 1, 2027:** the advice that fits this channel is in `skills/video-producer/references/playbook.md`. It covers titles, intros, pacing, b-roll, joins, sound, thumbnails and descriptions.
+- **Episode length, Jan 1, 2027:** stays at 20 to 30 minutes. The playbook’s 8 to 15 isn’t used.
+- **Sound level, Jan 1, 2027:** the finished video is mixed to -14 LUFS. The narration file stays at -16, as the plan says.
+- **Thumbnails, Jan 1, 2027:** three options per video, drawn with the brand kit, four words at most. The tools for it live outside the project.
+- **Video log, Jan 1, 2027:** everything `video-producer` does shows on the concept’s Video tab in the Concept Collection site. Pictures in a saved video are marked Used in the Library.
+- **Music, Jan 1, 2027:** Robyn downloads it into `~/Desktop/Yesterdays Everything/Music` with its license logged. Claude never downloads or buys any.
 
 ## Decisions I need from you
 - Where do you approve uploads without Slack? I’d use a second GitHub pull request. Merging it approves the upload.

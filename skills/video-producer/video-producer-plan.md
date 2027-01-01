@@ -1,6 +1,6 @@
 # Build plan: the `video-producer` skill
 
-Written Dec 30, 2026. Phases 0, 1, 1b and 3 are built, along with credits and `SKILL.md`. Phase 2 is partly built. Phases 4 to 6 aren't.
+Written Dec 30, 2026. Phases 0 to 6 are built as of January 1, 2027, and tried on a made-up episode. Still to do: a recording of Robyn's voice, a spot check of 20 word times, and one real concept from link to finished files.
 
 ## Paste this to start
 
@@ -122,12 +122,12 @@ Added Dec 30, 2026, at Robyn's request. It runs after intake and before any voic
 **Done when:** broken files, copies and bad marks are caught by tests, and every asset has a mark.
 
 ### 2. Voice and timing: `videos narrate <slug> [--draft]`
-**Partly built Dec 30, 2026.** Chatterbox runs on this Mac, at about 15 seconds a line. Takes, retries, pauses, loudness and line times work. Still to do: word times, checking each take for skipped or added words, and a recording of Robyn's voice. Until then a take is only checked for its pace. The aligner's model is listed as MIT by PyTorch and Apache 2.0 by Hugging Face. Both allow commercial use.
+**Built January 1, 2027, except for Robyn's voice.** Chatterbox runs on this Mac, at about 15 seconds a line. Takes, retries, pauses, loudness, line times and word times work, and each take is checked for skipped or added words. Still to do: a recording of Robyn's voice, and the 20-word spot check. The aligner's model is listed as MIT by PyTorch and Apache 2.0 by Hugging Face. Both allow commercial use.
 
 - First, prove Chatterbox runs on this Mac with its default voice.
 - Strip source tags and headings. Keep each sentence's source ids in `timings.json`.
 - Make one take per sentence or short group, saved by a hash of its text, voice and settings. One bad line means one new take.
-- Spell out numbers, dates and money for the voice only. Captions keep the script's text. Hard names go in `pronunciations.json`: Muskegon, Poppen, Dimitrije Milovich, lazboard.
+- Spell out numbers, dates and money for the voice only. Captions keep the script's text. Hard names go in `pronunciations.json`. They come from whichever concept is being made.
 - Get word times by aligning the audio to the known script. Try the installed torchaudio 2.6 `forced_align` with `WAV2VEC2_ASR_BASE_960H`. **Confirm the model's license allows commercial use before downloading it.** If not, use whisper.cpp through `@remotion/install-whisper-cpp`. Don't upgrade torchaudio: its alignment tools are marked for removal in later versions.
 - Use the same model to catch skipped, repeated or added words. Retry a bad take up to three times, then list it for Robyn.
 - Join takes with natural pauses. Level the voice to -16 LUFS, as the plan says.
@@ -185,7 +185,7 @@ Then `videos preview <slug>` opens a local page on port 8796: narration, shots t
 **Done when:** Robyn approves a still of each part, including a proposed map style, and a 60-second sample.
 
 ### 5. Sound, full render and checks: `videos render <slug>`
-Built January 1, 2027, and tried on a made-up episode. Music and sound effects aren't added yet.
+Built January 1, 2027, and tried on a made-up episode. Music, the rough version and the -14 LUFS mix came the same day, from the playbook. Sound effects aren't added.
 - Mix in FFmpeg: voice, optional music ducked under it, and picked sound effects. A modern effect is never presented as an original recording.
 - Music comes from tracks Robyn downloads from YouTube Audio Library into `~/Desktop/Yesterdays Everything/Music/`, logged in a `rights.json` there. No track means no music.
 - Render chapter by chapter, join them, then add the full audio once. A failure only repeats one chapter.
@@ -196,6 +196,7 @@ Built January 1, 2027, and tried on a made-up episode. Music and sound effects a
 **Done when:** a 20-second made-up episode renders and passes every check, and planted faults get caught.
 
 ### 6. Shorts, thumbnails and YouTube text: `videos package <slug>`
+**Built January 1, 2027.** What differs from the text below: thumbnails hold four words at most, Robyn picks three titles to test, and `videos save` copies the files after the yes. `references/finishing.md` has the steps.
 - **Shorts:** use Short 1 and Short 2 from the script, each with its own narration and vertical storyboard. They're part of both approvals.
 - **Thumbnails:** three 1280x720 options from the kit's `render.py`, five words or fewer. Run it from its own Python environment outside the repo. Switch to Robyn's Photoshop templates when they exist.
 - **Text:** use the approved title, its four options, description and tags. Fill in chapter times from `timings.json`. Add asset credits from `rights.json`. Leave `[episode page link]` marked until there's a page. Use `robyn-voice` for new wording, and no vidIQ credits.

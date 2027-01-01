@@ -6,12 +6,14 @@ import { allPages, pageText } from "./pages.ts";
 import type { SiteData } from "./pages.ts";
 import { FOLDERS } from "./schema.ts";
 import type { Playlist, Run } from "./schema.ts";
-import { parseCsv, readJson } from "./store.ts";
+import { REPO, parseCsv, readJson } from "./store.ts";
 import { validate } from "./validate.ts";
+import { loadVideos, thumbFiles } from "./video.ts";
 
 const DESKTOP = join(homedir(), "Desktop/Yesterdays Everything");
 export const DEFAULT_SITE = join(DESKTOP, "Concept Collection");
 export const DEFAULT_LIBRARY = join(DESKTOP, "Playlists Assets");
+export const DEFAULT_EPISODES = join(REPO, "episodes");
 export const DEFAULT_KIT = join(DESKTOP, "Branding/yesterdays-everything-brand-kit");
 
 /** Copied from the brand kit on every build, and never kept in this repo. */
@@ -30,10 +32,10 @@ function readCsv(data: string, file: string): Record<string, string>[] {
   return rows.map((cells) => Object.fromEntries(header.map((name, i) => [name, cells[i] ?? ""])));
 }
 
-function loadData(data: string, library?: string): SiteData {
+function loadData(data: string, library?: string, episodes?: string): SiteData {
   const playlists = readJson<Playlist[]>(data, "playlists.json");
   return {
-    playlists, library: loadLibrary(library),
+    playlists, library: loadLibrary(library), videos: loadVideos(episodes),
     topics: Object.fromEntries(playlists.map((p) => [p.id, readFileSync(join(data, "topics", `${p.id}.md`), "utf8")])),
     ideas: readJson(data, "ideas.json"), sources: readJson(data, "sources.json"), calendar: readJson(data, "calendar.json"), corrections: readJson(data, "corrections.json"),
     keywords: readCsv(data, "keywords.csv"), youtube: readCsv(data, "logs/youtube.csv"),
@@ -54,13 +56,13 @@ const filesIn = (dir: string): string[] => existsSync(dir)
   : [];
 
 /** Builds the whole site. Only replaces or removes files it made before, and returns any others it found. */
-export function buildSite({ data, site, kit, library }: { data: string; site: string; kit: string; library?: string }): { pages: number; notOurs: string[] } {
+export function buildSite({ data, site, kit, library, episodes }: { data: string; site: string; kit: string; library?: string; episodes?: string }): { pages: number; notOurs: string[] } {
   const { errors } = validate(data);
   if (errors.length) throw new Error(`Fix these before building the site:\n${errors.join("\n")}`);
   const missing = KIT_FILES.filter((file) => !existsSync(join(kit, file)));
   if (missing.length) throw new Error(`The brand kit in ${kit} is missing ${missing.join(", ")}`);
 
-  const loaded = loadData(data, library);
+  const loaded = loadData(data, library, episodes);
   const pages = allPages(loaded);
   const output = new Map<string, (target: string) => void>(pages.map((p) => [p.path, (target) => writeFileSync(target, pageText(p))]));
   // tokens.css looks for its fonts in a fonts folder next to it.
@@ -70,6 +72,8 @@ export function buildSite({ data, site, kit, library }: { data: string; site: st
   for (const { preview } of loaded.library) {
     if (preview) output.set(`${FOLDER}/previews/${preview.name}`, (target) => { if (!existsSync(target) || statSync(target).size !== statSync(preview.from).size) copyFileSync(preview.from, target); });
   }
+
+  for (const { from, name } of loaded.videos.flatMap(thumbFiles)) output.set(`${FOLDER}/videos/${name}`, (target) => copyFileSync(from, target));
 
   // Only trust names that are really in the site folder, so an edited list can't reach files elsewhere.
   const found = filesIn(site);

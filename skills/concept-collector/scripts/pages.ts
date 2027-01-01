@@ -6,11 +6,13 @@ import { assetSummary, conceptAssets, libraryPage } from "./library-pages.ts";
 import type { Asset } from "./library.ts";
 import { waitingStep } from "./read.ts";
 import { wordCount } from "./validate.ts";
+import { videoPage, videoSummary } from "./video.ts";
+import type { Video } from "./video.ts";
 
 export interface ConceptFolder { concept: Concept; folder: (typeof FOLDERS)[number]; script: string | null; assets: AssetTerm[] | null }
 export interface SiteData {
   playlists: Playlist[]; topics: Record<string, string>; ideas: Idea[]; sources: Source[]; calendar: CalendarEntry[];
-  corrections: Correction[]; keywords: Record<string, string>[]; runs: Run[]; youtube: Record<string, string>[]; concepts: ConceptFolder[]; library: Asset[];
+  corrections: Correction[]; keywords: Record<string, string>[]; runs: Run[]; youtube: Record<string, string>[]; concepts: ConceptFolder[]; library: Asset[]; videos: Video[];
 }
 
 const NOT_STARTED = "not started yet.";
@@ -95,9 +97,10 @@ ${s.scoreReason && html`<p>Why that score: ${s.scoreReason}</p>`}${s.problems.le
     const make = (file: string, tab: string, what: string, body: Html): Page => ({
       path: `${c.site}/${file}.html`, title: `${tab}: ${c.title}`, description: `${what} for the concept “${c.title}”.`, heading: c.title,
       left: link(`${up}${c.playlist}/index.html`, nameOf(c.playlist)), right: waitingText(entry), body,
-      tabs: [["index.html", "Overview"], ["facts.html", "Facts and timeline"], ["sources.html", "Sources"], ["script.html", "Script"], ["keywords.html", "Keywords and assets"], ["assets.html", "Assets"]],
+      tabs: [["index.html", "Overview"], ["facts.html", "Facts and timeline"], ["sources.html", "Sources"], ["script.html", "Script"], ["keywords.html", "Keywords and assets"], ["assets.html", "Assets"], ["video.html", "Video"]],
     });
     const mine = d.library.filter((a) => a.concept === c.slug);
+    const video = d.videos.find((v) => v.concept === c.slug);
 
     const u = s.uniqueness;
     const overview = make("index", "Overview", "Titles, description, summary, scores and approvals", html`
@@ -105,6 +108,7 @@ ${c.needsOk.length > 0 && html`<div class="ok">${section("needs-ok", "Needs your
 ${section("approvals", "Approvals", table("Approvals", ["Step", "Status"], STEPS.map((step) => [capital(step), c.approvals[step] ? label(`Approved by Robyn, ${day(c.approvals[step].date)}`, "navy") : step === waitingOn(entry) ? label("Waiting on you", "coral") : label("Comes later")])))}
 ${section("summary", "Summary", s.summary ? html`${madeBy(s.summary.by, c.approvals.concept)}${paragraphs(s.summary.story)}<h3>Why it matters today</h3>${paragraphs(s.summary.whyToday)}` : placeholder(NOT_STARTED))}
 ${section("collected", "Assets", assetSummary(mine))}
+${section("video", "Video", videoSummary(video))}
 ${s.direction?.length ? section("direction", "Direction", entries(s.direction.map((q) => ({ title: q.question, tags: madeBy(q.by), body: paragraphs(q.answer) })))) : null}
 ${s.plan && section("plan", "The plan", html`${madeBy(s.plan.by, c.approvals.concept)}<h3>Where it started</h3>${paragraphs(s.plan.started)}<h3>Questions to answer</h3>${bullets(s.plan.questions)}<h3>Chapters</h3>${bullets(s.plan.chapters)}${s.plan.risks.length > 0 && html`<h3>Risks</h3>${bullets(s.plan.risks)}`}`)}
 ${section("titles", "Titles", html`<p><b>${c.title}</b></p>${s.titles ? html`${madeBy(s.titles.by, c.approvals.script)}<p>Other options:</p>${bullets(s.titles.options)}` : placeholder("four other titles come with the script.")}`, copyButton("title", c.title))}
@@ -155,7 +159,8 @@ ${section("assets", "Asset search list", assets?.length ? html`${labels(madeByAi
 <p class="small">${[a.years && `Years: ${a.years}`, a.places.length && `Places: ${a.places.join(", ")}`, a.oldNames.length && `Old names: ${a.oldNames.join(", ")}`, a.avoid.length && `Avoid: ${a.avoid.join(", ")}`].filter(Boolean).join(". ")}</p>`,
     })))}` : placeholder("the list comes after the research."), assets?.length ? copyButton("asset list", assetText) : null)}`);
     const collected: Page = { ...make("assets", "Assets", "Pictures, film, documents, graphics and sounds collected", conceptAssets(mine, assets, up)), script: "library.js" };
-    return [overview, facts, sources, scriptPage, keywords, collected];
+    const videoTab = make("video", "Video", "Where the video has got to, with its pictures, storyboard, credits and log", videoPage(video, up));
+    return [overview, facts, sources, scriptPage, keywords, collected, videoTab];
   });
 
   const count = (id: string) => ({ ideas: d.ideas.filter((i) => i.playlist === id).length, concepts: d.concepts.filter((c) => c.concept.playlist === id).length });
@@ -224,6 +229,7 @@ ${bySlug.has(i.id) && html`<p>Concept: ${conceptLink(i.id)}</p>`}${i.reason && h
       day(r.date), r.offered.length, r.chosen ?? "Nothing", r.approvals.map(capital).join(", ") || "Nothing", r.searches, r.opened,
       typeof r.tokens === "string" ? "Not available" : Object.values(r.tokens).reduce((a, b) => a + b, 0).toLocaleString("en-US"), typeof r.costEstimateUsd === "string" ? "Not available" : `$${r.costEstimateUsd.toFixed(2)}`,
     ])) : empty("No runs yet."))}
+${section("videos", "Videos in progress", d.videos.length ? table("Videos in progress", ["Concept", "Next", "Last logged", "Updated"], d.videos.map((v) => [conceptLink(v.concept), v.next, v.log.at(-1)?.what ?? "Nothing yet", day(v.updated)])) : empty("No videos started yet."))}
 ${section("youtube", "YouTube results", d.youtube.length ? table("YouTube results", ["Video", "Published", "Views", "Watch hours", "Click-through", "Retention"], d.youtube.map((v) => [link(v.link!, v.title!), day(v.published!), Number(v.views).toLocaleString("en-US"), v.watch_hours, `${v.ctr_percent}%`, `${v.retention_percent}%`]))
       : empty("Nothing published yet. Results get added after the first video."))}`,
   };

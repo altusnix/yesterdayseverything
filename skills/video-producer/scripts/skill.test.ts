@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { ROOT } from "../../../agents/shared/env.ts";
 import { TYPES } from "../../../agents/timeline/storyboard.ts";
+import type { AssetTerm, Concept } from "../../concept-collector/scripts/schema.ts";
 
 const SKILL = join(ROOT, "skills/video-producer");
 const read = (file: string) => readFileSync(join(SKILL, file), "utf8");
@@ -28,8 +29,22 @@ test("it names its reference files, and only real commands", () => {
 test("the storyboard guide covers every shot type", () => {
   for (const type of TYPES) assert.ok(read("references/storyboard.md").includes(`\`${type}\``), type);
 });
-test("no real concept is named in the skill or its code", () => {
-  const slugs = ["active", "saved", "used"].flatMap((f) => (existsSync(join(ROOT, "concept-data/concepts", f)) ? readdirSync(join(ROOT, "concept-data/concepts", f)) : [])).filter((s) => !s.startsWith("."));
-  const files = ["skills/video-producer/SKILL.md", "skills/video-producer/scripts/videos.ts", ...["intake", "timeline", "metadata", "voice", "render"].flatMap((d) => readdirSync(join(ROOT, "agents", d)).map((f) => `agents/${d}/${f}`))];
-  for (const file of files) for (const slug of slugs) assert.ok(!readFileSync(join(ROOT, file), "utf8").includes(slug), `${file} names ${slug}`);
+test("no real concept, its people or its pictures are named in the skill, its code or its tests", () => {
+  const base = join(ROOT, "concept-data/concepts");
+  const wanted = new Set<string>();
+  for (const dir of ["active", "saved", "used"].flatMap((f) => (existsSync(join(base, f)) ? readdirSync(join(base, f)).filter((s) => !s.startsWith(".")).map((s) => join(base, f, s)) : []))) {
+    if (!existsSync(join(dir, "concept.json"))) continue;
+    const { slug, title, sections } = JSON.parse(readFileSync(join(dir, "concept.json"), "utf8")) as Concept;
+    const list = join(dir, "asset-search.json");
+    const terms = existsSync(list) ? (JSON.parse(readFileSync(list, "utf8")) as AssetTerm[]).flatMap((t) => [t.term, t.backup, ...t.oldNames]) : [];
+    // Names may have a note after them, such as "Someone (the inventor)". One-word terms can be everyday words.
+    const names = [...(sections.notes?.people ?? []), ...terms].map((n) => n.split(/[(,:;]/)[0]!.trim()).filter((n) => n.includes(" "));
+    for (const n of [slug, title, ...names, ...(sections.notes?.oldNames ?? []).filter((x) => x.length > 5)]) wanted.add(n.toLowerCase());
+  }
+  const files = ["skills/video-producer", ...["intake", "timeline", "metadata", "voice", "render", "thumbs"].map((d) => `agents/${d}`), "render/src"]
+    .flatMap((d) => readdirSync(join(ROOT, d), { recursive: true, encoding: "utf8" }).map((f) => `${d}/${f}`)).filter((f) => /\.(md|ts|tsx|py)$/.test(f));
+  for (const file of files) {
+    const text = readFileSync(join(ROOT, file), "utf8").toLowerCase();
+    for (const name of wanted) assert.ok(!text.includes(name), `${file} mentions “${name}”`);
+  }
 });

@@ -70,13 +70,15 @@ export function kmFrom(region: Region, point: Point): number {
   return least * KM;
 }
 
+/** Room kept at the bottom for captions, so they stay out of the outer tenth that some TVs cut off. */
+export const CLEAR = { wide: 278, tall: 580 };
 /** Where the map sits in the frame: clear of the title panel, the labels and the captions. */
 export interface Box { left: number; top: number; width: number; height: number }
 const LABEL_ROOM = 90;
 export function mapBox(width: number, height: number, panel: boolean): Box {
   const tall = height > width;
-  return tall ? { left: 40, top: panel ? 620 : 160, width: width - 80, height: height - 580 - LABEL_ROOM - (panel ? 620 : 160) }
-    : { left: panel ? 640 : 60, top: 50, width: width - (panel ? 700 : 120), height: height - 214 - LABEL_ROOM - 50 };
+  return tall ? { left: 40, top: panel ? 620 : 160, width: width - 80, height: height - CLEAR.tall - LABEL_ROOM - (panel ? 620 : 160) }
+    : { left: panel ? 640 : 60, top: 50, width: width - (panel ? 700 : 120), height: height - CLEAR.wide - LABEL_ROOM - 50 };
 }
 
 /** What the map looks at, and how big the whole globe would be in pixels. */

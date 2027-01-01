@@ -10,6 +10,6 @@ Agents in `.claude/agents/`:
 Skills in `skills/`, linked from `.claude/skills/` so Claude Code finds them:
 
 - `asset-collector`: takes the link to a concept chosen with `concept-collector`, searches free archives for its asset list and saves picks to Playlists Assets on Robyn's Desktop. It doesn't touch `episodes/`.
-- `video-producer`: takes a finished concept's link, checks its saved pictures against the script, says what's missing, then makes the storyboard and the YouTube description with credits. It can also speak the script. The video isn't built yet. It never uploads.
+- `video-producer`: takes a finished concept's link, checks its saved pictures against the script, says what's missing, then makes the storyboard. After Robyn approves that, it narrates and builds the video and Shorts, then makes thumbnails, the YouTube description and a publishing list. It never uploads.
 
-All but `video-producer` are separate from the TypeScript pipeline in `agents/`, which the plan's prompts build. `video-producer` will run that pipeline. Both follow the same rules and write the same episode files.
+All but `video-producer` are separate from the TypeScript pipeline in `agents/`, which the plan's prompts build. `video-producer` runs that pipeline. Both follow the same rules and write the same episode files.

@@ -5,6 +5,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { historyFiles, readMarks, setMark } from "./library.ts";
 import { buildSite } from "./site.ts";
 import { today } from "./store.ts";
+import { recordFiles } from "./video.ts";
 
 // Shows the site on this Mac and saves clicks in the library. It only listens on this computer.
 
@@ -13,7 +14,7 @@ const TYPES: Record<string, string> = {
   ".png": "image/png", ".jpg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8",
 };
 const LOCAL = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
-export interface Folders { data: string; site: string; kit: string; library: string }
+export interface Folders { data: string; site: string; kit: string; library: string; episodes?: string }
 
 const json = (res: ServerResponse, status: number, value: unknown) => void res.writeHead(status, { "content-type": TYPES[".json"]! }).end(JSON.stringify(value));
 
@@ -27,9 +28,9 @@ async function body(req: IncomingMessage): Promise<string> {
 }
 
 export function librarySite(folders: Folders): Server {
-  const stamp = () => historyFiles(folders.library).map((f) => (existsSync(f) ? statSync(f).mtimeMs : 0)).join();
+  const stamp = () => [...historyFiles(folders.library), ...recordFiles(folders.episodes)].map((f) => (existsSync(f) ? statSync(f).mtimeMs : 0)).join();
   let built = "";
-  /** Rebuilds when a search, a save or a click has changed something, so no one has to remember to. */
+  /** Rebuilds when a search, a save, a click or work on a video has changed something, so no one has to remember to. */
   const refresh = () => {
     const now = stamp();
     if (now === built) return;

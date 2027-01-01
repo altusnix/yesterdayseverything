@@ -13,7 +13,7 @@ test("numbers, dates and money are spelled out for the voice", () => {
   for (const [text, spoken] of [
     ["In 1905 and 1920.", "In nineteen oh five and nineteen twenty."], ["the 1960s", "the nineteen sixties"], ["2006 or 2026", "two thousand six or twenty twenty-six"],
     ["$1.50 each", "one dollar and fifty cents each"], ["$2.5 million", "two point five million dollars"], ["$300", "three hundred dollars"], ["1,200 people", "one thousand two hundred people"],
-    ["the 21st try", "the twenty-first try"], ["40%", "forty percent"], ["1926–1939", "nineteen twenty-six to nineteen thirty-nine"], ["He's 24.", "He's twenty-four."], ["1900", "nineteen hundred"], ["the 12th", "the twelfth"],
+    ["the 21st try", "the twenty-first try"], ["40%", "forty percent"], ["1934–1947", "nineteen thirty-four to nineteen forty-seven"], ["He's 24.", "He's twenty-four."], ["1900", "nineteen hundred"], ["the 12th", "the twelfth"],
   ] as const) assert.equal(say(text), spoken);
   assert.equal(say("Zed met Zedder.", { Zed: "zeed" }), "zeed met Zedder.");
 });

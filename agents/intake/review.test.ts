@@ -43,8 +43,8 @@ test("marks are kept, and gaps come from the asset list and the script", () => {
   assert.deepEqual(empty.waiting.slice(0, 2), ["5 not looked at yet", "missing from the asset list: house plan"]);
   const again = look({ 3: { fit: "scene", why: "The street", parts: ["Chapter 1"] } });
   assert.deepEqual(again.wanted[0]!.found, [1], "off topic and broken files cover nothing");
-  assert.deepEqual(again.parts.find((p) => p.name === "Chapter 1"), { name: "Chapter 1", proves: 1, scene: 1 });
-  assert.deepEqual(again.parts.find((p) => p.name === "Ending"), { name: "Ending", proves: 0, scene: 0 });
+  assert.deepEqual(again.parts.find((p) => p.name === "Chapter 1"), { name: "Chapter 1", proves: 1, scene: 1, wanted: 20 });
+  assert.deepEqual(again.parts.find((p) => p.name === "Ending"), { name: "Ending", proves: 0, scene: 0, wanted: 7 });
   assert.equal(again.items.filter((i) => !i.mark).length, 1);
   const page = readFileSync(again.page, "utf8");
   assert.ok(page.includes("&lt;b&gt;a.pgm") && !page.includes("<b>a.pgm"));

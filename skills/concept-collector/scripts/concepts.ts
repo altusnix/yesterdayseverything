@@ -14,7 +14,7 @@ import { overview, results, suggest } from "./read.ts";
 import { IDEA_STATUSES } from "./schema.ts";
 import type { AssetTerm, Idea, Playlist, Step } from "./schema.ts";
 import { librarySite } from "./serve.ts";
-import { DEFAULT_KIT, DEFAULT_LIBRARY, DEFAULT_SITE, buildSite } from "./site.ts";
+import { DEFAULT_EPISODES, DEFAULT_KIT, DEFAULT_LIBRARY, DEFAULT_SITE, buildSite } from "./site.ts";
 import { startConcept } from "./start.ts";
 import { DEFAULT_DATA, REPO, readJson, today } from "./store.ts";
 import { sessionUsage } from "./usage.ts";
@@ -72,7 +72,7 @@ try {
     allowPositionals: true,
     options: {
       data: { type: "string", default: DEFAULT_DATA }, site: { type: "string", default: DEFAULT_SITE }, kit: { type: "string", default: DEFAULT_KIT },
-      library: { type: "string", default: DEFAULT_LIBRARY }, port: { type: "string", default: "8795" },
+      library: { type: "string", default: DEFAULT_LIBRARY }, episodes: { type: "string", default: DEFAULT_EPISODES }, port: { type: "string", default: "8795" },
       session: { type: "string" }, since: { type: "string" }, said: { type: "string", default: "" }, why: { type: "string", default: "" },
       script: { type: "string" }, assets: { type: "string" },
     },
@@ -141,13 +141,13 @@ try {
     }
     case "init": { const made = init(data); console.log(made.length ? `Made ${made.join(", ")}` : "Nothing was missing"); break; }
     case "site": {
-      const { pages, notOurs } = buildSite({ data, site: values.site, kit: values.kit, library: values.library });
+      const { pages, notOurs } = buildSite({ data, site: values.site, kit: values.kit, library: values.library, episodes: values.episodes });
       console.log(`Built ${pages} pages. Open ${values.site}/index.html`);
       for (const file of notOurs) console.log(`Left alone, because this script didn't make it: ${file}`);
       break;
     }
     case "serve":
-      librarySite({ data, site: values.site, kit: values.kit, library: values.library })
+      librarySite({ data, site: values.site, kit: values.kit, library: values.library, episodes: values.episodes })
         .on("error", (error: NodeJS.ErrnoException) => { console.error(error.code === "EADDRINUSE" ? `Port ${values.port} is busy. Something else is already using it` : error.message); process.exitCode = 1; })
         .listen(Number(values.port), "127.0.0.1", () => console.log(`The site is at http://localhost:${values.port}\nPress Control-C to stop`));
       break;
