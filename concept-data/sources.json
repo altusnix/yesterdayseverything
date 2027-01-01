@@ -17,11 +17,13 @@
   {
     "author": "Robert C. Weber",
     "date": "1975-08-19",
-    "note": "Filed June 25, 1973. Compares itself with Poppen's patent",
+    "note": "Filed June 25, 1973. Compares itself with Poppen's patent. The drawing page shows the rider and board.",
     "goodFor": "Why bindings mattered",
     "score": 5,
     "scoreReason": "Says in writing what the Snurfer lacked",
-    "usedBy": [],
+    "usedBy": [
+      "the-snurfer-how-a-muskegon-toy-started-snowboarding"
+    ],
     "lastOpened": "2026-12-30",
     "problems": [],
     "title": "US Patent 3,900,204: Mono-ski",
@@ -334,12 +336,14 @@
   {
     "author": "Dimitrije Milovich",
     "date": "1974",
-    "note": "Believed to be the Winterstick patent. Not checked",
+    "note": "Believed to be the Winterstick patent. Not checked. Names Stoveken as inventor and Dimitrije Miloch as owning a part interest. The script says Milovich got patents too, so check that line.",
     "goodFor": "What Milovich claimed",
     "score": null,
     "scoreReason": "",
-    "usedBy": [],
-    "lastOpened": null,
+    "usedBy": [
+      "the-snurfer-how-a-muskegon-toy-started-snowboarding"
+    ],
+    "lastOpened": "2026-12-30",
     "problems": [
       "Patent office site said too many requests"
     ],
@@ -397,5 +401,56 @@
     "url": "https://mashf.com/hall-of-fame/sherman-sherm-poppen/",
     "type": "secondary",
     "id": "S26"
+  },
+  {
+    "author": "Howard J. Ferris",
+    "date": "1926-03-30",
+    "note": "Filed February 1, 1924. Assigned to Hunt, Helm, Ferris & Company of Harvard, Illinois. Stores advertised the Skeeboggan in December 1924, before the patent was granted. Shows a metal version and a wood version, each with a hinged handle.",
+    "goodFor": "Skeeboggan drawings and dates",
+    "score": null,
+    "scoreReason": "",
+    "usedBy": [
+      "the-snurfer-how-a-muskegon-toy-started-snowboarding"
+    ],
+    "lastOpened": "2026-12-30",
+    "problems": [],
+    "title": "US Patent 1,578,415, Coasting device",
+    "url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/1578415",
+    "type": "primary",
+    "id": "S27"
+  },
+  {
+    "author": "Darwin Smith Jr.",
+    "date": "2006-03-25",
+    "note": "The description says the blockhouse was built in 1935, burned in 1962 and was rebuilt in 1964. That would make the building at the 1968 race the rebuilt one. Not confirmed elsewhere.",
+    "goodFor": "Blockhouse history",
+    "score": null,
+    "scoreReason": "",
+    "usedBy": [
+      "the-snurfer-how-a-muskegon-toy-started-snowboarding"
+    ],
+    "lastOpened": "2026-12-30",
+    "problems": [],
+    "title": "MuskegonStateParkBlockhouse.JPG",
+    "url": "https://commons.wikimedia.org/wiki/File:MuskegonStateParkBlockhouse.JPG",
+    "type": "secondary",
+    "id": "S28"
+  },
+  {
+    "author": "Sanborn Map Company",
+    "date": "1912-11",
+    "note": "Sheet 1 shows the Hunt, Helm & Ferris & Co. factory beside the railroad, with a woodworking room. It was the company Howard Ferris assigned his 1926 patent to.",
+    "goodFor": "The company behind the Skeeboggan",
+    "score": null,
+    "scoreReason": "",
+    "usedBy": [
+      "the-snurfer-how-a-muskegon-toy-started-snowboarding"
+    ],
+    "lastOpened": "2026-12-30",
+    "problems": [],
+    "title": "Harvard, McHenry County, Illinois, November 1912",
+    "url": "https://digital.library.illinois.edu/items/b0bd6ee0-c451-0133-1d17-0050569601ca-f",
+    "type": "primary",
+    "id": "S29"
   }
 ]

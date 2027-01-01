@@ -20,7 +20,7 @@ Pick an asset if it does at least one of these:
 | `details` | Close details | Hands, tools, signs, labels |
 | `documents` | Documents | Report pages, patents, ads, headlines |
 | `then-now` | Then and now | The same place in two different times |
-| `film` | Film | Newsreels and industrial films, for movement |
+| `film` | Video | B-roll that moves: archive film, newsreels, home movies, modern filler. Every part of the script needs some |
 | `shorts` | Shorts | One surprising fact, and one map or photo that works vertically |
 
 Thumbnail images come out of these same searches. There is no separate hero search.

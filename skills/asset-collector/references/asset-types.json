@@ -1,0 +1,238 @@
+{
+ "find": {
+  "photos": {
+   "about": "Photographs, negatives and postcards of the real thing, place or time",
+   "media": "image",
+   "look_in": [
+    "loc",
+    "commons",
+    "nara",
+    "dpla",
+    "libraries",
+    "flickr-commons"
+   ]
+  },
+  "aerial views": {
+   "about": "Aerial and satellite pictures",
+   "media": "image",
+   "look_in": [
+    "nara",
+    "nasa",
+    "usgs-aerial-photos"
+   ]
+  },
+  "maps": {
+   "about": "Maps, atlases and fire insurance maps",
+   "media": "image",
+   "look_in": [
+    "loc",
+    "usgs-topo",
+    "nara",
+    "david-rumsey"
+   ]
+  },
+  "building plans": {
+   "about": "Blueprints and architectural drawings",
+   "media": "image",
+   "look_in": [
+    "loc",
+    "nara",
+    "internet-archive"
+   ]
+  },
+  "illustrations": {
+   "about": "Drawings, paintings, engravings and posters",
+   "media": "image",
+   "look_in": [
+    "loc",
+    "met",
+    "artic",
+    "cleveland",
+    "smk",
+    "wellcome"
+   ]
+  },
+  "patents": {
+   "about": "Patent drawings and pages",
+   "media": "image",
+   "look_in": [
+    "google-patents",
+    "commons"
+   ]
+  },
+  "newspapers": {
+   "about": "Newspaper and magazine pages",
+   "media": "image",
+   "look_in": [
+    "newspapers",
+    "michigan-newspapers",
+    "internet-archive"
+   ]
+  },
+  "ads and catalogs": {
+   "about": "Advertisements, catalogs and trade cards",
+   "media": "image",
+   "look_in": [
+    "internet-archive",
+    "smithsonian-trade-literature",
+    "commons"
+   ]
+  },
+  "books and pamphlets": {
+   "about": "Books, pamphlets, broadsides, city directories and phone books",
+   "media": "image",
+   "look_in": [
+    "internet-archive",
+    "hathitrust",
+    "loc"
+   ]
+  },
+  "government records": {
+   "about": "Agency reports, laws, hearings and military or land records",
+   "media": "image",
+   "look_in": [
+    "govinfo",
+    "nara",
+    "federal-agencies"
+   ]
+  },
+  "court records": {
+   "about": "Filings, verdicts and exhibits",
+   "media": "image",
+   "look_in": [
+    "nara",
+    "govinfo",
+    "federal-agencies"
+   ]
+  },
+  "personal records": {
+   "about": "Census pages and birth, marriage or death records, for people who have died",
+   "media": "image",
+   "look_in": [
+    "nara",
+    "michigan-libraries"
+   ]
+  },
+  "letters and business papers": {
+   "about": "Letters, diaries, contracts and ledgers",
+   "media": "image",
+   "look_in": [
+    "dpla",
+    "libraries",
+    "nara"
+   ]
+  },
+  "museum objects": {
+   "about": "Artifacts, coins, stamps and medals",
+   "media": "image",
+   "look_in": [
+    "smithsonian",
+    "met",
+    "cleveland",
+    "commons"
+   ]
+  },
+  "buildings and monuments": {
+   "about": "Buildings, monuments and gravestones",
+   "media": "image",
+   "look_in": [
+    "loc",
+    "commons",
+    "nps-npgallery"
+   ]
+  },
+  "archive film": {
+   "about": "Industrial, educational and early films, and home movies",
+   "media": "film",
+   "look_in": [
+    "prelinger",
+    "loc",
+    "nara",
+    "dpla"
+   ]
+  },
+  "newsreels": {
+   "about": "Theater newsreels",
+   "media": "film",
+   "look_in": [
+    "newsreels",
+    "nara"
+   ]
+  },
+  "modern b-roll": {
+   "about": "Clips for mood and movement, marked as filler",
+   "media": "film",
+   "look_in": [
+    "pixabay",
+    "commons",
+    "free-footage"
+   ]
+  },
+  "graphics": {
+   "about": "Icons, symbols, textures and vector drawings",
+   "media": "graphics",
+   "look_in": [
+    "iconify",
+    "commons",
+    "ambientcg",
+    "pixabay"
+   ]
+  },
+  "sound effects": {
+   "about": "Doors, cars, tools, impacts, footsteps and machines",
+   "media": "sounds",
+   "look_in": [
+    "openverse",
+    "commons",
+    "bigsoundbank"
+   ]
+  },
+  "ambience": {
+   "about": "Wind, water, birds, crowds, traffic and rooms",
+   "media": "sounds",
+   "look_in": [
+    "openverse",
+    "commons",
+    "gbif",
+    "nps-sound-gallery"
+   ]
+  },
+  "archival sound": {
+   "about": "Old recordings of speeches, interviews and oral histories. Never a stand-in for a real voice we don't have",
+   "media": "sounds",
+   "look_in": [
+    "nara",
+    "dpla",
+    "commons"
+   ]
+  },
+  "social leads": {
+   "about": "Posts that lead to an owner to ask, or to the original copy",
+   "media": "any",
+   "look_in": [
+    "facebook",
+    "youtube",
+    "reddit",
+    "instagram",
+    "tiktok",
+    "pinterest",
+    "flickr"
+   ]
+  }
+ },
+ "made": {
+  "narration, captions and transcript": "video-producer",
+  "maps, motion graphics and the finished video and Shorts": "video-producer",
+  "thumbnails, titles, description, credits and chapters": "video-producer",
+  "scripts, outlines and hooks": "concept-collector",
+  "AI images": "Only when no archive picture covers the scene, and always labeled. Robyn makes Midjourney ones by hand",
+  "social posts, carousels, stories, banners, polls and ads": "Nothing makes these yet. They're made for the channel, not found",
+  "designs, slides, docs, sheets, dashboards, whiteboards, 3D builds and widgets": "Made in Claude when Robyn asks"
+ },
+ "not_allowed": {
+  "TV, news clips and broadcast video": "The rules don't allow it as footage. It can still be used to check a fact",
+  "music outside the YouTube Audio Library or a licensed service": "The music rule. Music is chosen in the video step",
+  "AI faces or voices of real people": "The rules don't allow it, apart from the narration in Robyn's own cloned voice",
+  "paid libraries, such as Epidemic Sound, Artlist and Soundstripe": "Only if Robyn subscribes"
+ }
+}

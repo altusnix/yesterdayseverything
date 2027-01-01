@@ -8,7 +8,7 @@ COLORS = ":root{" + "".join(f"--{k}:{v};" for k, v in THEME.items()) + "}"
 MARKS = {"use": "Free to use", "check": "Check first"}
 STATES = {"new": "New", "seen": "Seen before", "saved": "Already saved", "passed": "Passed"}
 FITS = {"proves": "Proves the story", "scene": "Sets the scene", "off": "Off topic"}
-MIME = {".jpg": "jpeg", ".png": "png", ".gif": "gif", ".webp": "webp"}
+MIME = {".jpg": "jpeg", ".png": "png", ".gif": "gif", ".webp": "webp", ".svg": "svg+xml"}
 
 CSS = """
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -126,7 +126,7 @@ def card(r, folder, reasons):
     def note(label, words):
         return f'<p class="meta" style="margin:0"><strong>{label}:</strong> {esc(words)}</p>' if words else ""
 
-    aim = note("Looking for", how.get("shows")) + note("Supports", how.get("fact")) + note("Avoid", "; ".join(how.get("avoid") or []))
+    aim = note("Looking for", how.get("shows")) + note("A good result", how.get("good") or how.get("look_for")) + note("Rules it out", how.get("not")) + note("Supports", how.get("fact")) + note("Avoid", "; ".join(how.get("avoid") or []))
     notes = aim + f'<p class="meta" style="margin:0"><strong>Relevance:</strong> {esc(r["fit_why"])}</p>' if r.get("fit_why") else aim
     if r.get("keywords"):
         notes += f'<p class="meta" style="margin:0"><strong>Keywords:</strong> {esc(", ".join(r["keywords"]))}</p>'
@@ -145,9 +145,9 @@ def card(r, folder, reasons):
 <div class="pic"><b class="no">{r['n']}</b>{pic}</div><div class="body">
 <div class="t">{link(r['url'], r['title'])}</div>
 <div class="meta">{esc(' · '.join(x for x in (r['date'], r['collection'], size) if x))}</div>
-<div class="tags">{fit_tag(r)}<span class="tag">{esc(r.get('type') or 'Type not set')}</span><span class="tag {esc(r['status'])}">{MARKS[r['status']]}</span><span class="tag">{STATES[r['state']]}</span></div>
+<div class="tags">{fit_tag(r)}<span class="tag">{esc(r.get('type') or 'Type not set')}</span><span class="tag {esc(r['status'])}">{MARKS[r['status']]}</span>{"<span class='tag'>US only</span>" if r.get("us_only") else ""}<span class="tag">{STATES[r['state']]}</span></div>
 <div class="meta"><strong>Suggested use:</strong> {esc(', '.join(r['uses']))}</div>{notes}
-<details><summary>Rights and search data</summary><ul><li>Rights wording: {esc(r['rights'] or 'none in the search result')}</li><li>Why: {esc(r['why'])}</li>
+<details><summary>Rights and search data</summary><ul><li>Rights wording: {esc(r['rights'] or 'none in the search result')}</li><li>Why: {esc(r['why'])}</li>{"<li>Site terms: " + esc(r["terms"]) + "</li>" if r.get("terms") else ""}
 <li>Search term: {esc(how['term'])}</li><li>Keyword: {esc(how['keyword'])}</li><li>Added word: {esc(how['added'] or 'none')}</li><li>Filters: {esc(how['filters'])}</li>
 <li>Archive: {esc(how['archive'])}, result {esc(how['position'] or 'from guided search')}</li>{more and '<li>Also found by:<ul>' + more + '</ul></li>'}</ul></details>{choose}</div></article>"""
 
@@ -186,12 +186,13 @@ def write(path, run, stats, ready, shots, uses, reasons, root):
         return f'<label>{label} <select id="{name}"><option value="">All</option>' + "".join(
             f'<option value="{esc(v)}">{esc(t)}</option>' for v, t in options) + "</select></label>"
 
+    left = f"<p class=\"small\">Not finished. {len(run['todo'])} searches are left.</p>" if run.get("todo") else ""
     empty = f" Still empty: {', '.join(ready['empty'])}." if ready["empty"] else ""
     thumbs = "Thumbnail images: " + ", ".join(f"No. {n}" for n in ready["thumbs"]) + "." if ready["thumbs"] else "No thumbnail image marked yet."
     problems = [p for p in run["problems"] if "nothing found" not in p]
     page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(run['episode'])}: picture board</title><style>{COLORS}{CSS}</style></head><body>
-<header>{logo(root, 'white')}<div><h1>{esc(run['episode'])}</h1><p>{esc(c.get('story') or c.get('fact', ''))}</p><p class="small">{esc(run['playlist'])}, searched {esc(run['at'][:10])}</p></div></header>
+<header>{logo(root, 'white')}<div><h1>{esc(run['episode'])}</h1><p>{esc(c.get('story') or c.get('fact', ''))}</p><p class="small">{esc(run['playlist'])}, searched {esc(run['at'][:10])}</p>{left}</div></header>
 <div class="ready"><strong>{esc(ready['call'])}.</strong> {ready['filled']} of 8 shot types filled.{esc(empty)} {esc(thumbs)} {esc(ready['assets'])}</div>
 <main><div class="tools">{pick('use', 'Suggested use', [(u, u) for u in uses])}{pick('rights', 'Rights', MARKS.items())}{pick('state', 'Status', STATES.items())}{pick('fit', 'Relevance', FITS.items())}{pick('type', 'Asset type', [(t, t) for t in sorted({r.get('type') for r in run['results'] if r.get('type')})])}</div>
 {sections}<section><h2>Search stats</h2><p class="lede">{"This is an early run, so the sample is small. " if stats['runs'] < 5 else ""}The same numbers are in the two spreadsheet files in Search history.</p>

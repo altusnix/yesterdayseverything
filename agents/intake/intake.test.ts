@@ -181,6 +181,10 @@ test("assets are read fresh, matched by concept, file name or episode title, and
   assert.equal((await go({ confirm: ["Images/seven.jpg"] })).assets.use.length, 4);
   assert.deepEqual((await go()).changed, [], "the confirmation is kept");
   await assert.rejects(go({ confirm: ["Images/four.jpg"] }), /was saved for/);
+  saveAssets([...ours, ...theirs, entry("Images/shared.jpg", { concept: other.slug, also_for: [SLUG] }), entry("Images/seven.jpg", { episode: "Old name" })]);
+  assert.ok((await go()).assets.use.some((e) => e.file === "Images/shared.jpg"), "one copy serves both concepts");
+  saveAssets([...ours, ...theirs, entry("Images/seven.jpg", { episode: "Old name" })]);
+  await go();
   await assert.rejects(go({ confirm: ["Images/nope.jpg"] }), /Not in/);
 
   saveAssets([...ours, entry("Images/new.jpg", { concept: SLUG }), entry("Images/seven.jpg", { episode: "Old name" })]);

@@ -6,64 +6,23 @@ import json
 import os
 import re
 import struct
-import subprocess
-import time
+import time  # noqa: F401
 import urllib.parse
 
-AGENT = "archive-asset-collector/1.0"
-_last = {}
-
-
-class ArchiveError(Exception):
-    pass
-
-
-class NoKey(ArchiveError):
-    """The archive needs a free key that isn't in .env yet."""
-
-
-def fetch(url, group="", gap=0.0, timeout=60, binary=False, part=None, retry=True, header=""):
-    """GET with curl. `gap` is the least number of seconds between calls in one group. `part` is a byte range, like (0, 999)."""
-    url = urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]")
-    wait = _last.get(group, 0) + gap - time.time()
-    if gap and wait > 0:
-        time.sleep(wait)
-    _last[group] = time.time()
-    done = subprocess.run(
-        ["curl", "-sSL", "--proto", "=https,http", "--max-time", str(timeout), "-A", AGENT,
-         *(["-r", f"{part[0]}-{part[1]}"] if part else []), *(["-H", "@-"] if header else []),
-         "-w", "\n%{http_code} %header{retry-after}", "--", url],
-        input=header.encode(), capture_output=True)  # a key sent as a header goes in quietly, not on the command line
-    if done.returncode in (52, 56, 92) and retry:  # the connection dropped partway
-        time.sleep(5)
-        return fetch(url, group, gap, timeout, binary, part, False, header)
-    if done.returncode:
-        raise ArchiveError(done.stderr.decode("utf-8", "replace").strip()[:200] or "no answer")
-    body, _, tail = done.stdout.rpartition(b"\n")
-    code, _, later = tail.decode("ascii", "replace").partition(" ")
-    if code in ("429", "502", "503", "504") and retry:  # busy: wait as long as it asks, once
-        wait = int(later) if later.strip().isdigit() else 10
-        if wait <= 90:
-            time.sleep(wait + 1)
-            return fetch(url, group, gap, timeout, binary, part, False, header)
-    if code not in ("200", "206"):
-        raise ArchiveError(f"HTTP {code}" + (", too many requests. Try again later" if code == "429" else ""))
-    return body if binary else body.decode("utf-8", "replace")
+from net import ArchiveError, Blocked, Busy, NoKey, fetch  # noqa: F401  (the other files and the tests use these from here)
 
 
 def fetch_json(url, **kw):
-    for last in (False, True):
-        try:
-            data = json.loads(fetch(url, **kw))
-        except json.JSONDecodeError:
-            raise ArchiveError("the archive sent a page instead of results, so it may be busy or blocking")
-        # Commons reports "too busy" as a normal answer. Without this it would count as finding nothing.
-        problem = data.get("error") if isinstance(data, dict) else None
-        if not problem:
-            return data
-        if last:
-            raise ArchiveError(text(problem.get("info") if isinstance(problem, dict) else problem)[:160])
-        time.sleep(10)
+    try:
+        data = json.loads(fetch(url, **kw))
+    except json.JSONDecodeError:
+        raise ArchiveError("the archive sent a page instead of results, so it may be busy or blocking")
+    # Commons reports "too busy" as a normal answer. Without this it would count as finding nothing.
+    problem = data.get("error") if isinstance(data, dict) else None
+    if problem:
+        said = text(problem.get("info") or problem.get("message") if isinstance(problem, dict) else problem)[:160]
+        raise (Busy if re.search(r"too busy|overload|try again|timed? ?out|ratelimit|maxlag", said + str(problem), re.I) else ArchiveError)(said or "the archive reported a problem")
+    return data
 
 
 def query(base, **params):
@@ -94,53 +53,100 @@ def year_of(value):
 
 # --- Rights -----------------------------------------------------------------
 
-def public_domain_before(today=None):
-    """US works published before this year are public domain. 2026 gives 1931."""
-    return (today or datetime.date.today()).year - 95
+def public_domain_before(today=None, kind=""):
+    """US works published before this year are public domain. 2026 gives 1931. Sound recordings take 100 years, so 2026 gives 1926."""
+    return (today or datetime.date.today()).year - (100 if kind == "sound" else 95)
 
 
+# Read in this order, before any "free" wording. A label can say free while the site's own terms say no.
 SKIP = [
-    (r"\bnon-?commercial|\b(by-)?nc(-|\b)", "noncommercial only"),
-    (r"no-?\s?deriv|\bnd\b|-nd(-|\b)", "no changes allowed"),
+    (r"\bnon-?\s?commercial|(by|cc|sa|noc)[- ]nc\b|^nc\b|not[- ]for[- ]profit use|uso no comercial|uso não comercial|sin fines comerciales|nicht-?\s?kommerziell"
+     r"|(ikke|icke)-?\s?kommersiell|niet-?\s?commerciee?l|usage non commercial|非営利|非商用", "noncommercial only"),
+    (r"\bcommercial (use|uses|purposes?|reproduction|publication)\b[^.;]{0,60}\b(not (be )?(permitted|allowed)|prohibited|forbidden|requires? (a |an |prior |written |our )*(permission|license|fee|consent))"
+     r"|\b(not|never)\b(?![^.;]{0,50}\b(need|require|restrict|charge))[^.;]{0,50}\b(for|any) (any )?commercial (use|uses|purposes?|reproduction|publication)\b", "commercial use isn't allowed"),
+    (r"\b(personal|private|educational|education|research|scholarly|classroom|study)\b[^.;]{0,50}\b(use|uses|purposes?) only\b|\bonly for (your )?(personal|private|educational|research|scholarly)\b",
+     "personal or educational use only"),
+    (r"no-?\s?deriv|(by|nc|sa|cc)[- ]nd\b|^nd\b", "no changes allowed"),
     (r"editorial use only", "editorial use only"),
-    (r"all rights reserved", "all rights reserved"),
-    (r"rightsstatements\.org/\w+/inc", "in copyright"),
+    (r"all rights reserved|todos los derechos reservados|todos os direitos reservados|tous droits réservés|alle rechte vorbehalten|alla rättigheter förbehåll|alle rettigheter|無断転載", "all rights reserved"),
+    (r"rightsstatements\.org/\w+/inc|著作権あり|copyright bekend|urheberrechtsschutz 1\.0", "in copyright"),
+    (r"rightsstatements\.org/\w+/noc-cr|no copyright - contractual", "a contract limits its use"),
 ]
-USE = r"public\s?domain|\bcc0\b|no known (copyright )?restriction|no known copyright|publicdomain/(mark|zero)|\bpd-|u\.?s\.? government work|rightsstatements\.org/\w+/(noc-us|nkc)\b"
-DOUBT = r"not (in the )?public domain|may be (restricted|protected)|might be|rights status not evaluated|unless otherwise|except"
-LICENSED = r"\bcc[ -]by|creativecommons\.org/licenses/by"
+EITHER = r"\bcommercial (and|or|and/or) non-?\s?commercial\b|\bnon-?\s?commercial (and|or|and/or) commercial\b"  # allows both
+US_ONLY = r"rightsstatements\.org/\w+/noc-us|no copyright - united states|public domain in the (u\.?s\b|united states)"
+USE = (r"public\s?domain|\bcc0\b|no known (copyright )?restriction|no known copyright|publicdomain/(mark|zero)|\bpd-|#pdmark\b|u\.?s\.? government work|rightsstatements\.org/\w+/(noc-us|nkc)\b"
+       r"|\bno copyright\b|dom[ií]nio p[uú]blico|domaine public|gemeinfrei|publiek domein|offentlig(t)? domæne|falt i det fri|ingen kendte (ophavsretlige )?(begrænsninger|restriktioner)|inga kända (upphovsrättsliga )?restriktioner"
+       r"|パブリック・?ドメイン|著作権なし|著作権保護期間満了|保護期間満了")
+DOUBT = (r"not (in the )?public domain|may be (restricted|protected)|might be|unless otherwise|except|permission (is |may be )?(required|needed)|with permission|\bno (es|está en) (el |de )?dominio"
+         r"|other known legal restrictions")
+IN_COPYRIGHT = r"(?<!not )(?<!longer )(?<!may be )(?<!might be )(?<!still be )\bin copyright\b"
+LICENSED = r"\bcc[ -]by|creativecommons\.org/licenses/by|license#by\b"
+UNKNOWN = r"rightsstatements\.org/\w+/(und|cne)\b|rights? (are |is |status )?unknown|copyright undetermined|undetermined|(copyright|rights status) not evaluated|status unknown"
 
 
-def judge(rights, year=None, today=None):
+LOC_FILMS = "not aware of any u.s. copyright or other restrictions in the vast majority of motion pictures in these collections"
+
+
+def judge(rights, year=None, today=None, kind=""):
     """Turn an archive's own wording into use, check or skip, with the reason."""
     words = text(rights).lower()
+    plain = re.sub(EITHER, "any purpose", words)
+    if LOC_FILMS in words:  # one notice on every film, which warns about a few rare ones
+        return "check", "the Library knows of no limits on most of these films, so check this film's own notes and date"
     for pattern, why in SKIP:
-        if re.search(pattern, words):
+        if re.search(pattern, plain):
             return "skip", why
-    if re.search(USE, words) and not re.search(DOUBT, words):
-        return "use", "the archive marks it free to use"
-    if re.search(LICENSED, words):
-        return "check", "commercial use allowed with credit"
-    if re.search(r"rights? (are |is )?unknown|undetermined|copyright not evaluated", words):
+    copyrighted, free, licensed = re.search(IN_COPYRIGHT, words), re.search(USE, words), re.search(LICENSED, words)
+    if copyrighted and not free and not licensed:
+        return "skip", "in copyright"
+    if re.search(UNKNOWN, words):
         return "skip", "rights unknown"
+    if free and licensed:
+        return "check", "its label names both a license and the public domain, so open the item page"
+    if free and not copyrighted and not re.search(DOUBT, words):
+        return "use", "free to use in the US. Other countries can differ" if us_only(words) else "the archive marks it free to use"
+    if licensed:
+        return "check", "commercial use allowed with credit"
+    if plain != words:
+        return "check", "the library allows any use of its scan, but confirm nobody else holds the copyright"
     if not words:
         return "check", "no rights line in the search result, so open the item page"
-    if year and year < public_domain_before(today):
+    if year and year < public_domain_before(today, kind):
         return "check", f"dated {year}, but confirm it was published then"
     return "check", "rights wording is unclear"
 
 
+def us_only(rights):
+    return bool(re.search(US_ONLY, text(rights).lower()))
+
+
 def item(archive, key, **f):
+    """One find. `terms` is the site's own terms of use, judged along with the item's rights line. `manifest` is where to look up its full file."""
     kind = f.get("kind", "image")
     year = year_of(f.get("date"))
-    status, why = f.pop("verdict", None) or judge(f.get("rights"), year)
+    status, why = f.pop("verdict", None) or judge([f.get("rights"), f.get("terms")], year, kind=kind)
     return {
         "uid": f"{archive}:{key}", "archive": archive, "title": text(f.get("title"))[:240] or "Untitled",
         "creator": text(f.get("creator"))[:200], "date": re.sub(r"^(\d{4})-01-01(T.*)?$", r"\1", text(f.get("date"))[:80]), "year": year,
         "collection": text(f.get("collection"))[:200], "url": https(f.get("url")), "thumb": https(f.get("thumb")),
         "file": https(f.get("file")), "width": int(f.get("width") or 0), "height": int(f.get("height") or 0),
         "seconds": round(float(f.get("seconds") or 0)), "kind": kind, "rights": text(f.get("rights"))[:1200], "status": status, "why": why,
+        **({"us_only": True} if status == "use" and us_only(f.get("rights")) else {}), **{k: text(f[k])[:1200] for k in ("terms", "manifest") if f.get(k)},
     }
+
+
+def phrase(value):
+    """Words as one exact phrase."""
+    return '"' + re.sub(r'["\\]', " ", str(value)).strip() + '"'
+
+
+def every(value):
+    """A field or filter's values as a list. A plan can give one or several."""
+    return [str(v) for v in (value if isinstance(value, (list, tuple)) else [value])]
+
+
+def joined(parts, op=" AND "):
+    return op.join(p for p in parts if p)
 
 
 def measure(data, more=None):
@@ -183,7 +189,6 @@ def measure(data, more=None):
 
 KINDS = {"image": "image", "film": "video", "graphics": "graphic", "sounds": "sound"}
 COMMONS_TYPES = {"image": "bitmap", "film": "video", "graphics": "drawing", "sounds": "audio"}
-LOC_GAP = 3.3  # keeps under 20 a minute
 
 
 def loc_file(resources):
@@ -211,7 +216,7 @@ def loc_file(resources):
     if master[0]:  # the archive doesn't list the size of its master scans, so read it from the file
         try:
             def read(start, end):
-                return fetch(master[0], group="tile", gap=0.3, timeout=30, binary=True, part=(start, end))
+                return fetch(master[0], timeout=30, binary=True, part=(start, end))
 
             w, h = measure(read(0, 4095), read)
             if w * h > best[1] * best[2]:
@@ -243,11 +248,16 @@ def loc_collection(rec, row):
 
 def loc_item(row):
     """Search results leave out the rights line, so read the item's own page."""
-    page = fetch_json(query(https(row["id"]).split("?")[0], fo="json"), group="loc", gap=LOC_GAP)
+    try:
+        page = fetch_json(query(https(row["id"]).split("?")[0], fo="json"))
+    except Busy:  # keep the find, and say what's missing
+        return item("loc", https(row["id"]).rstrip("/").split("/")[-1], title=row.get("title"), creator=row.get("contributor"), date=row.get("date"),
+                    collection=loc_collection({}, row), url=row["id"], thumb=preview(row.get("image_url")), file=preview(row.get("image_url")),
+                    verdict=("check", "its page was too busy to read, so open it for the rights line"))
     rec = page.get("item") or {}
     url, w, h, kind, medium = loc_file(page.get("resources"))
     images = row.get("image_url") or rec.get("image_url")
-    rights = rec.get("rights_information") or rec.get("rights_advisory") or rec.get("rights") or row.get("rights")
+    rights = [r for r in (rec.get("rights_information"), rec.get("rights_advisory")) if r] or rec.get("rights") or row.get("rights")
     return item(
         "loc", https(row["id"]).rstrip("/").split("/")[-1], title=row.get("title") or rec.get("title"),
         creator=rec.get("contributor_names") or row.get("contributor"), date=row.get("date") or rec.get("date"),
@@ -256,27 +266,40 @@ def loc_item(row):
         width=w, height=h, kind=kind, rights=rights)
 
 
-def search_loc(term, limit, years=None, want="image"):
+def loc_facets(filters, *fixed):
+    """The Library's own filter list: name:value pairs, joined with a |."""
+    return "|".join([*fixed, *(f"{k}:{v.lower()}" for k, vs in (filters or {}).items() if k not in ("collection", "format") for v in every(vs))]) or None
+
+
+def search_loc(term, limit, years=None, want="image", fields=None, filters=None):
+    filters = filters or {}
     film, dates = want == "film", f"{years[0]}/{years[1]}" if years else None
     # Early and historic films. The wider film search is mostly recent talks and interviews with living people.
-    urls = ["https://www.loc.gov/collections/national-screening-room/"] if film else ["https://www.loc.gov/photos/"]
-    if not film and re.search(r"\b(map|chart|plan|bird)", term, re.I):
-        urls.insert(0, "https://www.loc.gov/maps/")
-        term = re.sub(r"\s*\bmaps?\b\s*", " ", term, flags=re.I).strip() or term
+    if film:
+        urls = ["https://www.loc.gov/collections/national-screening-room/"]
+    elif filters.get("collection"):
+        urls = [f"https://www.loc.gov/collections/{c}/" for c in every(filters["collection"])]
+    elif filters.get("format"):
+        urls = [f"https://www.loc.gov/{f}/" for f in every(filters["format"])]
+    else:
+        urls = ["https://www.loc.gov/photos/"]
+        if re.search(r"\b(map|chart|plan|bird)", term, re.I):
+            urls.insert(0, "https://www.loc.gov/maps/")
+            term = re.sub(r"\s*\bmaps?\b\s*", " ", term, flags=re.I).strip() or term
     rows = []
     for u in urls:
-        data = fetch_json(query(u, q=term, fo="json", c=limit, at="results", dates=dates,
-                                fa=None if film else "online-format:image"), group="loc", gap=LOC_GAP)
+        fixed = [] if film or "online-format" in filters else ["online-format:image"]
+        data = fetch_json(query(u, q=term, fo="json", c=limit, at="results", dates=dates, fa=loc_facets(filters, *fixed)))
         rows.append([r for r in data.get("results") or [] if "/item/" in str(r.get("id"))
                      and "afc2001001" not in str(r.get("id"))])  # family photos of veterans, who may be living
     mixed = [r for pair in itertools.zip_longest(*rows) for r in pair if r]  # so maps and photos both get in
     return [loc_item(r) for r in mixed[:limit]]
 
 
-def search_newspapers(term, limit, years=None, want="image"):
+def search_newspapers(term, limit, years=None, want="image", fields=None, filters=None):
     data = fetch_json(query(
         "https://www.loc.gov/collections/chronicling-america/", q=term, fo="json", c=limit, at="results",
-        dates=f"{years[0]}/{years[1]}" if years else None), group="loc", gap=LOC_GAP)
+        dates=f"{years[0]}/{years[1]}" if years else None, fa=loc_facets(filters)))
     out = []
     for r in (data.get("results") or [])[:limit]:
         thumb = preview(r.get("image_url"))
@@ -295,11 +318,11 @@ def search_newspapers(term, limit, years=None, want="image"):
     return out
 
 
-def search_nasa(term, limit, years=None, want="image"):
+def search_nasa(term, limit, years=None, want="image", fields=None, filters=None):
     plain = want == "image"
     data = fetch_json(query(
         "https://images-api.nasa.gov/search", q=term, media_type={"film": "video", "sounds": "audio"}.get(want, "image"),
-        year_start=years[0] if years else None, year_end=years[1] if years else None), group="nasa", gap=0.5)
+        year_start=years[0] if years else None, year_end=years[1] if years else None, page_size=max(10, limit), **(fields or {}), **(filters or {})), gap=0.5)
     out = []
     for r in (data.get("collection", {}).get("items") or [])[:limit]:
         d = (r.get("data") or [{}])[0]
@@ -317,10 +340,10 @@ def search_nasa(term, limit, years=None, want="image"):
     return out
 
 
-def search_smithsonian(term, limit, years=None, want="image"):
+def search_smithsonian(term, limit, years=None, want="image", fields=None, filters=None):
     key = setting("DATA_GOV_API_KEY") or "DEMO_KEY"
     data = fetch_json(query("https://api.si.edu/openaccess/api/v1.0/search", api_key=key, rows=limit * 3,
-                            q=f'{term} AND online_media_type:"Images"'), group="si", gap=1)
+                            q=joined([term, 'online_media_type:"Images"', 'media_usage:"CC0"', *(f"{k}:{phrase(v)}" for k, vs in {**(fields or {}), **(filters or {})}.items() for v in every(vs))])), gap=1)
     out = []
     for r in data.get("response", {}).get("rows") or []:
         c = r.get("content") or {}
@@ -343,11 +366,22 @@ def search_smithsonian(term, limit, years=None, want="image"):
     return out[:limit]
 
 
-def search_commons(term, limit, years=None, want="image"):
+GALLICA = r"gallica|bibliothèque nationale de france|\bbnf\b"
+
+
+def commons_words(term, want, fields, filters):
+    """Wikimedia's own search words: intitle:"boat" incategory:"Snowboards" haswbstatement:P275=Q6938433"""
+    parts = [term, *(f"{k}:{phrase(v)}" for k, vs in (fields or {}).items() for v in every(vs))]
+    for k, vs in (filters or {}).items():
+        parts.append(f"{k}:" + "|".join(every(vs)) if k == "haswbstatement" else f"{k}:{phrase(' '.join(every(vs)))}")
+    return " ".join([*parts, f"filetype:{COMMONS_TYPES[want]}"])
+
+
+def search_commons(term, limit, years=None, want="image", fields=None, filters=None):
     data = fetch_json(query(
         "https://commons.wikimedia.org/w/api.php", action="query", format="json", generator="search",
-        gsrsearch=f"{term} filetype:{COMMONS_TYPES[want]}", gsrnamespace=6, gsrlimit=limit,
-        prop="imageinfo", iiprop="url|size|mime|extmetadata", iiurlwidth=640), group="commons", gap=1)
+        gsrsearch=commons_words(term, want, fields, filters), gsrnamespace=6, gsrlimit=limit,
+        prop="imageinfo", iiprop="url|size|mime|extmetadata", iiurlwidth=640), gap=1)
     out = []
     pages = sorted((data.get("query", {}).get("pages") or {}).values(), key=lambda p: p.get("index", 0))
     for p in pages:
@@ -358,11 +392,13 @@ def search_commons(term, limit, years=None, want="image"):
             continue
         rights = "; ".join(dict.fromkeys(filter(None, (
             meta.get("LicenseShortName"), meta.get("UsageTerms"), meta.get("LicenseUrl")))))
+        paris = re.search(GALLICA, " ".join([meta.get("Credit", ""), meta.get("Artist", ""), meta.get("Categories", "")]), re.I) and judge(rights)[0] == "use"
         out.append(item(
             "commons", p.get("pageid"), title=re.sub(r"^File:|\.\w+$", "", p.get("title", "")), creator=meta.get("Artist"),
             date=date, collection="Wikimedia Commons" + (f", {meta['Credit'][:100]}" if meta.get("Credit") else ""),
             url=i.get("descriptionurl"), thumb=i.get("thumburl"), file=i.get("url"), width=i.get("width"),
-            height=i.get("height"), seconds=i.get("duration"), kind=KINDS[want], rights=rights))
+            height=i.get("height"), seconds=i.get("duration"), kind=KINDS[want], rights=rights,
+            verdict=("check", "the scan is from Gallica, and the French national library charges for commercial use. Look for another copy") if paris else None))
     return out
 
 
@@ -373,12 +409,12 @@ def key_for(name, service):
     return key
 
 
-def search_dpla(term, limit, years=None, want="image"):
+def search_dpla(term, limit, years=None, want="image", fields=None, filters=None):
     """Records from thousands of US libraries. The full-size file usually stays on the holding library's own page."""
     data = fetch_json(query("https://api.dp.la/v2/items", **{
         "q": term, "page_size": limit, "sourceResource.type": '"moving image"' if want == "film" else "sound" if want == "sounds" else "image",
         "sourceResource.date.after": years[0] if years else None, "sourceResource.date.before": years[1] if years else None,
-        "api_key": key_for("DPLA_API_KEY", "DPLA")}), group="dpla", gap=0.5)
+        **(fields or {}), **(filters or {}), "api_key": key_for("DPLA_API_KEY", "DPLA")}), gap=0.5)
     out = []
     for d in (data.get("docs") or [])[:limit]:
         about = d.get("sourceResource") or {}
@@ -398,31 +434,33 @@ def search_dpla(term, limit, years=None, want="image"):
     return out
 
 
-def search_dvids(term, limit, years=None, want="image"):
+def search_dvids(term, limit, years=None, want="image", fields=None, filters=None):
     """Military and Coast Guard photos and film."""
     data = fetch_json(query("https://api.dvidshub.net/search", **{
         "q": term, "type[]": {"film": "video", "graphics": "graphics"}.get(want, "image"), "max_results": limit, "sort": "score", "thumb_width": 640,
         "from_date": f"{years[0]}-01-01T00:00:00Z" if years else None, "to_date": f"{years[1]}-12-31T23:59:59Z" if years else None,
-        "api_key": key_for("DVIDS_API_KEY", "DVIDS")}), group="dvids", gap=0.5)
+        **{"keywords[]" if k == "keywords" else k: v for k, v in {**(fields or {}), **(filters or {})}.items()},
+        "api_key": key_for("DVIDS_API_KEY", "DVIDS")}), gap=0.5)
     out = []
     for d in (data.get("results") or [])[:limit]:
         credit = text(d.get("credit"))
         out.append(item(
             "dvids", d.get("id"), title=d.get("title"), creator=credit, date=str(d.get("date") or "")[:10],
-            collection=", ".join(x for x in ("DVIDS", text(d.get("unit_name"))) if x), url=d.get("url"), thumb=d.get("thumbnail"),
-            width=d.get("width"), height=d.get("height"), seconds=d.get("duration"), kind=KINDS[want],
+            collection=", ".join(x for x in ("DVIDS", text(d.get("unit_name"))) if x),
+            url=d.get("url") or (f"https://www.dvidshub.net/graphic/{str(d.get('id')).split(':')[-1]}" if want == "graphics" else ""),  # graphics come with no page link
+            thumb=d.get("thumbnail"), file=d.get("source_file") if want == "graphics" else "", width=d.get("width"), height=d.get("height"), seconds=d.get("duration"), kind=KINDS[want],
             rights="DVIDS: in the public domain unless other copyright status is indicated. Credit: " + (credit or "not listed"),
             verdict=("check", "someone outside the government supplied it, so ask them" if re.search("courtesy", credit, re.I) else
                      "public domain unless its page says otherwise. Check the page, the people shown and any logos")))
     return out
 
 
-def search_pixabay(term, limit, years=None, want="image"):
+def search_pixabay(term, limit, years=None, want="image", fields=None, filters=None):
     """Modern filler and graphics. Nothing here is historical, and some of it is AI-made."""
     film, vector = want == "film", want == "graphics"
     data = fetch_json(query("https://pixabay.com/api/videos/" if film else "https://pixabay.com/api/", q=term[:100], per_page=max(3, limit),
-                            image_type=None if film else "vector" if vector else "photo", video_type="film" if film else None, safesearch="true",
-                            key=key_for("PIXABAY_API_KEY", "Pixabay")), group="pixabay", gap=1)
+                            image_type=None if film else "vector" if vector else "photo", video_type="film" if film else None, safesearch="true", **(filters or {}),
+                            key=key_for("PIXABAY_API_KEY", "Pixabay")), gap=1)
     out = []
     for d in (data.get("hits") or [])[:limit]:
         sizes = [v for v in (d.get("videos") or {}).values() if v.get("url")]
@@ -439,11 +477,11 @@ def search_pixabay(term, limit, years=None, want="image"):
 NARA_TYPES = {"image": "Photographs and other Graphic Materials", "film": "Moving Images", "sounds": "Sound Recordings"}
 
 
-def search_nara(term, limit, years=None, want="image"):
+def search_nara(term, limit, years=None, want="image", fields=None, filters=None):
     """The National Archives: federal photos, maps, film and recordings."""
-    kind = "Maps and Charts" if want == "image" and re.search(r"\b(map|chart)s?\b", term, re.I) else NARA_TYPES[want]
+    kind = (filters or {}).get("typeOfMaterials") or ("Maps and Charts" if want == "image" and re.search(r"\b(map|chart)s?\b", term, re.I) else NARA_TYPES[want])
     data = fetch_json(query("https://catalog.archives.gov/api/v2/records/search", q=term, limit=limit * 2, availableOnline="true",
-                            typeOfMaterials=kind), group="nara", gap=1,
+                            startDate=years[0] if years else None, endDate=years[1] if years else None, **{**(fields or {}), **(filters or {}), "typeOfMaterials": kind}), gap=1,
                       header="Content-Type: application/json\nx-api-key: " + key_for("NARA_API_KEY", "The National Archives"))
     ends = {"image": r"\.(jpe?g|png|gif|tiff?)$", "film": r"\.(mp4|mov|mpe?g)$", "sounds": r"\.(mp3|wav|flac|ogg)$"}[want]
     out = []
@@ -469,10 +507,10 @@ def search_nara(term, limit, years=None, want="image"):
 
 def dvids_file(asset):
     """The full-size photo, or the largest MP4."""
-    d = fetch_json(query("https://api.dvidshub.net/asset", id=asset, api_key=key_for("DVIDS_API_KEY", "DVIDS")), group="dvids", gap=0.5)
+    d = fetch_json(query("https://api.dvidshub.net/asset", id=asset, api_key=key_for("DVIDS_API_KEY", "DVIDS")), gap=0.5)
     d = d.get("results") or {}
     films = [f for f in d.get("files") or [] if f.get("src") and "mp4" in str(f.get("type"))]
-    url = max(films, key=lambda f: int(f.get("size") or 0))["src"] if films else "" if asset.startswith("video") else d.get("image")
+    url = max(films, key=lambda f: int(f.get("size") or 0))["src"] if films else "" if asset.startswith("video") else d.get("image") or d.get("source_file")
     return https(url) or fail("no file on its page")
 
 
@@ -480,17 +518,25 @@ def fail(message):
     raise ArchiveError(message)
 
 
-def search_archive_org(collection, term, limit, years):
+def lucene(fields):
+    """Field searches the Internet Archive's way: title:("ore boat") AND creator:("Smith")"""
+    return joined(f"{k}:(" + " OR ".join(phrase(v) for v in every(vs)) + ")" for k, vs in (fields or {}).items())
+
+
+def ask_archive_org(q, limit, more=()):
+    data = fetch_json(query("https://archive.org/advancedsearch.php", **{
+        "q": q, "fl[]": ["identifier", "title", "date", "year", "creator", "licenseurl", "rights", *more], "rows": limit, "output": "json"}), gap=1)
+    return data.get("response", {}).get("docs") or []
+
+
+def search_archive_org(collection, term, limit, years, fields=None):
     safe = re.sub(r'[^\w\s.\'-]', " ", term)
-    q = f"collection:{collection} AND ({safe}) AND mediatype:movies"
+    q = joined([f"collection:{collection} AND ({safe}) AND mediatype:movies", lucene(fields)])
     if collection == "prelinger":
         q += " AND licenseurl:[* TO *]"  # films with no license can't be used anyway
     if years:
         q += f" AND date:[{years[0]}-01-01 TO {years[1]}-12-31]"
-    data = fetch_json(query("https://archive.org/advancedsearch.php", **{
-        "q": q, "fl[]": ["identifier", "title", "date", "year", "creator", "licenseurl", "rights"],
-        "rows": limit, "output": "json"}), group="ia", gap=1)
-    return data.get("response", {}).get("docs") or []
+    return ask_archive_org(q, limit)
 
 
 def ia_item(name, d, label, verdict=None):
@@ -501,16 +547,16 @@ def ia_item(name, d, label, verdict=None):
         rights=[d.get("licenseurl"), d.get("rights")], **({"verdict": verdict} if verdict else {}))
 
 
-def search_prelinger(term, limit, years=None, want="film"):
+def search_prelinger(term, limit, years=None, want="film", fields=None, filters=None):
     return [ia_item("prelinger", d, "Prelinger Archives, Internet Archive",
                     None if d.get("licenseurl") else ("skip", "no license on its page"))
-            for d in search_archive_org("prelinger", term, limit, years)]
+            for d in search_archive_org("prelinger", term, limit, years, fields)]
 
 
-def search_newsreels(term, limit, years=None, want="film"):
+def search_newsreels(term, limit, years=None, want="film", fields=None, filters=None):
     return [ia_item("newsreels", d, "Universal Newsreels, Internet Archive",
                     ("check", "Universal gave the copyright to the US government, but confirm this reel holds no one else's material"))
-            for d in search_archive_org("universal_newsreels", term, limit, years)]
+            for d in search_archive_org("universal_newsreels", term, limit, years, fields)]
 
 
 SEARCHES = {
@@ -529,7 +575,7 @@ HOLDS = {  # what each archive can search for
 
 def film_file(identifier):
     """The best MP4 on an Internet Archive item page."""
-    page = fetch_json("https://archive.org/metadata/" + urllib.parse.quote(identifier), group="ia", gap=1)
+    page = fetch_json("https://archive.org/metadata/" + urllib.parse.quote(identifier), gap=1)
     films = [f for f in page.get("files") or [] if str(f.get("name", "")).lower().endswith((".mp4", ".mpeg", ".mpg", ".mov"))]
     if not films:
         raise ArchiveError("no film file on its page")
@@ -539,7 +585,7 @@ def film_file(identifier):
 
 
 def nasa_file(nasa_id):
-    page = fetch_json("https://images-api.nasa.gov/asset/" + urllib.parse.quote(nasa_id), group="nasa", gap=0.5)
+    page = fetch_json("https://images-api.nasa.gov/asset/" + urllib.parse.quote(nasa_id), gap=0.5)
     urls = [i.get("href", "") for i in page.get("collection", {}).get("items") or []]
     for name in ("~orig.", "~large.", ".mp4", ".mp3", ".wav", ".jpg"):
         for u in urls:

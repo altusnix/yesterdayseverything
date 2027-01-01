@@ -6,7 +6,7 @@ import { slugify } from "../shared/backlog.ts";
 /** An entry in a playlist's rights.json. The asset-collector skill writes them, and has more fields than these. */
 export interface AssetEntry {
   file: string; title: string; rights_statement: string; confirmed_by_user: boolean; ai_generated: boolean;
-  episode?: string; concept?: string; prompt?: string; asset_type?: string;
+  episode?: string; concept?: string; /** Other concepts that share this one copy. */ also_for?: string[]; prompt?: string; asset_type?: string;
 }
 type Known = Pick<Concept, "slug" | "idea" | "title">;
 
@@ -70,7 +70,7 @@ export function sortAssets(folder: string, slug: string, concepts: readonly Know
   for (const entry of entries) {
     const owner = ownerOf(entry, concepts);
     if (!owner && !confirmed.includes(entry.file)) { result.unmatched.push(entry.file); continue; }
-    if (owner && owner !== slug) {
+    if (owner && owner !== slug && !entry.also_for?.includes(slug)) {
       if (confirmed.includes(entry.file)) throw new Error(`${entry.file} was saved for ${owner}`);
       continue;
     }
