@@ -9,6 +9,8 @@ import { defineAgent } from "../../../agents/shared/agent.ts";
 import { ROOT, loadEnv } from "../../../agents/shared/env.ts";
 import { episodeDir } from "../../../agents/shared/episode.ts";
 import { approveStoryboard, numberLines, storyboard } from "../../../agents/timeline/storyboard.ts";
+import { render } from "../../../agents/render/index.ts";
+import type { Rendered, RenderOptions } from "../../../agents/render/index.ts";
 import { narrate } from "../../../agents/voice/index.ts";
 import type { Narrated } from "../../../agents/voice/index.ts";
 import type { Shot, Storyboard } from "../../../agents/timeline/storyboard.ts";
@@ -30,6 +32,9 @@ const HELP = `Usage: videos <command>
   narrate <slug> [--draft] [--lines 1-5]
                               speak the script and time every line. Run it again to finish a stopped run
                               --draft  use the stand-in voice. --lines  try the voice on a few lines
+  render <slug> [--stills | --sample] [--look navy|torn|press]
+                              build the video and Shorts, then check them. Run it again to redo only what changed
+                              --stills  one frame of every shot. --sample  the first minute, and a time estimate
 
 For a practice run, add --root, --data, --assets and --cache with folders to use instead.`;
 
@@ -86,14 +91,25 @@ function voiceReport({ made, reused, draft, suspect, timings, listen }: Narrated
   ].join("\n");
 }
 
+function renderReport({ files, problems, draft, look, made, reused, seconds, speed }: Rendered, mode: RenderOptions["mode"]): string {
+  const minutes = (s: number) => (s < 90 ? `${Math.round(s)} seconds` : `${Math.round(s / 60)} minutes`);
+  return [
+    `${draft ? "Draft voice, not Robyn's. " : ""}Look: ${look}. Length with Shorts: ${minutes(seconds)}`,
+    ...(mode === "stills" ? [`${files.length - 1} shots drawn`] : [`${made} parts drawn, ${reused} already there`]),
+    ...(mode === "sample" && speed ? [`The whole thing should take about ${minutes(seconds * speed)} to draw`] : []),
+    ...(mode === "full" ? [problems.length ? `${problems.length} to fix` : "Passes its checks"] : []),
+    ...list("Fix these:", problems), ...list("Files:", files),
+  ].join("\n");
+}
+
 /** Everything that works on a started episode goes through here, so the pipeline switch and status are always checked. */
-const forEpisode = (name: string, slug: string, root: string, run: () => void) => defineAgent({ name, needs: "script_approved", run: async () => run() })(slug, root);
+const forEpisode = (name: string, slug: string, root: string, run: () => void | Promise<void>) => defineAgent({ name, needs: "script_approved", run: async () => run() })(slug, root);
 
 try {
   const { positionals: [command, first = "", second = ""], values } = parseArgs({
     allowPositionals: true,
     options: {
-      said: { type: "string", default: "" }, confirm: { type: "string", multiple: true, default: [] }, marks: { type: "string" }, draft: { type: "boolean", default: false }, lines: { type: "string" }, shots: { type: "string" },
+      said: { type: "string", default: "" }, confirm: { type: "string", multiple: true, default: [] }, marks: { type: "string" }, draft: { type: "boolean", default: false }, lines: { type: "string" }, shots: { type: "string" }, stills: { type: "boolean", default: false }, sample: { type: "boolean", default: false }, look: { type: "string" },
       root: { type: "string", default: ROOT }, data: { type: "string" }, assets: { type: "string", default: ASSETS }, cache: { type: "string", default: CACHE },
     },
   });
@@ -124,6 +140,12 @@ try {
       const range = /^(\d+)(?:-(\d+))?$/.exec(values.lines ?? "");
       if (values.lines && !range) throw new Error("--lines takes a number or a range, such as 1-5");
       console.log(voiceReport(narrate(root, first, { draft: values.draft, cache, lines: range ? [Number(range[1]), Number(range[2] ?? range[1])] : undefined })));
+    }),
+    render: () => forEpisode("render", first, root, async () => {
+      const mode = values.stills ? "stills" : values.sample ? "sample" : "full";
+      const made = await render(root, first, { mode, look: values.look as RenderOptions["look"], data, cache, log: console.log });
+      console.log(renderReport(made, mode));
+      if (made.problems.length) process.exitCode = 1;
     }),
     approve: () => {
       if (second !== "storyboard") throw new Error(HELP);

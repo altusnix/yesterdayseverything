@@ -21,7 +21,7 @@ The shots file is a list, in order. Each shot covers one or more whole lines fro
 | `map` | A real old map, with pins on it | `asset`, `text` for the names and one `pins` point each |
 | `drawn-map` | Showing where the story is, or moving to a new place | `map`. See Maps below |
 | `timeline`, `comparison`, `quote` | Drawn from saved facts when no picture fits | `text`, and `source` for a quote or number |
-| `opening`, `chapter`, `end` | Brand kit cards. They don't need lines | `text` for a chapter's title |
+| `opening`, `chapter`, `end` | Brand kit cards. They don't need lines. Shorts get no opening or end card | `text` for a chapter's title |
 | `gap` | No picture fits yet | `need` and `search` |
 
 `asset` is the number from `videos assets`. Labels and lengths are worked out for you, so leave them out.

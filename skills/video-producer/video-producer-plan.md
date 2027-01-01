@@ -151,7 +151,7 @@ Claude looks at every picture, then writes `storyboard.json`. Each shot has its 
 | Photo, film | The real thing, place or time |
 | Document | Patent, ad or report, with the quoted line highlighted |
 | Map | A real old map with pins |
-| Drawn map | Moving to a new state, country or part of the world. It zooms, draws routes and names places as they're said. Built, waiting on Robyn's OK of the stills |
+| Drawn map | Moving to a new state, country or part of the world. It zooms, draws routes and names places as they're said. Built. Robyn approved the style in all three looks on January 1, 2027 |
 | Timeline, comparison, quote | Drawn in code from saved facts when no picture fits |
 | Opening, chapter card, end screen | Brand kit pieces |
 
@@ -185,6 +185,7 @@ Then `videos preview <slug>` opens a local page on port 8796: narration, shots t
 **Done when:** Robyn approves a still of each part, including a proposed map style, and a 60-second sample.
 
 ### 5. Sound, full render and checks: `videos render <slug>`
+Built January 1, 2027, and tried on a made-up episode. Music and sound effects aren't added yet.
 - Mix in FFmpeg: voice, optional music ducked under it, and picked sound effects. A modern effect is never presented as an original recording.
 - Music comes from tracks Robyn downloads from YouTube Audio Library into `~/Desktop/Yesterdays Everything/Music/`, logged in a `rights.json` there. No track means no music.
 - Render chapter by chapter, join them, then add the full audio once. A failure only repeats one chapter.

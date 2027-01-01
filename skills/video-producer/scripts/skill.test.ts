@@ -30,6 +30,6 @@ test("the storyboard guide covers every shot type", () => {
 });
 test("no real concept is named in the skill or its code", () => {
   const slugs = ["active", "saved", "used"].flatMap((f) => (existsSync(join(ROOT, "concept-data/concepts", f)) ? readdirSync(join(ROOT, "concept-data/concepts", f)) : [])).filter((s) => !s.startsWith("."));
-  const files = ["skills/video-producer/SKILL.md", "skills/video-producer/scripts/videos.ts", ...["intake", "timeline", "metadata"].flatMap((d) => readdirSync(join(ROOT, "agents", d)).map((f) => `agents/${d}/${f}`))];
+  const files = ["skills/video-producer/SKILL.md", "skills/video-producer/scripts/videos.ts", ...["intake", "timeline", "metadata", "voice", "render"].flatMap((d) => readdirSync(join(ROOT, "agents", d)).map((f) => `agents/${d}/${f}`))];
   for (const file of files) for (const slug of slugs) assert.ok(!readFileSync(join(ROOT, file), "utf8").includes(slug), `${file} names ${slug}`);
 });

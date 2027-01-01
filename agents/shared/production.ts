@@ -13,6 +13,8 @@ export interface Production {
   script: { sha256: string; approvedOn: string; approval: number; said: string };
   /** Files Robyn confirmed belong to this video, when nothing else ties them to it. */
   confirmedAssets: string[];
+  /** The brand kit look its last full render used. */
+  look?: "navy" | "torn" | "press";
   /** Finished stages, each with a hash of what went into it. */
   stages: Record<string, { inputs: string; at: string }>;
   approvals: { storyboard: Said | null; video: Said | null };

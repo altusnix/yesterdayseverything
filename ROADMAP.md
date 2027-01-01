@@ -57,7 +57,8 @@ Everything else can wait.
 - [x] **You:** design the logo and banner
 - [x] **Claude:** build a localhost page for looking through the brand kit
 - [ ] **You:** make three layered thumbnail templates in Photoshop. The kit’s blanks are flat JPGs
-- [ ] **You:** design the title card, lower thirds and map style as stills. The kit has openings and labels to start from, but no map style
+- [x] **Claude:** build the map style from your map boards, in all three looks. You approved it January 1, 2027
+- [ ] **You:** design the title card and lower thirds as stills. The kit has openings and labels to start from
 - [ ] **Claude:** script the thumbnail exports from your templates
 - [ ] **Claude:** animate the title card in Remotion, during the build in section 4
 

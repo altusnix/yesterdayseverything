@@ -16,6 +16,11 @@ The skill directs, and the modules in `agents/` do the work. `video-producer-pla
 | `render/src/geo.ts` | Map views, zooms and routes. The checks and the video both use it |
 | `render/src/Map.tsx` | How maps look. Colors come from the brand kit |
 | `render/geo/make.ts` | Which lakes and rivers maps include |
+| `agents/timeline/timeline.ts` | Frame times, captions, card lengths or which look a playlist gets |
+| `agents/render/index.ts` | How the video is put together, or what's drawn again after a change |
+| `agents/render/check.ts` | What a finished video has to pass |
+| `render/src/Video.tsx`, `parts.tsx` | How each shot type, label and caption looks |
+| `render/src/draw.ts` | How Chrome and Remotion are run |
 | `agents/metadata/credits.ts` | Credits, licenses and the YouTube description |
 | `agents/voice/index.ts` | Takes, pauses, loudness or line times |
 | `agents/voice/say.ts` | How numbers, dates and money are read aloud |

@@ -103,13 +103,13 @@ function Labels({ clip }: { clip: Clip }) {
 }
 
 function Shot({ clip }: { clip: Clip }) {
-  const { width, height, tall, clear, top } = useFrame();
+  const { width, height, clear, top } = useFrame();
   if (clip.type === "chapter") return <Chapter clip={clip} />;
   if (clip.type === "quote") return <Quote clip={clip} />;
   if (clip.type === "timeline") return <Timeline clip={clip} />;
   if (clip.type === "comparison") return <Comparison clip={clip} />;
   if (clip.map) return <DrawnMap map={clip.map} />;
-  if (clip.type === "end") return <Img src={staticFile(tall ? "short.jpg" : "end.jpg")} style={{ width, height }} />;
+  if (clip.type === "end") return <Img src={staticFile("end.jpg")} style={{ width, height }} />;
   if (clip.film) {
     const whole = clip.type === "opening" || clip.fill;
     return <div style={{ position: "absolute", left: 0, right: 0, top: whole ? 0 : top, bottom: whole ? 0 : clear }}><OffthreadVideo muted src={staticFile(clip.film)} trimBefore={Math.round(clip.start * FPS)} style={{ width: "100%", height: "100%", objectFit: clip.fill ? "cover" : "contain" }} /></div>;

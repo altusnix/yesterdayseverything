@@ -6,9 +6,9 @@ argument-hint: "[link to the finished concept]"
 
 # Video producer
 
-The step after `concept-collector` and `asset-collector`. Robyn gives you a finished concept. You read it, check every picture against it, say whether everything is there, then storyboard it.
+The step after `concept-collector` and `asset-collector`. Robyn gives you a finished concept. You read it, check every picture against it, say whether everything is there, storyboard it, narrate it and build the video.
 
-It stops at the narration. Matching shots to it, rendering and thumbnails aren't built yet. Don't start them.
+It stops at a finished, checked video. Thumbnails, chapter times in the description and saving to the Videos folder aren't built yet. Don't start them.
 
 `videos <command>` below means this, with quotes kept:
 
@@ -102,9 +102,21 @@ It uses the recording of Robyn's voice at `VOICE_SAMPLE_PATH`. Without one, add 
 
 Give Robyn any lines it lists as possibly wrong. If a name sounds wrong, ask how it's said, then add it to `agents/voice/pronunciations.json`.
 
+## 9. Build the video
+
+Do these in order. Each one needs the approved storyboard and the full narration.
+
+1. Run `videos render <slug> --stills`. Open every still it lists. Look for wrong pictures, bad crops, covered words and pins in the wrong spot. Fix the shots, and get the storyboard approved again if they change.
+2. Run `videos render <slug> --sample`. It makes the first minute and says how long the whole thing will take. Give Robyn the file and the estimate, ask if it looks and sounds right, and end your turn.
+3. After Robyn's yes, run `videos render <slug>` in the background. It makes the video, each Short and their captions, then checks size, length, sound, silence, black frames and captions.
+
+Fix anything it lists, then run it again. Only the parts that changed are drawn again. A draft voice puts DRAFT on screen, so that version is never the final one.
+
+If the playlist has no look yet, ask Robyn to pick one, then add `--look navy`, `torn` or `press`.
+
 ## Picking it up later
 
-Given a link, `videos check` says if it's already started. If so, run `videos assets <slug>`, then `videos storyboard <slug>`, and carry on from the first one that isn't finished.
+Given a link, `videos check` says if it's already started. If so, run `videos assets <slug>`, then `videos storyboard <slug>`. Check the episode folder for `timings.json` (narrated) and `render.mp4` (built), and carry on from the first one that isn't finished.
 
 ## Changing this skill
 

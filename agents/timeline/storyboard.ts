@@ -105,6 +105,8 @@ function examine(shots: readonly Shot[], { lines, review, known, sources }: Load
     const covered = lines.slice(from - 1, to);
     const seconds = shot.lines ? covered.reduce((sum, l) => sum + l.seconds, 0) : 0;
     const video = covered[0]?.video ?? last?.video ?? "Video";
+    const ahead = lines[(shots.slice(i).find((s) => s.lines)?.lines?.[0] ?? 0) - 1]?.video;
+    if (shot.type === "opening" && ahead !== "Video" || shot.type === "end" && video !== "Video") say("a Short has no opening or end card");
     if (shot.lines) {
       if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from || to > lines.length) say(`lines ${from} to ${to} aren't in the script. It has ${lines.length}`);
       else {
