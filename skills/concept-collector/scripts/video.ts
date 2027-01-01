@@ -1,11 +1,12 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { bullets, copyButton, day, empty, entries, html, label, labels, link, paragraphs, plural, section, table } from "./html.ts";
-import type { Html } from "./html.ts";
+import { Html, bullets, copyButton, day, empty, entries, html, label, labels, link, paragraphs, plural, section, table } from "./html.ts";
 
 // What the video-producer skill has done with a concept. It writes record.json in the episode's folder, and the site only reads it.
 
 export const RECORD = "record.json";
+/** The storyboard, as a piece of a page with its pictures next to it. */
+const BOARD = "board";
 export interface VideoEvent { date: string; time: string; what: string }
 export interface VideoRecord {
   concept: string; episode: string; updated: string; theme: string; done: string[]; next: string;
@@ -14,7 +15,9 @@ export interface VideoRecord {
   lengths: { name: string; seconds: number; draft: boolean }[];
   pictures: { title: string; url: string; fit: string; why: string; shots: number; credit: string; rights: string }[];
   missing: string[];
-  shots: { type: string; media: string; transition: string; lines: string; shows: string; why: string }[];
+  shots: number;
+  /** Storyboard changes Robyn asked for, with the rule each one left for later storyboards. */
+  edits: { date: string; said: string; changes: string[]; rule: string | null }[];
   gaps: string[];
   music: { line: number; track: string; credit: string; why: string }[];
   /** File names inside the episode folder. */
@@ -24,21 +27,34 @@ export interface VideoRecord {
   saved: string[];
   log: VideoEvent[];
 }
-export interface Video extends VideoRecord { folder: string }
+export interface Video extends VideoRecord { folder: string; board: string | null }
 
 const recordsIn = (episodes: string | undefined): string[] =>
   episodes && existsSync(episodes) ? readdirSync(episodes, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(episodes, e.name, RECORD))).map((e) => join(episodes, e.name)).sort() : [];
-export const recordFiles = (episodes: string | undefined): string[] => recordsIn(episodes).map((dir) => join(dir, RECORD));
+export const recordFiles = (episodes: string | undefined): string[] => recordsIn(episodes).flatMap((dir) => [join(dir, RECORD), join(dir, BOARD, "page.html")]);
 
 /** One damaged record never takes the rest of the site down. */
 export const loadVideos = (episodes: string | undefined): Video[] => recordsIn(episodes).flatMap((folder) => {
-  try { return [{ ...JSON.parse(readFileSync(join(folder, RECORD), "utf8")) as VideoRecord, folder }]; }
+  try { return [{ ...JSON.parse(readFileSync(join(folder, RECORD), "utf8")) as VideoRecord, folder, board: existsSync(join(folder, BOARD, "page.html")) ? readFileSync(join(folder, BOARD, "page.html"), "utf8") : null }]; }
   catch (error) { console.error(`Skipped ${join(folder, RECORD)}. ${error instanceof Error ? error.message : error}`); return []; }
 });
 
 /** Every thumbnail, with its name on the site. */
 export const thumbFiles = (v: Video): { from: string; name: string }[] =>
   v.thumbs.map((t, i) => ({ from: join(v.folder, t.file), name: `${v.episode}-${i + 1}.jpg` })).filter((t) => existsSync(t.from));
+
+/** The storyboard's pictures, with their names on the site. */
+export const boardFiles = (v: Video): { from: string; name: string }[] =>
+  v.board === null ? [] : readdirSync(join(v.folder, BOARD)).filter((f) => /^\d+\.png$/.test(f)).map((f) => ({ from: join(v.folder, BOARD, f), name: `${v.episode}-board-${f}` }));
+
+/** The body of a concept's Storyboard tab. */
+export function boardPage(v: Video | undefined, up: string): Html {
+  if (!v?.board) return empty("No storyboard yet. It comes after the script is approved and the pictures are checked.");
+  const yes = v.approvals.find((a) => a.what === "Storyboard");
+  const state = yes ? label(`Approved by Robyn, ${day(yes.date)}`, "navy") : v.gaps.length ? label(`${plural(v.gaps.length, "place")} to fill first`, "coral") : label("Waiting on you", "coral");
+  return section("storyboard", "Storyboard", html`${labels(state)}${new Html(v.board.replaceAll(`src="${BOARD}/`, `src="${up}site-files/videos/${v.episode}-board-`))}
+${v.edits.length > 0 && html`<h3 id="board-edits">Changes you asked for</h3>${entries([...v.edits].reverse().map((e) => ({ title: day(e.date), body: html`<blockquote><p>“${e.said}”</p></blockquote>${e.changes.length > 0 && bullets(e.changes)}${e.rule && html`<p><b>For every storyboard:</b> ${e.rule}</p>`}` })))}`}`);
+}
 
 const length = (s: number) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
 const FIT: Record<string, string> = { proves: "Proves the story", scene: "Sets the scene", off: "Off topic" };
@@ -57,7 +73,7 @@ ${section("video-approvals", "Your approvals", v.approvals.length ? entries(v.ap
 ${v.titles.length > 0 && section("video-titles", "Titles to test", bullets(v.titles.map((t, i) => html`${t}${i === 0 && " (main title)"}`)))}
 ${v.thumbs.length > 0 && section("video-thumbs", "Thumbnails", html`<ul class="cards assets">${v.thumbs.map((t, i) => html`<li><div class="picture">${images.has(join(v.folder, t.file)) ? html`<img src="${up}site-files/videos/${images.get(join(v.folder, t.file))!}" alt="Thumbnail that says ${t.words}">` : html`<p>No preview</p>`}</div><h3>${i + 1}. ${t.words}</h3>${t.picked && labels(label("Picked", "coral"))}<p>${t.why}</p></li>`)}</ul>`)}
 ${section("video-pictures", "Pictures", html`<p>${plural(used.length, "picture")} used of ${v.pictures.length}. ${link("assets.html", "See the assets")}</p>${v.missing.length > 0 && html`<h3>Still missing</h3>${bullets(v.missing)}`}${v.pictures.length > 0 && fold("Show every picture", pictures(v.pictures))}`)}
-${section("video-storyboard", "Storyboard", v.shots.length ? html`<p>${plural(v.shots.length, "shot")}, ${plural(v.gaps.length, "gap")}</p>${v.gaps.length > 0 && bullets(v.gaps)}${fold("Show every shot", table("Shots", ["Shot", "Frame", "Transition in", "Said", "Shows", "Why"], v.shots.map((s, i) => [i + 1, s.media, s.transition, s.lines, s.shows, s.why])))}` : empty("Not made yet."))}
+${section("video-storyboard", "Storyboard", v.shots ? html`<p>${plural(v.shots, "shot")}, ${plural(v.gaps.length, "gap")}. ${link("storyboard.html", "See the storyboard")}</p>${v.gaps.length > 0 && bullets(v.gaps)}` : empty("Not made yet."))}
 ${v.lengths.length > 0 && section("video-voice", "Narration", html`${v.lengths.some((l) => l.draft) && labels(label("Stand-in voice, not Robyn’s", "coral"))}${table("Narration", ["Part", "Length"], v.lengths.map((l) => [l.name, length(l.seconds)]))}`)}
 ${v.music.length > 0 && section("video-music", "Music", table("Music", ["Starts at line", "Track", "Credit", "Why"], v.music.map((m) => [m.line, m.track, m.credit, m.why])))}
 ${v.description && section("video-description", "YouTube description with credits", paragraphs(v.description), copyButton("description", v.description))}
@@ -67,4 +83,4 @@ ${section("video-log", "Log", v.log.length ? table("Log", ["Date", "Time", "What
 }
 
 export const videoSummary = (v: Video | undefined): Html =>
-  v ? html`<p><b>Next:</b> ${v.next}</p><p>${link("video.html", "See the video’s progress")}</p>` : empty("No video started yet.");
+  v ? html`<p><b>Next:</b> ${v.next}</p><p>${v.board !== null && html`${link("storyboard.html", "See the storyboard")}. `}${link("video.html", "See the video’s progress")}</p>` : empty("No video started yet.");

@@ -1,10 +1,8 @@
-import { existsSync } from "node:fs";
-import { extname, join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { extname } from "node:path";
 import { html } from "../../skills/concept-collector/scripts/html.ts";
 import type { Html } from "../../skills/concept-collector/scripts/html.ts";
 import type { Checked } from "../intake/review.ts";
-import { KIT, THEMES } from "../shared/kit.ts";
+import { THEMES } from "../shared/kit.ts";
 import type { Look } from "../shared/kit.ts";
 import type { Cue } from "../render/sound.ts";
 import type { MapPlan } from "./geo.ts";
@@ -15,7 +13,11 @@ import { HOLD, readMove } from "./timeline.ts";
 // The storyboard as a director would read it: numbered panels in the video's own frame shape, six to a page, with
 // the action, narration, sound, camera and length under each one and the transition into the next panel below that.
 
+// It shows on the Storyboard tab of the concept's page. The styles are in skills/concept-collector/site/site.css.
+
 const PANELS = 6;
+/** A picture's small copy, in the board folder. The site swaps this for where it keeps them. */
+export const copyOf = (item: Pick<Checked, "n">): string => `board/${item.n}.png`;
 /** The usual shot sizes, widest first. */
 export const SIZES = { EWS: "extreme wide shot", WS: "wide shot", FS: "full shot", MS: "medium shot", MCU: "medium close-up", CU: "close-up", ECU: "extreme close-up", INSERT: "insert" } as const;
 const INTO: Record<string, string> = { dissolve: "DISSOLVE TO:", match: "MATCH CUT TO:", "sound-first": "SOUND BRIDGE TO:" };
@@ -52,29 +54,6 @@ ${places.map((p) => html`<circle cx="${x(p.at).toFixed(1)}" cy="${y(p.at).toFixe
 }
 
 interface Panel { shot: Laid; id: string; picture: Cutaway | null; n: number; of: number; section: string; at: number; seconds: number }
-
-const CSS = `
-body{max-width:1500px;--ink:var(--on-surface,#171614);--paper:var(--surface,#ecece9);--red:var(--surface-alt,#9b2a1a);--soft:var(--ink);background:var(--paper);color:var(--ink);font-family:var(--font-text,Arial,sans-serif);color-scheme:light}
-h1,h2{font-family:var(--font-headline,Impact,sans-serif);font-weight:900;line-height:1}h1{font-size:52px;margin:8px 0}h2{font-size:30px;margin:0}
-.facts{display:flex;flex-wrap:wrap;gap:6px 28px;margin:12px 0}.key{max-width:80ch}
-.sheet{margin-top:36px;border-top:4px solid var(--ink);padding-top:12px}.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px}
-.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 20px;list-style:none;padding:0;margin:14px 0 0}
-.panels li{display:flex;flex-direction:column;min-width:0}.bar{display:flex;justify-content:space-between;gap:8px;font-weight:600;margin:0 0 4px}
-.frame{position:relative;aspect-ratio:16/9;border:3px solid var(--ink);background:#fff;overflow:hidden;color:#171614}.tall .frame{aspect-ratio:9/16;max-width:230px;width:100%;margin:0 auto}
-.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.grey img{filter:grayscale(1)}
-.frame img.close{inset:0 auto auto 0;height:auto;max-width:none}
-.words{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:26px 18px 10px;font:900 clamp(18px,2vw,30px)/1.05 var(--font-headline,Impact,sans-serif)}.words p{margin:3px 0}
-.place{background:linear-gradient(to top right,transparent calc(50% - 1px),#171614 50%,transparent calc(50% + 1px)),linear-gradient(to bottom right,transparent calc(50% - 1px),#171614 50%,transparent calc(50% + 1px)),#fff;border-style:dashed;border-color:var(--red)}
-.place .need{position:absolute;left:50%;top:50%;width:80%;transform:translate(-50%,-50%);background:#fff;padding:6px 10px;text-align:center;font-weight:600;border:2px solid #171614}
-svg.move,svg.sketch{position:absolute;inset:0;width:100%;height:100%}.move path,.move rect{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}.move .p1{stroke:#fff;stroke-width:8}.move .p2{stroke:#9b2a1a;stroke-width:4}.move rect{stroke:#9b2a1a;stroke-width:2;stroke-dasharray:6 5}
-.sketch path{fill:none;stroke:#9b2a1a;stroke-width:1.5}.sketch circle{fill:#171614}.sketch text{font:600 7px Arial,sans-serif}
-dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 10px;margin:8px 0;font-size:15px;line-height:1.35}dt{font-weight:600}dd{margin:0;overflow-wrap:anywhere}
-.next{margin:auto 0 0;padding-top:6px;border-top:2px solid var(--ink);text-align:right;font-weight:600}.next span{font-weight:400}
-@media(max-width:900px){.panels{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.panels{grid-template-columns:minmax(0,1fr)}h1{font-size:38px}}
-@media print{@page{size:landscape;margin:10mm}body{padding:0;max-width:none;background:#fff}nav,.key{display:none}.sheet{break-before:page;margin:0;border-top-width:2px}.panels{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}.panels li{break-inside:avoid}h2{font-size:17pt}.head p,.bar,.next{font-size:9pt}.bar,.next{line-height:1.25}.next{padding-top:3px}dl{font-size:8pt;line-height:1.25;margin:4px 0;gap:0 8px}.frame{width:82%;margin:0 auto;border-width:2px;print-color-adjust:exact;-webkit-print-color-adjust:exact}.tall .frame{width:36mm}}`;
-
-/** The page's own styles, and the brand kit's colors and fonts read from where the kit lives. */
-export const boardHead = (): Html => html`${existsSync(join(KIT, "tokens.css")) && html`<link rel="stylesheet" href="${pathToFileURL(join(KIT, "tokens.css")).href}">`}<style>${CSS}</style>`;
 
 export function boardBody({ lines, shots, gaps }: Storyboard, items: readonly Checked[], look: Look, cues: readonly Pick<Cue, "line" | "track">[]): Html {
   const from = (i: number) => shots.slice(i).find((s) => s.lines)?.lines?.[0] ?? lines.length;
@@ -116,7 +95,7 @@ export function boardBody({ lines, shots, gaps }: Storyboard, items: readonly Ch
     const sound = [cue && (cue.track ? `Music in: ${cue.track}` : "Music out"), !shot.lines && shot.type === "b-roll" && !n && "Music up, no narration", shot.type === "opening" && "Opening film’s own sound"].filter(Boolean).join(". ");
     const words = shot.type === "gap" ? [] : shot.text ?? (shot.type === "opening" ? ["Opening film"] : shot.type === "end" ? ["End screen"] : []);
     const frame = shot.type === "gap" ? html`<div class="need">Place for ${media.toLowerCase()}: ${shot.need}</div>`
-      : picture ? item?.thumb ? html`<img${close && html` class="close" style="${close}"`} src="${pathToFileURL(item.thumb).href}" alt="${item.entry.title}" loading="lazy">` : html`<div class="words"><p>${item?.entry.title ?? picture.asset}</p></div>`
+      : picture ? item?.thumb ? html`<img${close && html` class="close" style="${close}"`} src="${copyOf(item)}" alt="${item.entry.title}" loading="lazy">` : html`<div class="words"><p>${item?.entry.title ?? picture.asset}</p></div>`
         : shot.map?.places.length ? sketch(shot.map) : html`<div class="words">${words.map((t) => html`<p>${t}</p>`)}</div>`;
     return html`<li><p class="bar"><span>Shot ${p.id}</span><span>${[media, size].filter(Boolean).join(", ")}</span><span>${clock(p.at)}, ${round(p.seconds)}</span></p>
 <div class="frame${shot.type === "gap" && " place"}${!picture?.color && " grey"}">${frame}${move && arrows(move)}</div>
@@ -124,11 +103,11 @@ export function boardBody({ lines, shots, gaps }: Storyboard, items: readonly Ch
 <p class="next">${into} ${note && html`<span>${note}</span>`}</p></li>`;
   };
 
-  return html`<p class="facts"><span><b>Theme:</b> ${THEMES[look]}</span><span><b>Frame:</b> 16:9, Shorts 9:16</span><span><b>Shots:</b> ${shots.length}</span><span><b>Places to fill:</b> ${gaps.length}</span><span><b>Pages:</b> ${sheets.length}</span></p>
+  return html`<div class="board" data-theme="${look}"><p class="facts"><span><b>Theme:</b> ${THEMES[look]}</span><span><b>Frame:</b> 16:9, Shorts 9:16</span><span><b>Shots:</b> ${shots.length}</span><span><b>Places to fill:</b> ${gaps.length}</span><span><b>Pages:</b> ${sheets.length}</span></p>
 <p class="key">Read left to right. Red arrows show the camera. A crossed box is a place still waiting for video or an image. The words at the foot of each panel are the transition into the next one. Times are estimates until there’s narration.</p>
 <nav aria-label="Scenes"><ul>${sections.map((s, i) => html`<li><a href="#scene-${i + 1}">${s}</a></li>`)}</ul></nav>
 ${sheets.map((sheet, i) => {
   const scene = sections.indexOf(sheet.section) + 1;
-  return html`<section class="sheet${videoOf.get(sheet.section) !== "Video" && " tall"}"><div class="head"><h2${sheet.first && html` id="scene-${scene}"`}>Scene ${scene}: ${sheet.section.replace(/^Chapter \d+: /, "")}${!sheet.first && ", continued"}</h2><p>Page ${i + 1} of ${sheets.length}</p></div><ol class="panels">${sheet.panels.map(draw)}</ol></section>`;
-})}`;
+  return html`<section class="sheet${videoOf.get(sheet.section) !== "Video" && " tall"}"><div class="head"><h3${sheet.first && html` id="scene-${scene}"`}>Scene ${scene}: ${sheet.section.replace(/^Chapter \d+: /, "")}${!sheet.first && ", continued"}</h3><p>Page ${i + 1} of ${sheets.length}</p></div><ol class="panels">${sheet.panels.map(draw)}</ol></section>`;
+})}</div>`;
 }

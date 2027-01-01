@@ -40,8 +40,8 @@ These are optional:
 - `into`: how it joins the shot before it: `dissolve`, `match` or `sound-first`. Leave it out for a hard cut. `playbook.md` says when to use each. `match` needs a `crop` on both shots, with the matching shape in the same place.
 - `beat`: 0.3 to 2 seconds of quiet before this shot's first line. The last picture holds and the music stops. Use it once or twice in a video.
 
-## The page Robyn sees
-It's laid out the way directors and producers work, six panels to a page, and it prints that way too. Each panel has its shot number, what goes in the frame (video, image, map, graphic or title card), shot size, start time and length. Under the frame come the action, narration, camera, sound and label. Red arrows show the camera. The foot of each panel says how it goes into the next one: CUT TO, DISSOLVE TO, MATCH CUT TO or SOUND BRIDGE TO, with your note.
+## What Robyn sees
+It's the Storyboard tab on the concept's page in the library. `videos storyboard` prints the link, and the tab updates each time the shots are saved. It's laid out the way directors and producers work, six panels to a page, and it prints that way too. Each panel has its shot number, what goes in the frame (video, image, map, graphic or title card), shot size, start time and length. Under the frame come the action, narration, camera, sound and label. Red arrows show the camera. The foot of each panel says how it goes into the next one: CUT TO, DISSOLVE TO, MATCH CUT TO or SOUND BRIDGE TO, with your note.
 
 Every b-roll cut gets its own panel, such as 7A, 7B and 7C. `why` is printed as the action, so describe what the viewer sees happen and what it's for.
 
@@ -114,4 +114,4 @@ It also compares the board with the last three videos and says when it feels too
 
 For a drawn map, it also catches a place outside the state, country or lake you named, and names that aren't in the approved script or concept.
 
-It can't tell if a picture suits its line, if a route went the way it's drawn, if names on screen are right, or if filler could mislead. Read the page from top to bottom and check those yourself.
+It can't tell if a picture suits its line, if a route went the way it's drawn, if names on screen are right, or if filler could mislead. Read the page from top to bottom and check those yourself. Then check the board against each of Robyn's rules, which the command lists. Fix any it breaks before Robyn sees it.

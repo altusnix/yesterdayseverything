@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { extname, join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, extname, join } from "node:path";
 import { findConcept } from "../../skills/concept-collector/scripts/concept.ts";
 import type { Source } from "../../skills/concept-collector/scripts/schema.ts";
 import { readJson, today } from "../../skills/concept-collector/scripts/store.ts";
@@ -8,10 +8,11 @@ import { onScreen } from "../metadata/credits.ts";
 import { episodeDir } from "../shared/episode.ts";
 import { THEME, THEMES } from "../shared/kit.ts";
 import type { Look as Theme } from "../shared/kit.ts";
-import { page } from "../shared/page.ts";
 import { putJson, readProduction, sha256, writeProduction } from "../shared/production.ts";
 import { readScript } from "../shared/script.ts";
-import { SIZES, boardBody, boardHead } from "./board.ts";
+import { SIZES, boardBody, copyOf } from "./board.ts";
+import { changesBetween, checkAsked, saveEdit } from "./edits.ts";
+import type { Asked } from "./edits.ts";
 import { MAP_SOURCE, checkMap, mapWords } from "./geo.ts";
 import type { MapPlan } from "./geo.ts";
 import { LIMITS, pace, sameness } from "./pacing.ts";
@@ -77,8 +78,8 @@ export interface Line { n: number; section: string; video: string; text: string;
 interface Saved { script: string; shots: Shot[] }
 /** A shot with its label and length worked out. `labels` has one for each picture in a b-roll run. */
 export type Laid = Shot & { label: string | null; labels?: (string | null)[]; seconds: number };
-export interface Storyboard { title: string; lines: Line[]; shots: Laid[]; problems: string[]; notes: string[]; gaps: Shot[]; page: string; look: Theme }
-interface Options { data?: string; cache?: string; /** The video's one theme. It changes here and nowhere else. */ look?: Theme }
+export interface Storyboard { title: string; lines: Line[]; shots: Laid[]; problems: string[]; notes: string[]; gaps: Shot[]; /** What changed from the last saved one. */ changes: string[]; /** What the Storyboard tab shows. */ page: string; /** Where that tab is on the site. */ tab: string; look: Theme }
+interface Options { data?: string; cache?: string; /** The video's one theme. It changes here and nowhere else. */ look?: Theme; /** Set when Robyn asked for the change. */ asked?: Asked }
 
 // Starting points from the build plan. Robyn can change them after the first video.
 const WORDS_A_MINUTE = 140;
@@ -115,7 +116,7 @@ function load(root: string, slug: string, { data = join(root, "concept-data"), c
   const known = plain([concept.title, script.replace(/\s*\[S\d+\]/g, ""), ...(facts ?? []).flatMap((f) => [f.text, ...f.citations.map((c) => c.quote)]),
     ...(timeline ?? []).flatMap((t) => [t.date, t.event])].join("\n"));
   const review = reviewAssets(root, slug, { data, cache });
-  return { production, here, script, concept, sources, known, review, lines: numberLines(script), file: join(here, "storyboard.json"), page: join(cache, slug, "storyboard.html") };
+  return { production, here, script, concept, sources, known, review, lines: numberLines(script), file: join(here, "storyboard.json"), page: join(here, "board/page.html") };
 }
 type Loaded = ReturnType<typeof load>;
 
@@ -244,21 +245,33 @@ const readSaved = (file: string): Saved | null => (existsSync(file) ? JSON.parse
 export function storyboard(root: string, slug: string, shots?: Shot[], options: Options = {}): Storyboard {
   const all = load(root, slug, options);
   if (options.look && !Object.hasOwn(THEMES, options.look)) throw new Error(`The themes are ${Object.keys(THEMES).join(", ")}`);
+  if (options.asked) checkAsked(root, options.asked);
   const look = options.look ?? all.production.look ?? THEME;
   const saved = readSaved(all.file);
   if (!shots && !saved) throw new Error(`${slug} has no storyboard yet`);
   const result = examine(shots ?? saved!.shots, all);
   if (!shots && saved!.script !== all.production.script.sha256) result.problems.unshift("The script has changed since this storyboard was made");
+  let changes: string[] = [];
   if (shots && !result.problems.length) {
     const keep = { script: all.production.script.sha256, shots: result.shots.map(({ label: _, labels: __, seconds, ...shot }): Shot => (shot.type === "b-roll" && !shot.lines ? { ...shot, seconds } : shot)) };
+    if (saved) changes = changesBetween(saved.shots, keep.shots, (file) => all.review.items.find((i) => i.entry.file === file)?.entry.title ?? file);
     if (putJson(all.file, keep)) all.production.approvals = { storyboard: null, video: null };
   }
+  if (!result.problems.length && look !== (all.production.look ?? THEME)) changes.push(`Theme: from ${THEMES[all.production.look ?? THEME]} to ${THEMES[look]}`);
   // Robyn approves the shots and the theme together.
   if (!result.problems.length && look !== all.production.look && (shots || options.look)) Object.assign(all.production, { look, approvals: { storyboard: null, video: null } });
   if (!result.problems.length) writeProduction(root, slug, all.production);
   const { cues } = existsSync(join(all.here, "sound.json")) ? readJson<{ cues: { line: number; track: string | null }[] }>(all.here, "sound.json") : { cues: [] };
-  const board: Storyboard = { ...result, notes: sameness(root, slug, result.shots), title: all.concept.title, lines: all.lines, gaps: result.shots.filter((s) => s.type === "gap"), page: all.page, look };
-  if (!result.problems.length) writeFileSync(all.page, page(`Storyboard: ${board.title}`, boardBody(board, all.review.items, look, cues), { head: boardHead(), theme: look }));
+  const board: Storyboard = { ...result, notes: sameness(root, slug, result.shots), title: all.concept.title, lines: all.lines, gaps: result.shots.filter((s) => s.type === "gap"), changes, page: all.page, tab: `${all.concept.site}/storyboard.html`, look };
+  if (!result.problems.length) {
+    // Made again each time, so it never keeps a picture the storyboard has dropped.
+    rmSync(dirname(all.page), { recursive: true, force: true });
+    mkdirSync(dirname(all.page), { recursive: true });
+    const shown = new Set(pictured(result.shots).map((p) => p.asset));
+    for (const item of all.review.items) if (item.thumb && shown.has(item.entry.file)) copyFileSync(item.thumb, join(all.here, copyOf(item)));
+    writeFileSync(all.page, boardBody(board, all.review.items, look, cues).text);
+    if (options.asked) saveEdit(root, slug, options.asked, changes);
+  }
   return board;
 }
 

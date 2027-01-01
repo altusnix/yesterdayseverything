@@ -6,7 +6,7 @@ import { assetSummary, conceptAssets, libraryPage } from "./library-pages.ts";
 import type { Asset } from "./library.ts";
 import { waitingStep } from "./read.ts";
 import { wordCount } from "./validate.ts";
-import { videoPage, videoSummary } from "./video.ts";
+import { boardPage, videoPage, videoSummary } from "./video.ts";
 import type { Video } from "./video.ts";
 
 export interface ConceptFolder { concept: Concept; folder: (typeof FOLDERS)[number]; script: string | null; assets: AssetTerm[] | null }
@@ -97,7 +97,7 @@ ${s.scoreReason && html`<p>Why that score: ${s.scoreReason}</p>`}${s.problems.le
     const make = (file: string, tab: string, what: string, body: Html): Page => ({
       path: `${c.site}/${file}.html`, title: `${tab}: ${c.title}`, description: `${what} for the concept “${c.title}”.`, heading: c.title,
       left: link(`${up}${c.playlist}/index.html`, nameOf(c.playlist)), right: waitingText(entry), body,
-      tabs: [["index.html", "Overview"], ["facts.html", "Facts and timeline"], ["sources.html", "Sources"], ["script.html", "Script"], ["keywords.html", "Keywords and assets"], ["assets.html", "Assets"], ["video.html", "Video"]],
+      tabs: [["index.html", "Overview"], ["facts.html", "Facts and timeline"], ["sources.html", "Sources"], ["script.html", "Script"], ["keywords.html", "Keywords and assets"], ["assets.html", "Assets"], ["storyboard.html", "Storyboard"], ["video.html", "Video"]],
     });
     const mine = d.library.filter((a) => a.concept === c.slug);
     const video = d.videos.find((v) => v.concept === c.slug);
@@ -159,8 +159,9 @@ ${section("assets", "Asset search list", assets?.length ? html`${labels(madeByAi
 <p class="small">${[a.years && `Years: ${a.years}`, a.places.length && `Places: ${a.places.join(", ")}`, a.oldNames.length && `Old names: ${a.oldNames.join(", ")}`, a.avoid.length && `Avoid: ${a.avoid.join(", ")}`].filter(Boolean).join(". ")}</p>`,
     })))}` : placeholder("the list comes after the research."), assets?.length ? copyButton("asset list", assetText) : null)}`);
     const collected: Page = { ...make("assets", "Assets", "Pictures, film, documents, graphics and sounds collected", conceptAssets(mine, assets, up)), script: "library.js" };
-    const videoTab = make("video", "Video", "Where the video has got to, with its pictures, storyboard, credits and log", videoPage(video, up));
-    return [overview, facts, sources, scriptPage, keywords, collected, videoTab];
+    const videoTab = make("video", "Video", "Where the video has got to, with its pictures, credits and log", videoPage(video, up));
+    const boardTab = make("storyboard", "Storyboard", "Every shot in order, with its picture, narration, sound and transition", boardPage(video, up));
+    return [overview, facts, sources, scriptPage, keywords, collected, boardTab, videoTab];
   });
 
   const count = (id: string) => ({ ideas: d.ideas.filter((i) => i.playlist === id).length, concepts: d.concepts.filter((c) => c.concept.playlist === id).length });

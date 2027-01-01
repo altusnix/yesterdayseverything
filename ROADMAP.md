@@ -126,7 +126,8 @@ Everything else can wait.
 - **Sound level, Jan 1, 2027:** the finished video is mixed to -14 LUFS. The narration file stays at -16, as the plan says.
 - **Thumbnails, Jan 1, 2027:** three options per video, drawn with the brand kit, four words at most. The tools for it live outside the project.
 - **Theme, Jan 1, 2027:** Letterpress for every video, unless Robyn asks for another. One theme and one storyboard per video, never several versions. This replaces the brand kit’s theme for each playlist.
-- **Storyboard, Jan 1, 2027:** the standard director’s format: numbered panels with shot size, action, narration, camera, sound, length, transitions, and marked places for video and images.
+- **Storyboard, Jan 1, 2027:** the standard director’s format: numbered panels with shot size, action, narration, camera, sound, length, transitions, and marked places for video and images. It shows on the concept’s Storyboard tab in the Concept Collection site, not on its own page.
+- **Storyboard changes, Jan 1, 2027:** each change Robyn asks for is saved in `episodes/storyboard-edits.json` with Robyn’s words, what changed and a rule for later. Every new storyboard starts from those rules.
 - **Video log, Jan 1, 2027:** everything `video-producer` does shows on the concept’s Video tab in the Concept Collection site. Pictures in a saved video are marked Used in the Library.
 - **Music, Jan 1, 2027:** Robyn downloads it into `~/Desktop/Yesterdays Everything/Music` with its license logged. Claude never downloads or buys any.
 

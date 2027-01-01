@@ -18,6 +18,7 @@ dist/
 *.psd
 *.psb
 episodes/*/assets/
+episodes/*/board/
 design/tests/
 design/midjourney/
 

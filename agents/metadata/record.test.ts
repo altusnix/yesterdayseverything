@@ -26,7 +26,7 @@ test("every step is logged once, and a look adds nothing", () => {
   assert.deepEqual(r.missing, ["letter: The missing letter"], "it's kept until the next check");
   assert.deepEqual([r.approvals.length, r.approvals[0]!.what, r.approvals[0]!.said], [1, "Storyboard", "yes"]);
   assert.deepEqual(r.pictures.map((p) => p.shots), [2, 1]);
-  assert.match(r.shots[0]!.lines, /^The house came by train/);
+  assert.ok(r.shots > 0);
   assert.ok(r.lengths.length === 2 && r.lengths.every((l) => l.draft));
 });
 
@@ -38,17 +38,24 @@ test("the concept's page shows the video, escaped, and a damaged record never br
   mkdirSync(join(here, "thumbs"), { recursive: true });
   writeFileSync(join(here, "thumbs/option-1.jpg"), "picture");
   writeJson(here, "thumbs/options.json", [{ file: "thumbs/option-1.jpg", word: "BOXCAR", why: "The car" }]);
+  writeJson(join(root, "episodes"), "storyboard-edits.json", [{ n: 1, date: "2026-01-02", episode: SLUG, said: "less <i>zoom</i>", changes: ["Line 1: camera"], rule: "Hold still" }, { n: 2, date: "2026-01-02", episode: "another", said: "other one", changes: [], rule: "x" }]);
   record(root, SLUG, "Made three thumbnails");
   const episodes = join(root, "episodes");
   const build = () => buildSite({ data, site, kit, episodes });
   build();
   const html = readFileSync(join(site, "housing", SLUG, "video.html"), "utf8");
-  for (const words of [/love &lt;b&gt;it/, /Made three thumbnails/, /Picked/, /Stand-in voice/, /The house came by train/]) assert.match(html, words);
+  for (const words of [/love &lt;b&gt;it/, /Made three thumbnails/, /Picked/, /Stand-in voice/, /storyboard\.html">See the storyboard/]) assert.match(html, words);
   assert.ok(existsSync(join(site, "site-files/videos", `${SLUG}-1.jpg`)));
   assert.match(readFileSync(join(site, "logs.html"), "utf8"), /Videos in progress/);
+  const tab = readFileSync(join(site, "housing", SLUG, "storyboard.html"), "utf8");
+  for (const words of [/Approved by Robyn/, /class="board" data-theme/, /The house came by train/, /less &lt;i&gt;zoom/, /For every storyboard:<\/b> Hold still/]) assert.match(tab, words);
+  assert.ok(!tab.includes("other one"), "another concept's changes stay on its own page");
+  const pictures = [...tab.matchAll(/src="(\.\.\/\.\.\/site-files\/videos\/[^"]+-board-\d+\.png)"/g)].map((m) => m[1]!);
+  assert.ok(pictures.length && pictures.every((p) => existsSync(join(site, "housing", SLUG, p))) && !tab.includes('src="board/'));
   writeFileSync(join(here, "record.json"), "{broken");
   build();
   assert.match(readFileSync(join(site, "housing", SLUG, "video.html"), "utf8"), /No video started yet/);
+  assert.match(readFileSync(join(site, "housing", SLUG, "storyboard.html"), "utf8"), /No storyboard yet/);
 });
 
 test("pictures in a saved video are marked Used in the library, and Robyn's other marks stay", () => {

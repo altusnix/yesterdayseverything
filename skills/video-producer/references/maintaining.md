@@ -14,7 +14,8 @@ The skill directs, and the modules in `agents/` do the work. `video-producer-pla
 | `agents/intake/assets.ts` | Rights rules, or how a saved file is matched to a concept. Keep the wording rules in step with `judge()` in `asset-collector` |
 | `agents/intake/review.ts` | The asset check and its page |
 | `agents/timeline/storyboard.ts` | Storyboard checks, limits and page |
-| `agents/timeline/board.ts` | The storyboard page: panels, arrows, places to fill and transition words. It follows the usual director's format, so keep it that way |
+| `agents/timeline/board.ts` | What the Storyboard tab shows: panels, arrows, places to fill and transition words. It follows the usual director's format, so keep it that way. It's saved in the episode's `board/` folder, which git ignores, and its styles are in `skills/concept-collector/site/site.css` |
+| `agents/timeline/edits.ts` | How Robyn's storyboard changes are kept, in `episodes/storyboard-edits.json`. Every concept shares it |
 | `agents/shared/kit.ts` | The default theme |
 | `agents/timeline/pacing.ts` | How long things stay on screen, or how alike two videos can be |
 | `agents/timeline/geo.ts` | What a drawn map needs, its checks, or when places appear |
@@ -31,7 +32,7 @@ The skill directs, and the modules in `agents/` do the work. `video-producer-pla
 | `agents/metadata/titles.ts` | Title rules |
 | `agents/metadata/package.ts` | The publishing list, ad breaks, the final approval, or how files are saved |
 | `agents/metadata/record.ts` | What gets logged to the concept's page, or how pictures are marked Used |
-| `skills/concept-collector/scripts/video.ts` | How the Video tab looks. The site reads each episode's `record.json` and never writes to it |
+| `skills/concept-collector/scripts/video.ts` | How the Storyboard and Video tabs look. The site reads each episode's `record.json` and never writes to it |
 | `agents/thumbs/make.ts`, `draw.py` | Thumbnail rules, or how the brand kit's renderer is called |
 | `agents/voice/index.ts` | Takes, pauses, loudness or line times |
 | `agents/voice/say.ts` | How numbers, dates and money are read aloud |

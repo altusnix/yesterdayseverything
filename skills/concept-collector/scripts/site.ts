@@ -8,7 +8,7 @@ import { FOLDERS } from "./schema.ts";
 import type { Playlist, Run } from "./schema.ts";
 import { REPO, parseCsv, readJson } from "./store.ts";
 import { validate } from "./validate.ts";
-import { loadVideos, thumbFiles } from "./video.ts";
+import { boardFiles, loadVideos, thumbFiles } from "./video.ts";
 
 const DESKTOP = join(homedir(), "Desktop/Yesterdays Everything");
 export const DEFAULT_SITE = join(DESKTOP, "Concept Collection");
@@ -73,7 +73,7 @@ export function buildSite({ data, site, kit, library, episodes }: { data: string
     if (preview) output.set(`${FOLDER}/previews/${preview.name}`, (target) => { if (!existsSync(target) || statSync(target).size !== statSync(preview.from).size) copyFileSync(preview.from, target); });
   }
 
-  for (const { from, name } of loaded.videos.flatMap(thumbFiles)) output.set(`${FOLDER}/videos/${name}`, (target) => copyFileSync(from, target));
+  for (const { from, name } of loaded.videos.flatMap((v) => [...thumbFiles(v), ...boardFiles(v)])) output.set(`${FOLDER}/videos/${name}`, (target) => copyFileSync(from, target));
 
   // Only trust names that are really in the site folder, so an edited list can't reach files elsewhere.
   const found = filesIn(site);

@@ -8,10 +8,10 @@ import type { VideoRecord } from "../../skills/concept-collector/scripts/video.t
 import type { AssetEntry } from "../intake/assets.ts";
 import { episodeDir } from "../shared/episode.ts";
 import { putJson, readProduction } from "../shared/production.ts";
-import { numberLines, pictured } from "../timeline/storyboard.ts";
+import { readEdits } from "../timeline/edits.ts";
+import { pictured } from "../timeline/storyboard.ts";
 import type { Shot } from "../timeline/storyboard.ts";
 import { THEME, THEMES } from "../shared/kit.ts";
-import { mediaOf, transitionInto } from "../timeline/board.ts";
 import { videoStatus } from "./package.ts";
 
 type Saved = AssetEntry & { source_url?: string; on_screen_credit?: string; creator?: string };
@@ -32,9 +32,6 @@ export function record(root: string, slug: string, what: string | null, { missin
   const rights = read<Saved[]>("rights.json", []);
   const marks = read<Record<string, { fit: string; why: string }>>("assets-review.json", {});
   const timings = read<{ voice?: string; videos?: Record<string, { seconds: number }> }>("timings.json", {});
-  const script = text("script.md");
-  const lines = script ? numberLines(script) : [];
-  const nameOf = new Map(rights.map((r) => [r.file, r.title]));
   const assetsIn = (shot: Shot) => [...new Set(pictured([shot]).map((p) => String(p.asset)))];
   const uses = shots.flatMap(assetsIn);
   const { storyboard, video } = production.approvals;
@@ -55,10 +52,8 @@ export function record(root: string, slug: string, what: string | null, { missin
       credit: r.on_screen_credit ?? r.creator ?? "", rights: r.rights_statement,
     })),
     missing: missing ?? before.missing ?? [],
-    shots: shots.map((s, i) => ({
-      type: s.type, media: [...new Set(s.cuts ? s.cuts.map((c) => mediaOf(s, c.asset)) : [mediaOf(s)])].join(" and "), transition: [i ? transitionInto(s) : "", s.transition].filter(Boolean).join(" "), lines: s.lines ? lines.slice(s.lines[0] - 1, s.lines[1]).map((l) => l.text).join(" ") : "",
-      shows: [...assetsIn(s).map((f) => nameOf.get(f) ?? f), ...(s.text ?? []), ...(s.map?.places ?? []).map((p) => p.name)].join(", "), why: s.why,
-    })),
+    shots: shots.length,
+    edits: readEdits(root).filter((e) => e.episode === slug).map(({ date, said, changes, rule, replacedBy }) => ({ date, said, changes, rule: replacedBy ? null : rule })),
     gaps: shots.filter((s) => s.type === "gap").map((s) => `Lines ${s.lines?.join(" to ")}: ${s.need}`),
     music: read<Music>("sound.json", { cues: [] }).cues.map((c) => ({ line: c.line, track: c.entry?.title ?? c.track ?? "Music stops", credit: [c.entry?.creator, c.entry?.rights_statement].filter(Boolean).join(", "), why: c.why })),
     thumbs: read<{ file: string; word: string; small?: string; why: string }[]>("thumbs/options.json", []).map((t, i) => ({ file: t.file, words: [t.small, t.word].filter(Boolean).join(" "), why: t.why, picked: production.thumb === i + 1 })),

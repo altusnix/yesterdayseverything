@@ -119,6 +119,59 @@ details summary { min-height: 32px; padding: 4px 0; font-weight: 600; cursor: po
 .mark.star[aria-pressed="true"] svg { fill: currentColor; }
 .failed { font-weight: 600; }
 
+/* Storyboard tab: a sheet in the video's own theme, the same in light and dark. The panels come from agents/timeline/board.ts */
+.board { --ink: var(--on-surface); --red: var(--surface-alt); --focus: var(--ink); padding: clamp(12px, 2vw, 24px); background: var(--surface); color: var(--ink); font-size: 16px; color-scheme: light; }
+.board[data-theme="torn"] { --red: #9b2a1a; }
+.board h3 { margin: 0; font-size: 30px; line-height: 1; scroll-margin-top: 16px; }
+.board a { color: inherit; }
+.board ul, .board .facts { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.board .facts { max-width: none; }
+.board .key { margin-top: 8px; }
+.board nav { margin-top: 12px; }
+.board nav a { display: inline-block; padding: 4px 0; }
+.sheet { margin-top: 32px; padding-top: 12px; border-top: 4px solid var(--ink); }
+.sheet > * + * { margin-top: 14px; }
+.sheet .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; }
+.panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 20px; padding: 0; list-style: none; }
+.panels li { display: flex; flex-direction: column; min-width: 0; }
+.panels .bar { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-weight: 600; }
+.frame { position: relative; aspect-ratio: 16/9; overflow: hidden; border: 3px solid var(--ink); background: #ffffff; color: #171614; }
+.tall .frame { aspect-ratio: 9/16; width: 100%; max-width: 230px; margin: 0 auto; }
+.frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.frame.grey img { filter: grayscale(1); }
+.frame img.close { inset: 0 auto auto 0; height: auto; max-width: none; }
+.frame .words { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 10px 18px; font: 900 clamp(18px, 2vw, 30px)/1.05 var(--font-headline); }
+.frame.place { border-style: dashed; border-color: var(--red); background: linear-gradient(to top right, transparent calc(50% - 1px), #171614 50%, transparent calc(50% + 1px)), linear-gradient(to bottom right, transparent calc(50% - 1px), #171614 50%, transparent calc(50% + 1px)), #ffffff; }
+.place .need { position: absolute; left: 50%; top: 50%; width: 80%; padding: 6px 10px; transform: translate(-50%, -50%); border: 2px solid #171614; background: #ffffff; font-weight: 600; text-align: center; }
+.frame svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.move path, .move rect { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.move .p1 { stroke: #ffffff; stroke-width: 8; }
+.move .p2 { stroke: #9b2a1a; stroke-width: 4; }
+.move rect { stroke: #9b2a1a; stroke-width: 2; stroke-dasharray: 6 5; }
+.sketch path { fill: none; stroke: #9b2a1a; stroke-width: 1.5; }
+.sketch circle { fill: #171614; }
+.sketch text { font: 600 7px var(--font-text); }
+.panels dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 10px; margin: 8px 0; font-size: 15px; line-height: 1.35; }
+.panels dt { font-weight: 600; }
+.panels dd { margin: 0; overflow-wrap: anywhere; }
+.panels .next { margin-top: auto; padding-top: 6px; border-top: 2px solid var(--ink); font-weight: 600; text-align: right; }
+.next span { font-weight: 400; }
+@media (max-width: 900px) { .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .panels { grid-template-columns: minmax(0, 1fr); } }
+@page board { size: landscape; margin: 10mm; }
+@media print {
+  .board { padding: 0; background: #ffffff; --ink: #171614; }
+  .board nav, .board .key { display: none; }
+  .sheet { page: board; break-before: page; margin: 0; border-top-width: 2px; }
+  .panels { gap: 10px 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .panels li { break-inside: avoid; }
+  .board h3 { font-size: 17pt; }
+  .sheet .head p, .panels .bar, .panels .next { font-size: 9pt; line-height: 1.25; }
+  .panels dl { margin: 4px 0; gap: 0 8px; font-size: 8pt; line-height: 1.25; }
+  .frame { width: 82%; margin: 0 auto; border-width: 2px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .tall .frame { width: 36mm; }
+}
+
 /* Controls */
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; }
 .filters p { flex: 1 1 150px; }

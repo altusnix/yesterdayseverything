@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, test } from "node:test";
@@ -8,6 +8,7 @@ import { writeJson } from "../../skills/concept-collector/scripts/store.ts";
 import { credits, license, onScreen } from "../metadata/credits.ts";
 import type { Credited } from "../metadata/credits.ts";
 import { readProduction, sha256, writeProduction } from "../shared/production.ts";
+import { readEdits, rules } from "./edits.ts";
 import { approveStoryboard, numberLines, storyboard } from "./storyboard.ts";
 import type { Shot } from "./storyboard.ts";
 
@@ -55,6 +56,7 @@ test("good shots are saved by file, with labels worked out", () => {
   const saved = readFileSync(join(here, "storyboard.json"), "utf8");
   assert.ok(saved.includes("assets/1.pgm") && !saved.includes('"label"'));
   assert.ok(existsSync(result.page));
+  assert.deepEqual(readdirSync(join(here, "board")).sort(), ["1.png", "2.png", "page.html"], "only the pictures it shows");
   save([entry(4), entry(1), entry(2), entry(3)]);
   assert.equal(board().shots[0]!.asset, "assets/1.pgm", "a new asset never shifts it");
 });
@@ -74,7 +76,7 @@ test("b-roll runs, close-ups and quiet sections are saved with every picture's l
 test("the storyboard reads like a director's: panels, arrows, sound, transitions and one theme", () => {
   const [house, year, chapter, plan, short] = good();
   board([{ ...house!, size: "WS", move: "zoom in" }, { ...year!, into: "dissolve", transition: "Years pass", beat: 1 }, chapter!, plan!, short!]);
-  const html = () => readFileSync(join(root, "cache", SLUG, "storyboard.html"), "utf8");
+  const html = () => readFileSync(join(here, "board/page.html"), "utf8");
   for (const words of [/data-theme="press"/, /Letterpress/, /Shot 1</, /Image, WS</, /class="move"/, /Push in/, /DISSOLVE TO: <span>Years pass\. 1 sec of quiet first/, /CUT TO:/, /END/, /class="sheet tall"/, /Page 1 of/]) assert.match(html(), words);
   const gap = good();
   gap[0] = { type: "gap", media: "video", lines: [1, 1], need: "The train", search: "boxcar 1920", why: "Nothing shows it" };
@@ -91,6 +93,26 @@ test("the theme is Letterpress until it's changed here, and changing it needs a 
   storyboard(root, SLUG, undefined, { ...options, look: "torn" });
   assert.deepEqual([readProduction(root, SLUG)!.look, readProduction(root, SLUG)!.approvals.storyboard], ["torn", null]);
   assert.throws(() => storyboard(root, SLUG, undefined, { ...options, look: "pink" as "press" }), /themes are press/);
+});
+
+test("a change Robyn asks for is kept with its words, what changed and a rule for later", () => {
+  board(good());
+  const ask = (shots: Shot[] | undefined, asked: { said: string; rule?: string; onlyHere?: boolean; replaces?: number }) => storyboard(root, SLUG, shots, { data, cache: join(root, "cache"), asked });
+  const next = good().map((s, i) => (i === 0 ? { ...s, move: "hold still" } : i === 4 ? { ...s, asset: 2 } : s));
+  assert.throws(() => ask(next, { said: " ", rule: "x" }), /own words/);
+  assert.throws(() => ask(next, { said: "too busy" }), /--rule/);
+  assert.throws(() => ask(next, { said: "too busy", rule: "x", replaces: 9 }), /no rule 9/);
+  assert.equal(readEdits(root).length, 0, "nothing is kept when it stops");
+  const broken = good();
+  broken.pop();
+  ask(broken, { said: "shorter", rule: "x" });
+  assert.equal(readEdits(root).length, 0, "nor when the shots don't pass");
+  ask(next, { said: "too much zooming", rule: "Hold the first picture still" });
+  assert.deepEqual(readEdits(root)[0]!.changes, ["Line 1: camera from slow zoom in to hold still", "Line 4: picture from Picture 1 to Picture 2"]);
+  ask(undefined, { said: "a little is fine", rule: "Zoom slowly on the first picture", replaces: 1 });
+  ask(good(), { said: "go back here", onlyHere: true });
+  assert.deepEqual(rules(root).map((r) => [r.n, r.rule]), [[2, "Zoom slowly on the first picture"]]);
+  assert.equal(readEdits(root).length, 3, "old ones stay in the log");
 });
 
 const faults: [string, (s: Shot[]) => void, RegExp][] = [

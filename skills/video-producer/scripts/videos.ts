@@ -22,6 +22,7 @@ import { makeThumbs } from "../../../agents/thumbs/make.ts";
 import type { Option } from "../../../agents/thumbs/make.ts";
 import { narrate } from "../../../agents/voice/index.ts";
 import type { Narrated } from "../../../agents/voice/index.ts";
+import { rules } from "../../../agents/timeline/edits.ts";
 import type { Shot, Storyboard } from "../../../agents/timeline/storyboard.ts";
 
 const HELP = `Usage: videos <command>
@@ -35,10 +36,14 @@ const HELP = `Usage: videos <command>
   status <slug>               what's done and what comes next
   titles <slug> [--pick "<title>" --pick "<title>" --pick "<title>" --said "..."]
                               check the approved titles, and save the three Robyn wants to test, main one first
-  lines <slug>                the script as numbered lines, for writing shots
+  lines <slug>                the script as numbered lines, for writing shots, with Robyn's rules from past storyboards
   storyboard <slug> [--shots <file.json>] [--look press|navy|torn]
-                              check the shots, save them if they pass, and make the page for Robyn
+                              check the shots, save them if they pass, and show them on the concept's Storyboard tab
                               --look  change the video's one theme. It's press (Letterpress) unless Robyn says otherwise
+  storyboard <slug> [--shots <file.json>] --said "..." [--rule "..." | --only-here] [--replaces 2]
+                              save a change Robyn asked for, in Robyn's words
+                              --rule  what to do on every storyboard from now on. --only-here  it suits just this one
+                              --replaces  the number of an older rule this one takes over from
   credits <slug>              write the YouTube description with every source and image credit
   approve <slug> storyboard --said "..."
                               record Robyn's yes to the storyboard
@@ -99,11 +104,12 @@ function assetReport({ title, items, wanted, parts, page, waiting }: Review): st
   ].join("\n");
 }
 
-const boardReport = ({ title, shots, problems, notes, gaps, page, look }: Storyboard, saving: boolean): string => [
+const standing = (root: string, title: string) => list(title, rules(root).map((r) => `${r.n}. ${r.rule} (“${r.said}”)`));
+const boardReport = ({ title, shots, problems, notes, gaps, changes, tab, look }: Storyboard, saving: boolean, root: string): string => [
   `${title}: ${shots.length} shots, ${gaps.length} gaps. Theme: ${look}`,
   problems.length ? `${saving ? "Not saved. " : ""}${problems.length} to fix` : "Passes its checks",
-  ...list("Fix these:", problems), ...list("Too much like a recent video:", notes), ...list("Gaps:", gaps.map((g) => `Lines ${g.lines?.join(" to ")}: ${g.need} Search: ${g.search}`)),
-  ...(problems.length ? [] : [`\nPage: ${page}`]),
+  ...list("Fix these:", problems), ...list("Changed:", changes), ...list("Too much like a recent video:", notes), ...standing(root, "Check it against Robyn's rules:"), ...list("Gaps:", gaps.map((g) => `Lines ${g.lines?.join(" to ")}: ${g.need} Search: ${g.search}`)),
+  ...(problems.length ? [] : [`\nStoryboard tab: http://localhost:8796/${tab}`]),
 ].join("\n");
 
 function voiceReport({ made, reused, draft, suspect, timings, listen }: Narrated): string {
@@ -143,7 +149,7 @@ try {
   const { positionals: [command, first = "", second = ""], values } = parseArgs({
     allowPositionals: true,
     options: {
-      said: { type: "string", default: "" }, confirm: { type: "string", multiple: true, default: [] }, marks: { type: "string" }, draft: { type: "boolean", default: false }, lines: { type: "string" }, shots: { type: "string" }, stills: { type: "boolean", default: false }, sample: { type: "boolean", default: false }, rough: { type: "boolean", default: false }, cues: { type: "string" }, options: { type: "string" }, details: { type: "string" }, thumb: { type: "string" }, pick: { type: "string", multiple: true, default: [] }, look: { type: "string" },
+      said: { type: "string", default: "" }, confirm: { type: "string", multiple: true, default: [] }, marks: { type: "string" }, draft: { type: "boolean", default: false }, lines: { type: "string" }, shots: { type: "string" }, stills: { type: "boolean", default: false }, sample: { type: "boolean", default: false }, rough: { type: "boolean", default: false }, cues: { type: "string" }, options: { type: "string" }, details: { type: "string" }, thumb: { type: "string" }, rule: { type: "string" }, "only-here": { type: "boolean", default: false }, replaces: { type: "string" }, pick: { type: "string", multiple: true, default: [] }, look: { type: "string" },
       root: { type: "string", default: ROOT }, data: { type: "string" }, assets: { type: "string", default: ASSETS }, cache: { type: "string", default: CACHE }, music: { type: "string", default: MUSIC }, videos: { type: "string", default: VIDEOS },
     },
   });
@@ -168,6 +174,8 @@ try {
       console.log(assetReport(review));
     }),
     lines: () => {
+      const kept = standing(root, "Robyn's rules from past storyboards. Follow every one:");
+      if (kept.length) console.log(kept.join("\n").trim());
       let section = "";
       for (const l of numberLines(readFileSync(`${episodeDir(root, first)}/script.md`, "utf8"))) {
         if (l.section !== section) console.log(`\n## ${section = l.section}`);
@@ -175,9 +183,12 @@ try {
       }
     },
     storyboard: () => forEpisode("storyboard", first, root, () => {
-      const board = storyboard(root, first, json<Shot[]>(values.shots), { data, cache, look: values.look as Storyboard["look"] | undefined });
-      console.log(boardReport(board, !!values.shots));
+      const asked = values.said || values.rule || values["only-here"] || values.replaces ? { said: values.said, rule: values.rule, onlyHere: values["only-here"], replaces: values.replaces ? Number(values.replaces) : undefined } : undefined;
+      const board = storyboard(root, first, json<Shot[]>(values.shots), { data, cache, asked, look: values.look as Storyboard["look"] | undefined });
+      console.log(boardReport(board, !!values.shots, root));
       if (values.shots) event = board.problems.length ? `Tried a storyboard with ${many(board.shots.length, "shot")}. Not saved, ${board.problems.length} to fix` : `Saved the storyboard: ${many(board.shots.length, "shot")}, ${many(board.gaps.length, "gap")}`;
+      if (asked && !board.problems.length) event = `Changed the storyboard as Robyn asked: ${quoted(values.said)}${board.changes.length ? `. ${board.changes.join(". ")}` : ""}`;
+      else if (board.changes.length && !board.problems.length) event = `${event ?? "Changed the storyboard"}. ${board.changes.join(". ")}`;
       if (board.problems.length) process.exitCode = 1;
     }),
     credits: () => forEpisode("credits", first, root, () => {

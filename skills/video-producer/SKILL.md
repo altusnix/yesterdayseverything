@@ -83,7 +83,7 @@ Read `references/playbook.md` and `references/storyboard.md` first.
 
 **Titles.** Run `videos titles <slug>`. Show Robyn the approved title and its options with anything worth a look, and suggest three that are clearly different. New wording is fine to offer, but say it's new and make sure the script supports it. After Robyn picks, save them with `--pick` three times, main one first, and `--said "<their words>"`.
 
-**Shots.** Run `videos lines <slug>`, write the shots, then run `videos storyboard <slug> --shots <file>`. It saves only when every check passes. Fix the shots, not the checks.
+**Shots.** Run `videos lines <slug>`. It starts with Robyn's rules from past storyboards, on any concept. Follow every one. Write the shots, then run `videos storyboard <slug> --shots <file>`. It saves only when every check passes. Fix the shots, not the checks.
 
 When the story moves to a new state, country or part of the world, use a `drawn-map`. The guide's Maps section says how. Look up every position and save its link.
 
@@ -101,9 +101,16 @@ Show Robyn everything under "Check these". Never drop a source or a licensed cre
 
 ## 7. Robyn approves the storyboard
 
-Show the page's path, the number of shots, the gaps, and anything you're unsure of. Ask one clear question and end your turn.
+The storyboard shows on the Storyboard tab of the concept's page in the library, and nowhere else. Give Robyn that link, the number of shots, the gaps, and anything you're unsure of. Ask one clear question and end your turn.
 
 No video is made before this yes. Only Robyn's own reply to that question counts. Then run `videos approve <slug> storyboard --said "<their words>"`. It refuses while gaps are left. If the shots change later, the approval clears and you ask again.
+
+**When Robyn asks for a change,** make it, then save it with Robyn's exact words: `videos storyboard <slug> --shots <file> --said "<their words>" --rule "<what to do on every storyboard from now on>"`. Do this every time, even for a small change or one that touches no shots. It's how the next storyboard starts out right.
+
+- Write the rule so it fits any concept. Don't name this one or its pictures.
+- If the change only suits this concept, use `--only-here`. If you can't tell, ask Robyn.
+- If it goes against an older rule, add `--replaces <number>`.
+- Keep it to what Robyn said. Don't stretch one comment into a bigger rule. Tell Robyn the rule you saved.
 
 ## 8. Narration
 
