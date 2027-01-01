@@ -12,6 +12,7 @@ A history channel that tells the true backstory of everyday things, starting fro
 - Descriptions, labels, About text: "Channel copy"
 - Tools and costs: "Tech stack and software" and "Money needed to start"
 - Order of the weekly run: "Pipeline architecture"
+- How each skill and agent works: `skills/README.md`
 - What can go wrong: "Risks and how to handle them"
 
 ## Commands
@@ -23,6 +24,10 @@ Run these from the project folder. They need Node 22.18 or newer.
 - `npm run episode:move -- <slug> <status>`: move an episode one step. It can't set the two approval statuses
 - `npm run agent -- <name> <slug>`: run a pipeline agent. It stops unless `PIPELINE_ENABLED=true`
 - `npm run videos`: list the video commands. `npm run videos -- check "<concept link>"` shows the concept and changes nothing. `npm run videos -- start "<concept link>"` turns a finished concept into an episode folder, and `npm run videos -- assets <slug>` checks its pictures against the script. Run `npm run videos -- status <slug>` to see what comes next. All but `check` and `lines` also needs `PIPELINE_ENABLED=true`
+- `npm run concepts -- overview`: show the concepts waiting on Robyn
+- `npm run qa -- <slug>`: list measured problems in a finished video, with frames to look at
+- `npm run audit`: list broken approvals, rights and sources in every episode. Add `-- <slug>` for just one
+- `npm run money -- total <year>`: show the year's spending and income. `npm run money -- check` lists missing receipts and charges that aren't logged
 - `npm run brand`: show Robyn's brand kit at http://localhost:8794
 - `npm run check` and `npm test`: run both before committing pipeline code
 

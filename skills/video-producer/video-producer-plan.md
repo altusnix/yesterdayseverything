@@ -220,7 +220,7 @@ Never overwrite a finished video without asking. This yes doesn't approve publis
 - Trigger on: make, build, render, continue or fix the video for a concept. Leave ideas and scripts to `concept-collector`, and pictures to `asset-collector`.
 - `videos status <slug>` says what's done, what's next and what's waiting on Robyn, so any session can pick it up.
 - Script problems go back to `concept-collector`. This skill never rewords the script or writes to `concept-data/`.
-- Ask Robyn for a concept link, and run that concept from link to finished files, then run `plan-check`.
+- Ask Robyn for a concept link, and run that concept from link to finished files, then run `auditor`.
 
 ## Rules for the whole build
 - Nothing paid: no ElevenLabs, vidIQ credits, Vertex AI or upgrades. Ask before any download.

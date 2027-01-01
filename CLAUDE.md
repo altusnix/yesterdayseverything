@@ -2,14 +2,20 @@
 
 ## Claude Code
 
+`skills/README.md` explains every skill and agent for Robyn. Update it when one changes.
+
 Agents in `.claude/agents/`:
 
-- `plan-check`: compares work with the business plan. Run it at the end of each setup step.
-- `episode-research`, `episode-script`, `episode-factcheck`, `episode-assets`: run one episode step by hand, in that order. Pass the episode slug.
+- `fact-checker`: checks every claim in a script against its source. `concept-collector` runs it, and it must never be the one that wrote the script.
+- `video-qa`: looks over a finished video's captions, labels, pictures, audio and pacing before Robyn watches it. `video-producer` runs it.
+- `auditor`: read-only check of approvals, rights logs, sources and the business plan. Run it at the end of each setup step and before an upload.
+- `episode-research`, `episode-script`, `fact-checker`, `episode-assets`: run one episode step by hand, in that order. Pass the episode slug.
 
 Skills in `skills/`, linked from `.claude/skills/` so Claude Code finds them:
 
+- `concept-collector`: helps Robyn pick a topic, collects sourced facts and writes the script. Robyn approves the pitch, the concept and the script. It saves to `concept-data/`, and it's the step before any asset work.
 - `asset-collector`: takes the link to a concept chosen with `concept-collector`, searches free archives for its asset list and saves picks to Playlists Assets on Robyn's Desktop. It doesn't touch `episodes/`.
 - `video-producer`: takes a finished concept's link, checks its saved pictures against the script, says what's missing, then makes the storyboard. After Robyn approves that, it narrates and builds the video and Shorts, then makes thumbnails, the YouTube description and a publishing list. It never uploads.
+- `finance`: keeps the channel's ledger and receipts in the Finance folder on Robyn's Desktop, never in git. Its script does the math.
 
 All but `video-producer` are separate from the TypeScript pipeline in `agents/`, which the plan's prompts build. `video-producer` runs that pipeline. Both follow the same rules and write the same episode files.

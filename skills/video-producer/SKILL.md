@@ -138,6 +138,8 @@ Read `references/finishing.md`. Make three thumbnails with `videos thumbs`, open
 
 ## 11. Robyn approves the video
 
+First have the `video-qa` agent check the finished files. Pass it the slug. Fix everything under "Fix first", build again, and have it look again. A fix that changes the shots needs a new storyboard approval. Show Robyn what's left, with its "Listen for" list.
+
 Give Robyn the files and the short watch list in `references/finishing.md`. Ask one question: is this video ready, and which thumbnail? End your turn.
 
 After a yes, run `videos approve <slug> video --said "<their words>" --thumb <number>`, then `videos save <slug>`. It copies everything to the Videos folder and marks the episode produced. If a different file is already there, it stops. Ask Robyn what to do with the old one, and never delete it yourself.

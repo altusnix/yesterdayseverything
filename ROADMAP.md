@@ -130,6 +130,8 @@ Everything else can wait.
 - **Storyboard changes, Jan 1, 2027:** each change Robyn asks for is saved in `episodes/storyboard-edits.json` with Robyn’s words, what changed and a rule for later. Every new storyboard starts from those rules.
 - **Video log, Jan 1, 2027:** everything `video-producer` does shows on the concept’s Video tab in the Concept Collection site. Pictures in a saved video are marked Used in the Library.
 - **Music, Jan 1, 2027:** Robyn downloads it into `~/Desktop/Yesterdays Everything/Music` with its license logged. Claude never downloads or buys any.
+- **Checkers, Jan 1, 2027:** three agents check the work and never do it: `fact-checker` for scripts, `video-qa` for finished videos and `auditor` for approvals, rights, sources and the plan. They replace `episode-factcheck` and `plan-check`.
+- **Books, Jan 1, 2027:** the `finance` skill keeps one ledger and the receipts in `~/Desktop/Yesterdays Everything/Finance`, never in git. Robyn supplies receipts, and a script does the math.
 
 ## Decisions I need from you
 - Where do you approve uploads without Slack? I’d use a second GitHub pull request. Merging it approves the upload.

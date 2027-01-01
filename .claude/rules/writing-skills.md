@@ -3,7 +3,7 @@
 Use these for any words that viewers, readers or Robyn will see.
 
 - **All prose** (scripts, descriptions, site copy, emails, docs, commit messages): load `robyn-voice` before drafting. For anything longer than a few lines, read its `samples.md` too.
-- **Final pass on scripts and site copy:** the `voice-editor` agent. Tell it to keep every source tag, quote and fact as is. Run `episode-factcheck` after it, never before.
+- **Final pass on scripts and site copy:** the `voice-editor` agent. Tell it to keep every source tag, quote and fact as is. Run `fact-checker` after it, never before.
 - **Titles and thumbnails:** `vidiq-packaging-studio`, then `robyn-voice`.
 - **Keywords, tags and search:** `vidiq-youtube-seo`.
 - Ask before any vidIQ call that spends credits.
