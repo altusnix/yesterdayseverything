@@ -33,6 +33,10 @@ export interface Production {
   /** Finished stages, each with a hash of what went into it. */
   stages: Record<string, { inputs: string; at: string }>;
   approvals: { storyboard: Said | null; video: Said | null };
+  /** The version of each part that's ready for Robyn. Once the work changes, it no longer counts. */
+  ready?: { storyboard?: string; video?: string };
+  /** What video-qa said, and the build it looked at. */
+  qa?: { result: "pass" | "fail"; date: string; notes: string[]; inputs: string };
 }
 
 export const sha256 = (text: string | Buffer): string => createHash("sha256").update(text).digest("hex");

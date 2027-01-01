@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Html, bullets, copyButton, day, empty, entries, html, label, labels, link, paragraphs, plural, section, table } from "./html.ts";
+import type { State } from "./schema.ts";
 
 // What the video-producer skill has done with a concept. It writes record.json in the episode's folder, and the site only reads it.
 
@@ -11,6 +12,12 @@ export interface VideoEvent { date: string; time: string; what: string }
 export interface VideoRecord {
   concept: string; episode: string; updated: string; theme: string; done: string[]; next: string;
   approvals: { what: string; said: string; date: string }[];
+  /** Where the storyboard and the video are. Null means there's nothing to look at yet. */
+  states?: Record<"storyboard" | "video", State | null>;
+  /** How many script approvals there had been when this was brought in. */
+  scriptApproval?: number;
+  /** What video-qa said. It isn't current once the video is built again. */
+  qa?: { result: "pass" | "fail"; date: string; notes: string[]; current: boolean } | null;
   titles: string[];
   lengths: { name: string; seconds: number; draft: boolean }[];
   pictures: { title: string; url: string; fit: string; why: string; shots: number; credit: string; rights: string }[];
@@ -51,7 +58,7 @@ export const boardFiles = (v: Video): { from: string; name: string }[] =>
 export function boardPage(v: Video | undefined, up: string): Html {
   if (!v?.board) return empty("No storyboard yet. It comes after the script is approved and the pictures are checked.");
   const yes = v.approvals.find((a) => a.what === "Storyboard");
-  const state = yes ? label(`Approved by Robyn, ${day(yes.date)}`, "navy") : v.gaps.length ? label(`${plural(v.gaps.length, "place")} to fill first`, "coral") : label("Waiting on you", "coral");
+  const state = yes ? label(`Approved by Robyn, ${day(yes.date)}`, "navy") : v.gaps.length ? label(`${plural(v.gaps.length, "place")} to fill first`, "coral") : v.states?.storyboard === "needs-approval" ? label("Waiting on you", "coral") : label("Created");
   return section("storyboard", "Storyboard", html`${labels(state)}${new Html(v.board.replaceAll(`src="${BOARD}/`, `src="${up}site-files/videos/${v.episode}-board-`))}
 ${v.edits.length > 0 && html`<h3 id="board-edits">Changes you asked for</h3>${entries([...v.edits].reverse().map((e) => ({ title: day(e.date), body: html`<blockquote><p>“${e.said}”</p></blockquote>${e.changes.length > 0 && bullets(e.changes)}${e.rule && html`<p><b>For every storyboard:</b> ${e.rule}</p>`}` })))}`}`);
 }
@@ -60,6 +67,7 @@ const length = (s: number) => `${Math.floor(Math.round(s) / 60)}:${String(Math.r
 const FIT: Record<string, string> = { proves: "Proves the story", scene: "Sets the scene", off: "Off topic" };
 const fold = (summary: string, body: Html) => html`<details class="more"><summary>${summary}</summary>${body}</details>`;
 
+const qaLabel = ({ qa }: Video) => labels(!qa!.current ? label("The video changed, so it needs another check", "coral") : qa!.result === "pass" ? label("Passed", "navy") : label("Fix first", "coral"));
 /** The body of a concept's Video tab. */
 export function videoPage(v: Video | undefined, up: string): Html {
   if (!v) return empty("No video started yet. Once the script is approved and the pictures are saved, give Claude this concept’s link.");
@@ -70,6 +78,7 @@ export function videoPage(v: Video | undefined, up: string): Html {
   return html`
 ${section("video-status", "Where it is", html`<p><b>Next:</b> ${v.next}</p><p><b>Theme:</b> ${v.theme}</p>${v.done.length > 0 && bullets(v.done)}<p class="small">Updated ${day(v.updated)}</p>`)}
 ${section("video-approvals", "Your approvals", v.approvals.length ? entries(v.approvals.map((a) => ({ title: a.what, tags: labels(label(`Approved by Robyn, ${day(a.date)}`, "navy")), body: html`<blockquote><p>“${a.said}”</p></blockquote>` }))) : empty("Nothing approved yet. The storyboard comes first, then the finished video."))}
+${section("video-qa", "QA", v.qa ? html`${qaLabel(v)}<p>Checked ${day(v.qa.date)}.</p>${v.qa.notes.length > 0 && bullets(v.qa.notes)}` : empty("Not run yet. It runs on the finished video, before you watch it."))}
 ${v.titles.length > 0 && section("video-titles", "Titles to test", bullets(v.titles.map((t, i) => html`${t}${i === 0 && " (main title)"}`)))}
 ${v.thumbs.length > 0 && section("video-thumbs", "Thumbnails", html`<ul class="cards assets">${v.thumbs.map((t, i) => html`<li><div class="picture">${images.has(join(v.folder, t.file)) ? html`<img src="${up}site-files/videos/${images.get(join(v.folder, t.file))!}" alt="Thumbnail that says ${t.words}">` : html`<p>No preview</p>`}</div><h3>${i + 1}. ${t.words}</h3>${t.picked && labels(label("Picked", "coral"))}<p>${t.why}</p></li>`)}</ul>`)}
 ${section("video-pictures", "Pictures", html`<p>${plural(used.length, "picture")} used of ${v.pictures.length}. ${link("assets.html", "See the assets")}</p>${v.missing.length > 0 && html`<h3>Still missing</h3>${bullets(v.missing)}`}${v.pictures.length > 0 && fold("Show every picture", pictures(v.pictures))}`)}

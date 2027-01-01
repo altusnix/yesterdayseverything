@@ -50,7 +50,7 @@ export function finishedConcept(): Concept {
   return {
     slug: "a-made-up-house", idea: null, title: "A made-up house", playlist: "housing", alsoFits: [], site: "housing/a-made-up-house",
     approvals: { pitch: { by: "Robyn", date: "2026-01-02" }, concept: { by: "Robyn", date: "2026-01-03" }, script: { by: "Robyn", date: "2026-01-04" } },
-    finished: "2026-01-04", needsOk: [], history: [{ date: "2026-01-02", event: "Started" }],
+    ready: null, finished: "2026-01-04", needsOk: [], history: [{ date: "2026-01-02", event: "Started" }],
     sections: {
       titles: { options: ["One", "Two", "Three", "Four"], by },
       description: { text: "A hook.\n\nSources\n1. A report\n\nNarrated by an AI model of my voice.", by },

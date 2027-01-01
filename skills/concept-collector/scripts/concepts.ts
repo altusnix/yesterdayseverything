@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { KINDS, add, setIdea } from "./add.ts";
 import type { Kind } from "./add.ts";
 import { change } from "./change.ts";
-import { approve, findConcept, moveConcept, okItem, reopen, writeSections } from "./concept.ts";
+import { approve, findConcept, markReady, moveConcept, okItem, reopen, writeSections } from "./concept.ts";
 import type { Write } from "./concept.ts";
 import { matches } from "./duplicates.ts";
 import { importIdeas } from "./import.ts";
@@ -34,6 +34,7 @@ Concepts
   start <idea id>                       start a concept from the topic Robyn chose
   write <slug> <file.json> [--script <file.md>] [--assets <file.json>]
                                         save sections. Use - instead of the JSON file to skip it
+  ready <slug> [no]                     mark the current step as needing approval, or take that back
   approve <slug> <step> --said "..."    record Robyn's yes to the pitch, concept or script
   ok <slug> "<item>" --said "..."       record Robyn's OK on one flagged item
   reopen <slug> <step> --why "..."      clear an approval so the work can change
@@ -122,9 +123,10 @@ try {
     case "approve": {
       need(first, second);
       const { finished } = approve(data, first, second as Step, said);
-      console.log(`Recorded Robyn's approval of the ${second}${finished ? ". The concept is finished" : ""}`);
+      console.log(`Recorded Robyn's approval of the ${second}${finished ? ". It's cleared for video. The storyboard comes next" : ""}`);
       break;
     }
+    case "ready": need(first); markReady(data, first, second !== "no"); console.log(second === "no" ? `${first} is back at created` : `${first} needs Robyn's approval`); break;
     case "ok": need(first, second); okItem(data, first, second, said); console.log(`Recorded Robyn's OK on ${second}`); break;
     case "reopen": need(first, second); reopen(data, first, second as Step, why); console.log(`Reopened the ${second}. It needs Robyn's approval again`); break;
     case "move": need(first, second); moveConcept(data, first, second as "active", { note: why }); console.log(`Moved ${first} to ${second}`); break;

@@ -47,7 +47,8 @@ One folder per concept, in `active`, `used` or `saved`. Each can hold these thre
 - `playlist`, `alsoFits`: its main playlist, and any others it suits
 - `site`: its folder on the site. It's set once, so links keep working
 - `approvals`: the pitch, concept and script, each with who approved it and when. Null means it's waiting on Robyn
-- `finished`: the date it was finished, or null
+- `ready`: the step that's written and needs Robyn's approval, or null while it's still being worked on
+- `finished`: the date its script was approved and cleared for video, or null. The storyboard and video are approved after that
 - `needsOk`: anything Robyn has to OK, such as a living person
 - `history`: what happened to it, and when
 - `sections`: the parts below. A part is null until it's started

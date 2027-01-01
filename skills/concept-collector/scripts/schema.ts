@@ -2,6 +2,8 @@ export const STATUSES = ["on", "paused", "dropped"] as const;
 export const IDEA_STATUSES = ["offered", "saved", "chosen", "used", "rejected"] as const;
 export const FOLDERS = ["active", "used", "saved"] as const;
 export const STEPS = ["pitch", "concept", "script"] as const;
+/** Where the current step is. Created means it's still being worked on. */
+export const STATES = ["created", "needs-approval", "accepted"] as const;
 export const PURPOSES = ["topic research", "YouTube search", "asset search"] as const;
 export const TOPIC_PARTS = [
   "What it covers", "What it doesn't", "Our angle", "Subtopics to explore",
@@ -13,6 +15,7 @@ export const SOURCED_PARTS: readonly string[] = ["Subtopics to explore", "Miscon
 export const TAGS = ["little known or widely misunderstood", "trending now"] as const;
 
 export type Step = (typeof STEPS)[number];
+export type State = (typeof STATES)[number];
 export type By = "ai" | "robyn" | "source";
 export type NotAvailable = "not available";
 
@@ -65,6 +68,8 @@ export interface Concept {
   /** Its folder on the site. Set once and never changed, so links keep working. */
   site: string;
   approvals: Record<Step, { by: string; date: string } | null>;
+  /** The step that's written and waiting on Robyn, or null while it's still being worked on. */
+  ready: Step | null;
   finished: string | null; needsOk: string[]; history: { date: string; event: string }[];
   /** A section is null until it's started. */
   sections: { [K in keyof Sections]: Sections[K] | null };
@@ -86,6 +91,6 @@ export const FIELDS = {
   "keywords.csv": ["term", "description", "where", "concept", "playlist", "date", "purpose", "found", "reuse"],
   "logs/runs.jsonl": ["date", "session", "offered", "chosen", "approvals", "searches", "opened", "tokens", "costEstimateUsd"],
   "logs/youtube.csv": ["concept", "link", "published", "title", "description", "tags", "views", "watch_hours", "ctr_percent", "retention_percent"],
-  "concept.json": ["slug", "idea", "title", "playlist", "alsoFits", "site", "approvals", "finished", "needsOk", "history", "sections"],
+  "concept.json": ["slug", "idea", "title", "playlist", "alsoFits", "site", "approvals", "ready", "finished", "needsOk", "history", "sections"],
   "asset-search.json": ["term", "backup", "shows", "fact", "years", "places", "oldNames", "avoid"],
 } as const;

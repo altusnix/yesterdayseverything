@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { dataFolder, finishedConcept, tempDir, writeConcept } from "./fixtures.ts";
 import { listItem, loadLibrary, readMarks, setMark } from "./library.ts";
 import { librarySite } from "./serve.ts";
+import { stampOf } from "./concept.ts";
 import { KIT_FILES, buildSite } from "./site.ts";
 import { writeJson } from "./store.ts";
 
@@ -112,4 +113,24 @@ test("the server saves a click, refreshes the page, and refuses everyone else", 
   assert.equal((await fetch(`${home}/%2e%2e%2f${encodeURIComponent("../etc/passwd")}`)).status, 404);
   const strange = await new Promise<number>((done) => request(`${home}/`, { headers: { host: "example.com" } }, (r) => { r.resume(); done(r.statusCode!); }).end());
   assert.equal(strange, 403);
+});
+
+test("the server saves a concept's state, shows it right away, and refuses other sites", async (t) => {
+  const f = folders();
+  const server = librarySite(f);
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  t.after(() => server.close());
+  const home = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const dir = join(f.data, "concepts/active", SLUG);
+  const post = (more: object, origin = home) => fetch(`${home}/api/state`, {
+    method: "POST", headers: { "content-type": "application/json", origin }, body: JSON.stringify({ concept: SLUG, step: "script", state: "needs-approval", seen: stampOf(dir), note: "Fix a line", ...more }) });
+  const page = async () => (await fetch(`${home}/housing/${SLUG}/script.html`)).text();
+  assert.match(await page(), /<b>Script:<\/b> Accepted/);
+  assert.equal((await post({}, "https://example.com")).status, 403);
+  assert.equal((await post({ note: "" })).status, 400);
+  assert.equal((await post({ concept: "../../etc" })).status, 400);
+  assert.deepEqual(await (await post({})).json(), { step: "script", state: "needs-approval" });
+  assert.match(await page(), /<b>Script:<\/b> Needs approval/);
+  assert.equal((await post({ state: "accepted", note: "" })).status, 200);
+  assert.match(await page(), /<b>Script:<\/b> Accepted/);
 });

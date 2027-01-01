@@ -21,7 +21,7 @@ export function startConcept(data: string, ideaId: string): string {
   const concept: Concept = {
     slug: idea.id, idea: idea.id, title: idea.title, playlist: idea.playlist, alsoFits: idea.alsoFits, site: `${idea.playlist}/${idea.id}`,
     approvals: { pitch: null, concept: null, script: null },
-    finished: null, needsOk: [], history: [{ date: today(), event: "Started from an idea" }],
+    ready: null, finished: null, needsOk: [], history: [{ date: today(), event: "Started from an idea" }],
     sections: Object.fromEntries([...SECTIONS, ...WORKING].map((name) => [name, null])) as unknown as Concept["sections"],
   };
   const dir = join(data, "concepts/active", idea.id);

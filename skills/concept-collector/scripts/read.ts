@@ -2,8 +2,9 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { inbox } from "./inbox.ts";
 import { rank } from "./rotation.ts";
-import { FOLDERS, STEPS } from "./schema.ts";
-import type { CalendarEntry, Concept, Correction, Idea, Playlist, Source, Step } from "./schema.ts";
+import { FOLDERS } from "./schema.ts";
+import type { CalendarEntry, Concept, Correction, Idea, Playlist, Source } from "./schema.ts";
+import { stateOf, waitingStep } from "./state.ts";
 import { parseCsv, readJson } from "./store.ts";
 
 const conceptsIn = (data: string) => FOLDERS.flatMap((folder) =>
@@ -46,7 +47,6 @@ export function suggest(data: string, today: string) {
   };
 }
 
-export const waitingStep = (concept: Concept): Step | null => STEPS.find((step) => !concept.approvals[step]) ?? null;
 
 export interface Average { name: string; videos: number; averageViews: number; averageWatchHours: number; averageCtr: number; averageRetention: number }
 /** Compares published videos by playlist and angle. Draws nothing from fewer than five. */
@@ -78,7 +78,7 @@ export function overview(data: string) {
     inbox: inbox(data),
     waiting: concepts.flatMap(({ folder, concept }) => {
       const step = waitingStep(concept);
-      return folder === "active" && step ? [{ slug: concept.slug, title: concept.title, step, written: Object.entries(concept.sections).filter(([, s]) => s).map(([n]) => n), needsOk: concept.needsOk }] : [];
+      return folder === "active" && step ? [{ slug: concept.slug, title: concept.title, step, state: stateOf(concept).state, written: Object.entries(concept.sections).filter(([, s]) => s).map(([n]) => n), needsOk: concept.needsOk }] : [];
     }),
     concepts: Object.fromEntries(FOLDERS.map((f) => [f, concepts.filter((c) => c.folder === f).map((c) => c.concept.title)])),
     ideas: Object.fromEntries(groupBy(ideas, (i) => i.status).map(([status, list]) => [status, list.length])),

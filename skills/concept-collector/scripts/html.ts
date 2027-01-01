@@ -63,7 +63,7 @@ ${choices.map((c) => html`<p><label for="by-${c.name}">${c.label}</label><select
 <p class="count" role="status"></p></form><p class="empty none" hidden>Nothing matches. Try fewer words, or set the filters back to All.</p>`;
 
 const MENU = [["index.html", "Concepts"], ["library.html", "Library"], ["playlists.html", "Playlists"], ["ideas.html", "Ideas"], ["calendar.html", "Calendar"], ["sources.html", "Sources"],
-  ["keywords.html", "Keywords"], ["corrections.html", "Corrections"], ["logs.html", "Logs"]] as const;
+  ["keywords.html", "Keywords"], ["corrections.html", "Corrections"], ["logs.html", "Logs"], ["how-this-works.html", "How this works"]] as const;
 
 export interface Page {
   /** Where it goes, from the top of the site. */
@@ -72,11 +72,13 @@ export interface Page {
   /** The big words on the split. The browser tab uses title. */
   heading: string;
   left: Part; right: Part; body: Part;
-  /** An extra script from site-files, for pages that need one. */
-  script?: string;
+  /** Controls at the bottom of the split. */
+  bar?: Part;
+  /** Extra scripts from site-files, for pages that need them. */
+  scripts?: readonly string[];
   tabs?: readonly (readonly [href: string, text: string])[];
 }
-export function page({ path, title, description, heading, left, right, body, script, tabs }: Page): string {
+export function page({ path, title, description, heading, left, right, bar, body, scripts = [], tabs }: Page): string {
   const up = "../".repeat(path.split("/").length - 1);
   const file = path.split("/").at(-1);
   const current = (here: boolean) => here && html` aria-current="page"`;
@@ -91,18 +93,20 @@ export function page({ path, title, description, heading, left, right, body, scr
 <link rel="icon" href="${up}site-files/navy-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${up}site-files/tokens.css">
 <link rel="stylesheet" href="${up}site-files/site.css">
-<script src="${up}site-files/site.js" defer></script>${script && html`
-<script src="${up}site-files/${script}" defer></script>`}
+<script src="${up}site-files/site.js" defer></script>${scripts.map((script) => html`
+<script src="${up}site-files/${script}" defer></script>`)}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><a class="logo" href="${up}index.html"><img src="${up}site-files/navy-horizontal.svg" alt="Yesterday’s Everything, Concept Collection home" width="240" height="59"></a>
 <nav aria-label="Main"><ul>${MENU.map(([href, text]) => html`<li><a href="${up}${href}"${current(path === href)}>${text}</a></li>`)}</ul></nav></header>
 <main id="main" tabindex="-1">
-<div class="split"><h1${heading.length > 24 && html` class="long"`}>${heading}</h1><div class="halves"><p>${left}</p><p>${right}</p></div></div>
+<div class="split"><h1${heading.length > 24 && html` class="long"`}>${heading}</h1><div class="halves"><p>${left}</p><p>${right}</p></div>${bar}</div>
 ${tabs && html`<nav class="tabs" aria-label="This concept"><ul>${tabs.map(([href, text]) => html`<li><a href="${href}"${current(href === file)}>${text}</a></li>`)}</ul></nav>`}
-<div class="content">${body}</div>
+<div class="content"><p class="folds" hidden><button type="button" data-fold="close">Collapse all</button> <button type="button" data-fold="open">Expand all</button></p>
+${body}</div>
 </main>
+<button type="button" class="up" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 20V5M5 12l7-7 7 7"/></svg>Go to top</button>
 <p class="hide" role="status" id="copied"></p>
 </body>
 </html>

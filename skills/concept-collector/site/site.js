@@ -51,3 +51,51 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     timer = setTimeout(() => { button.textContent = name; }, 2000);
   });
 }
+
+// Sections fold from their headings. The page remembers what was closed, and a link into a closed section opens it.
+const folds = [...document.querySelectorAll("section > .heading > h2, .sheet > .head > h3")].map((title) => {
+  const box = title.closest("section");
+  const button = Object.assign(document.createElement("button"), { type: "button", className: "fold" });
+  button.append(...title.childNodes);
+  title.append(button);
+  const set = (open) => { box.toggleAttribute("data-closed", !open); button.setAttribute("aria-expanded", String(open)); };
+  set(true);
+  return { box, name: button.textContent, button, set };
+});
+if (folds.length) {
+  const key = `closed ${location.pathname}`;
+  const save = () => {
+    try { localStorage.setItem(key, JSON.stringify(folds.filter((f) => "closed" in f.box.dataset).map((f) => f.name))); } catch { /* it just won't be remembered */ }
+  };
+  try { const closed = JSON.parse(localStorage.getItem(key) ?? "[]"); for (const f of folds) f.set(!closed.includes(f.name)); } catch { /* start with everything open */ }
+  for (const f of folds) f.button.addEventListener("click", () => { f.set("closed" in f.box.dataset); save(); });
+
+  const all = document.querySelector(".folds");
+  all.hidden = folds.length < 2;
+  for (const button of all.querySelectorAll("[data-fold]")) button.addEventListener("click", () => {
+    for (const f of folds) f.set(button.dataset.fold === "open");
+    save();
+    document.getElementById("copied").textContent = button.dataset.fold === "open" ? "Every section is open" : "Every section is closed";
+  });
+
+  const reveal = (hash) => {
+    const target = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1)));
+    const closed = target ? folds.filter((f) => "closed" in f.box.dataset && f.box.contains(target)) : [];
+    for (const f of closed) f.set(true);
+    if (closed.length) { save(); target.scrollIntoView(); }
+  };
+  addEventListener("pageshow", () => reveal(location.hash));
+  addEventListener("hashchange", () => reveal(location.hash));
+  // Clicking the same link twice doesn't change the address, so it needs its own check.
+  document.addEventListener("click", (event) => { const link = event.target.closest('a[href^="#"]'); if (link) reveal(link.hash); });
+}
+
+const up = document.querySelector(".up");
+const showUp = () => { up.hidden = scrollY < innerHeight; };
+addEventListener("scroll", showUp, { passive: true });
+addEventListener("resize", showUp);
+showUp();
+up.addEventListener("click", () => {
+  document.getElementById("main").focus({ preventScroll: true });
+  scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+});

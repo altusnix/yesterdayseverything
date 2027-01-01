@@ -1,16 +1,20 @@
 import { bullets, copyButton, day, empty, entries, filters, html, label, labels, link, madeBy, page, paragraphs, placeholder, plural, section, table } from "./html.ts";
 import type { Entry, Html, Page } from "./html.ts";
-import { FOLDERS, IDEA_STATUSES, STEPS } from "./schema.ts";
+import { FOLDERS, IDEA_STATUSES, STATES, STEPS } from "./schema.ts";
 import type { AssetTerm, CalendarEntry, Concept, Correction, Fact, Idea, Playlist, Run, Source } from "./schema.ts";
+import { guidePage } from "./guide.ts";
 import { assetSummary, conceptAssets, libraryPage } from "./library-pages.ts";
 import type { Asset } from "./library.ts";
-import { waitingStep } from "./read.ts";
+import { PARTS, currentPart, partsOf } from "./state.ts";
+import type { Part, PartNow, PartState } from "./state.ts";
 import { wordCount } from "./validate.ts";
 import { boardPage, videoPage, videoSummary } from "./video.ts";
 import type { Video } from "./video.ts";
 
-export interface ConceptFolder { concept: Concept; folder: (typeof FOLDERS)[number]; script: string | null; assets: AssetTerm[] | null }
+export interface ConceptFolder { concept: Concept; folder: (typeof FOLDERS)[number]; script: string | null; assets: AssetTerm[] | null; stamp: string }
 export interface SiteData {
+  /** The text of skills/README.md. */
+  guide: string;
   playlists: Playlist[]; topics: Record<string, string>; ideas: Idea[]; sources: Source[]; calendar: CalendarEntry[];
   corrections: Correction[]; keywords: Record<string, string>[]; runs: Run[]; youtube: Record<string, string>[]; concepts: ConceptFolder[]; library: Asset[]; videos: Video[];
 }
@@ -45,14 +49,51 @@ function markdown(text: string, tag: (id: string, url?: string) => Html, level: 
   })}`;
 }
 
+const STATE_NAMES: Record<PartState, string> = { created: "Created", "needs-approval": "Needs approval", accepted: "Accepted", "not-started": "Not started", later: "Comes later" };
+/** Where concept-collector serves the site. The copied link uses it, so it works wherever the page was opened from. */
+const SITE_URL = "http://localhost:8796";
+
+/** What a page needs to know about where a concept is. */
+interface Now { entry: ConceptFolder; video: Video | undefined; parts: PartNow[]; now: PartNow }
 /** Only active concepts wait on Robyn. A saved one waits until it's brought back. */
-const waitingOn = ({ concept, folder }: ConceptFolder) => (folder === "active" ? waitingStep(concept) : null);
-const waitingText = (entry: ConceptFolder): string => {
-  const { concept: c, folder } = entry;
-  const step = waitingOn(entry);
-  if (folder === "saved" && !c.finished) return "Saved for later";
-  return step ? `Waiting on your ${step} approval` : c.finished ? `Finished ${day(c.finished)}` : "Approved, not finished yet";
-};
+const waiting = ({ entry, now }: Now) => entry.folder === "active" && now.state === "needs-approval";
+/** A concept is only finished once its video is accepted. */
+const stateText = ({ entry, now }: Now): string =>
+  entry.folder === "saved" ? "Saved for later" : now.state === "accepted" ? `Finished ${day(now.date)}` : `${capital(now.part)}: ${STATE_NAMES[now.state].toLowerCase()}`;
+
+/** The check that has to pass before a part can be approved, if it has one. */
+function checkOf({ entry, video }: Now, part: Part): Html | null {
+  if (part === "script") {
+    const f = entry.concept.sections.factcheck;
+    return link("script.html#factcheck", f ? `Fact-check ${f.result === "pass" ? "passed" : "failed"} ${day(f.date)}` : "Fact-check not run yet");
+  }
+  if (part === "storyboard" && video?.board != null) return link("storyboard.html#storyboard", video.gaps.length ? `${plural(video.gaps.length, "place")} to fill` : "No places left to fill");
+  if (part === "video" && video) return link("video.html#video-qa", !video.qa ? "QA not run yet" : !video.qa.current ? "QA needs to run again" : `QA ${video.qa.result === "pass" ? "passed" : "found things to fix"} ${day(video.qa.date)}`);
+  return null;
+}
+
+/** Each part's state and the link to copy, on every page of a concept. state.js shows the buttons when they can be saved. */
+function stateBar(n: Now, tab: string): Html {
+  const { entry: { concept: c, folder }, parts, now, video } = n;
+  const shown = parts.find((p) => p.part === tab) ?? now;
+  const active = folder === "active";
+  const title = (p: PartNow) => html`<b>${capital(p.part)}</b> <span>${STATE_NAMES[p.state]}</span>`;
+  return html`
+<div class="state-bar" data-concept="${c.slug}"><div class="row"><div class="parts" role="group" aria-label="Approvals">${parts.map((p) => html`<button type="button" data-part="${p.part}" data-state="${p.state}" aria-pressed="${String(p === shown)}">${title(p)}</button>`)}</div>
+${copyButton("link", `${SITE_URL}/${c.site}/index.html`)}</div>
+${parts.map((p) => {
+    const can = active && !p.held && p.state !== "later" && p.state !== "not-started";
+    const check = checkOf(n, p.part);
+    return html`<div class="part" data-panel="${p.part}"${p !== shown && html` hidden`}><p><b>${capital(p.part)}:</b> ${STATE_NAMES[p.state]}${p.date && ` ${day(p.date)}`}</p>
+${can && html`<div class="states live" role="group" aria-label="${capital(p.part)} state" hidden>${STATES.map((to) => html`<button type="button" data-to="${to}" data-step="${p.part}" data-seen="${p.seen}"${p.state === "accepted" && html` data-approved`} aria-pressed="${String(to === p.state)}">${STATE_NAMES[to]}</button>`)}</div>`}
+${check && html`<p>${check}</p>`}${active && p.held && p.state !== "later" && html`<p class="small">${p.held}</p>`}</div>`;
+  })}
+${active && html`<form hidden><p><label for="state-note">Note</label><input id="state-note" name="note" maxlength="500" autocomplete="off"></p>
+${video && video.thumbs.length > 0 && html`<p class="thumb" hidden><label for="state-thumb">Thumbnail</label><select id="state-thumb" name="thumb"><option value="">Pick one</option>${video.thumbs.map((t, i) => html`<option value="${i + 1}">${i + 1}. ${t.words}</option>`)}</select></p>`}
+<button type="submit" class="go">Save</button><button type="button">Cancel</button></form>
+<p class="offline small" hidden>The state can’t be changed right now. Ask Claude to start the site.</p>
+<p class="failed lines" role="alert" hidden></p>`}</div>`;
+}
 
 export function allPages(d: SiteData): Page[] {
   const nameOf = (id: string) => d.playlists.find((p) => p.id === id)?.name ?? id;
@@ -71,24 +112,31 @@ ${s.scoreReason && html`<p>Why that score: ${s.scoreReason}</p>`}${s.problems.le
     filter: { type: s.type, score: String(s.score ?? "") },
   });
 
-  const waiting = d.concepts.filter(waitingOn);
+  const nowOf = new Map(d.concepts.map((entry): [ConceptFolder, Now] => {
+    const video = d.videos.find((v) => v.concept === entry.concept.slug);
+    const parts = partsOf(entry.concept, entry.stamp, video);
+    return [entry, { entry, video, parts, now: currentPart(parts) }];
+  }));
   const home: Page = {
-    path: "index.html", title: "Concept Collection", description: "Every concept for Yesterday’s Everything, with its playlist, status and the approval it’s waiting on.",
-    heading: "Concept Collection", left: plural(d.concepts.length, "concept"), right: `${waiting.length} waiting on you`,
+    path: "index.html", title: "Concept Collection", description: "Every concept for Yesterday’s Everything, with its playlist, status and the step it’s on.",
+    heading: "Concept Collection", left: plural(d.concepts.length, "concept"), right: `${[...nowOf.values()].filter(waiting).length} waiting on you`,
     body: d.concepts.length === 0 ? empty("No concepts yet. Ask Claude to suggest a topic, and the first one shows up here.") : html`<h2 class="hide">All concepts</h2>${filters("concepts", [
       byPlaylist,
       { name: "status", label: "Status", options: FOLDERS.map((f) => [f, capital(f)]) },
-      { name: "waiting", label: "Waiting on", options: [...STEPS.map((s) => [s, `${capital(s)} approval`] as const), ["none", "Nothing"]] },
-    ])}${entries(d.concepts.map((entry) => ({ entry, c: entry.concept, folder: entry.folder })).map(({ entry, c, folder }) => ({
+      { name: "state", label: "State", options: [...STATES, "not-started" as const].map((s) => [s, STATE_NAMES[s]]) },
+      { name: "step", label: "Step", options: PARTS.map((s) => [s, capital(s)]) },
+    ])}${entries([...nowOf.values()].map((n) => ({ n, c: n.entry.concept, folder: n.entry.folder })).map(({ n, c, folder }) => ({
       title: link(`${c.site}/index.html`, c.title),
       tags: labels(label(nameOf(c.playlist), "navy"), label(capital(folder))),
-      body: html`${also(c.alsoFits)}<p class="${waitingOn(entry) || c.needsOk.length ? "state yours" : "state"}">${waitingText(entry)}${c.needsOk.length > 0 && html`<br>${plural(c.needsOk.length, "thing")} to OK`}</p>`,
-      filter: { playlist: c.playlist, status: folder, waiting: waitingOn(entry) ?? "none" },
+      body: html`${also(c.alsoFits)}<p class="${waiting(n) || c.needsOk.length ? "state yours" : "state"}">${stateText(n)}${c.needsOk.length > 0 && html`<br>${plural(c.needsOk.length, "thing")} to OK`}</p>`,
+      filter: { playlist: c.playlist, status: folder, step: n.now.part, state: n.now.state },
     })), "cards")}`,
   };
 
   const conceptPages = d.concepts.flatMap((entry): Page[] => {
     const { concept: c, folder, script, assets } = entry;
+    const n = nowOf.get(entry)!;
+    const { video } = n;
     const s = c.sections;
     const up = "../../";
     const tag = (id: string) => (s.sources?.includes(id) ? link(`sources.html#${id}`, id) : html`${id}`);
@@ -96,16 +144,15 @@ ${s.scoreReason && html`<p>Why that score: ${s.scoreReason}</p>`}${s.problems.le
     const tags = (ids: string[]) => html`${ids.map((id, i) => html`${i > 0 && ", "}${tag(id)}`)}`;
     const make = (file: string, tab: string, what: string, body: Html): Page => ({
       path: `${c.site}/${file}.html`, title: `${tab}: ${c.title}`, description: `${what} for the concept “${c.title}”.`, heading: c.title,
-      left: link(`${up}${c.playlist}/index.html`, nameOf(c.playlist)), right: waitingText(entry), body,
+      left: link(`${up}${c.playlist}/index.html`, nameOf(c.playlist)), right: stateText(n), bar: stateBar(n, file), body, scripts: ["state.js"],
       tabs: [["index.html", "Overview"], ["facts.html", "Facts and timeline"], ["sources.html", "Sources"], ["script.html", "Script"], ["keywords.html", "Keywords and assets"], ["assets.html", "Assets"], ["storyboard.html", "Storyboard"], ["video.html", "Video"]],
     });
     const mine = d.library.filter((a) => a.concept === c.slug);
-    const video = d.videos.find((v) => v.concept === c.slug);
 
     const u = s.uniqueness;
     const overview = make("index", "Overview", "Titles, description, summary, scores and approvals", html`
 ${c.needsOk.length > 0 && html`<div class="ok">${section("needs-ok", "Needs your OK", bullets(c.needsOk))}</div>`}
-${section("approvals", "Approvals", table("Approvals", ["Step", "Status"], STEPS.map((step) => [capital(step), c.approvals[step] ? label(`Approved by Robyn, ${day(c.approvals[step].date)}`, "navy") : step === waitingOn(entry) ? label("Waiting on you", "coral") : label("Comes later")])))}
+${section("approvals", "Approvals", table("Approvals", ["Part", "Status", "Check"], n.parts.map((p) => [capital(p.part), p.state === "accepted" ? label(`Approved by Robyn, ${day(p.date)}`, "navy") : p.state === "needs-approval" && folder === "active" ? label("Waiting on you", "coral") : label(STATE_NAMES[p.state]), checkOf(n, p.part) ?? "None"])))}
 ${section("summary", "Summary", s.summary ? html`${madeBy(s.summary.by, c.approvals.concept)}${paragraphs(s.summary.story)}<h3>Why it matters today</h3>${paragraphs(s.summary.whyToday)}` : placeholder(NOT_STARTED))}
 ${section("collected", "Assets", assetSummary(mine))}
 ${section("video", "Video", videoSummary(video))}
@@ -143,9 +190,9 @@ ${s.notes && section("notes", "People, places and names", html`${madeBy(s.notes.
     const isShort = (part: string) => part.startsWith("## Short");
     const f = s.factcheck;
     const scriptPage = make("script", "Script", "The full script, two Shorts and the fact-check", html`
-${section("script", "Script", script ? html`${madeBy("ai", c.approvals.script)}<p class="small">${plural(wordCount(parts.filter((p) => !isShort(p)).join("\n").replace(/^## .*$/gm, "")), "word")}. ${c.approvals.script ? "Your approval finishes the concept. No script pull request is needed." : "Not approved yet."}</p>` : placeholder("no script yet."), script && copyButton("script", script))}
-${script && html`<div class="script">${markdown(parts.filter((p) => !isShort(p)).join("\n\n"), scriptTag)}</div>
-<div class="script">${markdown(parts.filter(isShort).join("\n\n"), scriptTag)}</div>`}
+${section("script", "Script", script ? html`${madeBy("ai", c.approvals.script)}<p class="small">${plural(wordCount(parts.filter((p) => !isShort(p)).join("\n").replace(/^## .*$/gm, "")), "word")}. ${c.approvals.script ? "Your approval clears it for video. No script pull request is needed." : "Not approved yet."}</p>` : placeholder("no script yet."), script && copyButton("script", script))}
+${script && html`<div class="script">${[...parts.filter((p) => !isShort(p)), ...parts.filter(isShort)].map((part, i) => part.startsWith("## ")
+      ? section(`part-${i + 1}`, part.split("\n", 1)[0]!.slice(3), markdown(part.slice(part.indexOf("\n")).trim(), scriptTag)) : markdown(part, scriptTag))}</div>`}
 ${section("factcheck", "Fact-check", f ? html`${labels(label(f.result === "pass" ? "Passed" : "Failed", f.result === "pass" ? "navy" : "coral"))}<p>Checked ${day(f.date)} by ${f.checkedBy}.</p>
 ${f.flags.length > 0 && html`<h3>For you to look at</h3>${bullets(f.flags)}`}${table("Fact-check results", ["Claim", "Result", "Note"], f.lines.map((l) => [l.claim, capital(l.verdict), l.note]))}` : placeholder("not checked yet."))}`);
 
@@ -158,7 +205,7 @@ ${section("assets", "Asset search list", assets?.length ? html`${labels(madeByAi
       title: a.term, body: html`<p>${a.shows}</p><p>Backup: ${a.backup}</p>${factText(a.fact) && html`<p>Supports: ${link(`facts.html#${a.fact}`, factText(a.fact)!.text)}</p>`}
 <p class="small">${[a.years && `Years: ${a.years}`, a.places.length && `Places: ${a.places.join(", ")}`, a.oldNames.length && `Old names: ${a.oldNames.join(", ")}`, a.avoid.length && `Avoid: ${a.avoid.join(", ")}`].filter(Boolean).join(". ")}</p>`,
     })))}` : placeholder("the list comes after the research."), assets?.length ? copyButton("asset list", assetText) : null)}`);
-    const collected: Page = { ...make("assets", "Assets", "Pictures, film, documents, graphics and sounds collected", conceptAssets(mine, assets, up)), script: "library.js" };
+    const collected: Page = { ...make("assets", "Assets", "Pictures, film, documents, graphics and sounds collected", conceptAssets(mine, assets, up)), scripts: ["state.js", "library.js"] };
     const videoTab = make("video", "Video", "Where the video has got to, with its pictures, credits and log", videoPage(video, up));
     const boardTab = make("storyboard", "Storyboard", "Every shot in order, with its picture, narration, sound and transition", boardPage(video, up));
     return [overview, facts, sources, scriptPage, keywords, collected, boardTab, videoTab];
@@ -234,7 +281,7 @@ ${section("videos", "Videos in progress", d.videos.length ? table("Videos in pro
 ${section("youtube", "YouTube results", d.youtube.length ? table("YouTube results", ["Video", "Published", "Views", "Watch hours", "Click-through", "Retention"], d.youtube.map((v) => [link(v.link!, v.title!), day(v.published!), Number(v.views).toLocaleString("en-US"), v.watch_hours, `${v.ctr_percent}%`, `${v.retention_percent}%`]))
       : empty("Nothing published yet. Results get added after the first video."))}`,
   };
-  return [home, libraryPage(d.library, d.concepts.map((c) => c.concept), d.playlists), ...conceptPages, playlists, ...topicPages, ideas, calendar, allSources, allKeywords, corrections, logs];
+  return [home, libraryPage(d.library, d.concepts.map((c) => c.concept), d.playlists), ...conceptPages, playlists, ...topicPages, ideas, calendar, allSources, allKeywords, corrections, logs, guidePage(d.guide)];
 }
 
 export const pageText = page;

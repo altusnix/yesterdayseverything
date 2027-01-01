@@ -116,6 +116,7 @@ Everything else can wait.
 - **Naming people:** people who have died can be named, with sources. Living people only for their public role. Living private people stay unnamed unless they agree or the story truly needs it. The full rules are in `.claude/rules/sources-and-scripts.md`.
 - **Order:** admin first. Scripts and voice are off hold as of Dec 30, 2026. The research agent is still on hold until Robyn says go.
 - **Script approval (Gate 1), Dec 30, 2026:** approving the script in `concept-collector` counts as Gate 1. There's no second approval through a pull request. Episodes made without it still use the pull request.
+- **Approving on the site, Jan 1, 2027:** the pitch, concept, script, storyboard and video each have their own state on a concept's page, and clicking Accepted approves that part. Accepting the script counts as Gate 1. A concept is finished once its video is accepted. The fact-check has to pass before the script, and QA before the video. Accepting the video doesn't approve publishing. Only Robyn clicks it.
 - **Video narration, Dec 30, 2026:** a Chatterbox clone of Robyn’s voice. Drafts use Chatterbox’s default voice.
 - **Where `video-producer` stops, Dec 30, 2026:** at ready-to-upload files. Uploading is a separate step.
 - **Video approvals, Dec 30, 2026:** Robyn approves twice, first the storyboard, then the finished video. Neither one approves publishing.

@@ -101,9 +101,9 @@ Show Robyn everything under "Check these". Never drop a source or a licensed cre
 
 ## 7. Robyn approves the storyboard
 
-The storyboard shows on the Storyboard tab of the concept's page in the library, and nowhere else. Give Robyn that link, the number of shots, the gaps, and anything you're unsure of. Ask one clear question and end your turn.
+The storyboard shows on the Storyboard tab of the concept's page in the library, and nowhere else. Once it passes with no gaps, run `videos ready <slug> storyboard` so the site says it needs approval. Give Robyn that link, the number of shots, the gaps, and anything you're unsure of. Ask one clear question and end your turn.
 
-No video is made before this yes. Only Robyn's own reply to that question counts. Then run `videos approve <slug> storyboard --said "<their words>"`. It refuses while gaps are left. If the shots change later, the approval clears and you ask again.
+No video is made before this yes. Only Robyn's own reply to that question counts. Then run `videos approve <slug> storyboard --said "<their words>"`. Robyn can also click Accepted on the site, which records the same thing as "Accepted on the site". Check `videos status <slug>` before you ask again, and never click it or send that request yourself. It refuses while gaps are left. To undo a yes Robyn takes back, run `videos reopen <slug> storyboard --why "<their words>"`. If the shots change later, the approval clears and you ask again.
 
 **When Robyn asks for a change,** make it, then save it with Robyn's exact words: `videos storyboard <slug> --shots <file> --said "<their words>" --rule "<what to do on every storyboard from now on>"`. Do this every time, even for a small change or one that touches no shots. It's how the next storyboard starts out right.
 
@@ -138,11 +138,11 @@ Read `references/finishing.md`. Make three thumbnails with `videos thumbs`, open
 
 ## 11. Robyn approves the video
 
-First have the `video-qa` agent check the finished files. Pass it the slug. Fix everything under "Fix first", build again, and have it look again. A fix that changes the shots needs a new storyboard approval. Show Robyn what's left, with its "Listen for" list.
+First have the `video-qa` agent check the finished files. Pass it the slug. Fix everything under "Fix first", build again, and have it look again. A fix that changes the shots needs a new storyboard approval. Save each verdict with `videos qa <slug> --result pass`, or `--result fail` and a `--note` for each thing to fix. Only save a pass the agent gave for this exact build. Without one, the video can't be approved. Show Robyn what's left, with its "Listen for" list, then run `videos ready <slug> video`.
 
 Give Robyn the files and the short watch list in `references/finishing.md`. Ask one question: is this video ready, and which thumbnail? End your turn.
 
-After a yes, run `videos approve <slug> video --said "<their words>" --thumb <number>`, then `videos save <slug>`. It copies everything to the Videos folder and marks the episode produced. If a different file is already there, it stops. Ask Robyn what to do with the old one, and never delete it yourself.
+After a yes, in the chat or with Accepted on the site, save it. For a yes in the chat, first run `videos approve <slug> video --said "<their words>" --thumb <number>`. Then run `videos save <slug>`. It copies everything to the Videos folder and marks the episode produced. If a different file is already there, it stops. Ask Robyn what to do with the old one, and never delete it yourself.
 
 Tell Robyn where the files are, that the concept's Video tab has the full record, what's still blank in `publish.md`, and that nothing has been uploaded.
 

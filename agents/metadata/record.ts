@@ -13,6 +13,7 @@ import { pictured } from "../timeline/storyboard.ts";
 import type { Shot } from "../timeline/storyboard.ts";
 import { THEME, THEMES } from "../shared/kit.ts";
 import { videoStatus } from "./package.ts";
+import { partStates } from "./parts.ts";
 
 type Saved = AssetEntry & { source_url?: string; on_screen_credit?: string; creator?: string };
 type Music = { cues: { line: number; track: string | null; why: string; entry?: Saved }[] };
@@ -45,6 +46,8 @@ export function record(root: string, slug: string, what: string | null, { missin
       ...(production.script.said ? [{ what: "Script", said: production.script.said, date: production.script.approvedOn }] : []),
       ...(storyboard ? [{ what: "Storyboard", ...storyboard }] : []), ...(video ? [{ what: "Finished video", ...video }] : []),
     ],
+    states: partStates(root, slug), scriptApproval: production.script.approval,
+    qa: production.qa ? { result: production.qa.result, date: production.qa.date, notes: production.qa.notes, current: production.qa.inputs === production.stages.render?.inputs } : null,
     titles: production.titles?.tests ?? [],
     lengths: Object.entries(timings.videos ?? {}).map(([name, v]) => ({ name, seconds: v.seconds, draft: timings.voice === "draft" })),
     pictures: rights.map((r) => ({

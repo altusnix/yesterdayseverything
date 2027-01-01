@@ -38,7 +38,7 @@ export interface Packaged {
 }
 
 /** Every finished video for an episode, if it's built and hasn't changed since it passed its checks. */
-function finished(here: string, production: Production): { videos: VideoTimeline[]; files: string[]; wrong: string | null } {
+export function finished(here: string, production: Production): { videos: VideoTimeline[]; files: string[]; wrong: string | null } {
   if (!production.stages.render || !existsSync(join(here, "timeline.json"))) return { videos: [], files: [], wrong: "The video isn't built yet, or it didn't pass its checks. Run videos render" };
   const videos = readJson<VideoTimeline[]>(here, "timeline.json");
   const files = videos.map((v) => join(here, `render${fileName(v.name)}.mp4`));
@@ -62,6 +62,8 @@ export function packageVideo(root: string, slug: string, { data = join(root, "co
   const blank = (p: string) => p.startsWith("Still to fill in");
   const blocking = [
     wrong, videos.some((v) => v.draft) && "It has the stand-in voice. It needs Robyn's",
+    !wrong && production.qa?.inputs !== production.stages.render!.inputs && "video-qa hasn't checked this build yet",
+    !wrong && production.qa?.inputs === production.stages.render!.inputs && production.qa.result === "fail" && "video-qa found things to fix",
     !titles && "Robyn hasn't picked three titles", thumbs.length !== 3 && "There aren't three thumbnails yet",
     !publish.question && "The pinned comment needs a question", !publish.next && "Pick one video to watch next, or say there isn't one yet",
     ...shorts.flatMap((v) => (publish.shorts?.[v.name] ? checkTitle(publish.shorts[v.name]!).problems.map((p) => `The title for ${v.name} ${p}`) : [`${v.name} needs a title`])),
@@ -109,7 +111,7 @@ export function approveVideo(root: string, slug: string, said: string, thumb: nu
   if (changed) throw new Error("The title, description or publishing list has changed since Robyn saw it. Show it again, then ask");
   const production = readProduction(root, slug)!;
   if (production.approvals.video) throw new Error("The video is already approved");
-  writeProduction(root, slug, { ...production, thumb, approvals: { ...production.approvals, video: { said: said.trim(), date: today() } } });
+  writeProduction(root, slug, { ...production, thumb, ready: { ...production.ready, video: undefined }, approvals: { ...production.approvals, video: { said: said.trim(), date: today() } } });
 }
 
 /** Copies the approved video to Robyn's Videos folder and moves the episode to produced. Never replaces a file. */
@@ -158,6 +160,7 @@ export function videoStatus(root: string, slug: string): { done: string[]; next:
     ["Video built and checked", !wrong, "Build it: videos render"],
     ["Final voice", !videos.some((v) => v.draft), "Narrate it in Robyn's voice, then build it again"],
     ["Thumbnails made", has("thumbs/options.json"), "Make thumbnails: videos thumbs"],
+    ["QA passed", production.qa?.result === "pass" && production.qa.inputs === production.stages.render?.inputs, "Have video-qa check it, then save what it said: videos qa"],
     ["Publishing list written", has("metadata.json"), "Write the publishing list: videos package"],
     ["Video approved", !!production.approvals.video, "Robyn approves the finished video"],
     ["Saved to the Videos folder", readEpisode(root, slug).status === "produced", "Save it: videos save"],

@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { loadLibrary } from "./library.ts";
+import { stampOf } from "./concept.ts";
 import { allPages, pageText } from "./pages.ts";
 import type { SiteData } from "./pages.ts";
 import { FOLDERS } from "./schema.ts";
@@ -14,6 +15,8 @@ const DESKTOP = join(homedir(), "Desktop/Yesterdays Everything");
 export const DEFAULT_SITE = join(DESKTOP, "Concept Collection");
 export const DEFAULT_LIBRARY = join(DESKTOP, "Playlists Assets");
 export const DEFAULT_EPISODES = join(REPO, "episodes");
+/** The guide to every skill and agent. The "How this works" page comes from it. */
+export const DEFAULT_GUIDE = join(REPO, "skills/README.md");
 export const DEFAULT_KIT = join(DESKTOP, "Branding/yesterdays-everything-brand-kit");
 
 /** Copied from the brand kit on every build, and never kept in this repo. */
@@ -32,10 +35,10 @@ function readCsv(data: string, file: string): Record<string, string>[] {
   return rows.map((cells) => Object.fromEntries(header.map((name, i) => [name, cells[i] ?? ""])));
 }
 
-function loadData(data: string, library?: string, episodes?: string): SiteData {
+function loadData(data: string, library?: string, episodes?: string, guide = DEFAULT_GUIDE): SiteData {
   const playlists = readJson<Playlist[]>(data, "playlists.json");
   return {
-    playlists, library: loadLibrary(library), videos: loadVideos(episodes),
+    guide: existsSync(guide) ? readFileSync(guide, "utf8") : "", playlists, library: loadLibrary(library), videos: loadVideos(episodes),
     topics: Object.fromEntries(playlists.map((p) => [p.id, readFileSync(join(data, "topics", `${p.id}.md`), "utf8")])),
     ideas: readJson(data, "ideas.json"), sources: readJson(data, "sources.json"), calendar: readJson(data, "calendar.json"), corrections: readJson(data, "corrections.json"),
     keywords: readCsv(data, "keywords.csv"), youtube: readCsv(data, "logs/youtube.csv"),
@@ -44,7 +47,7 @@ function loadData(data: string, library?: string, episodes?: string): SiteData {
       const dir = join(data, "concepts", folder, e.name);
       const has = (file: string) => existsSync(join(dir, file));
       return {
-        folder, concept: readJson(dir, "concept.json"),
+        folder, stamp: stampOf(dir), concept: readJson(dir, "concept.json"),
         script: has("script.md") ? readFileSync(join(dir, "script.md"), "utf8") : null, assets: has("asset-search.json") ? readJson(dir, "asset-search.json") : null,
       };
     })),
@@ -56,18 +59,18 @@ const filesIn = (dir: string): string[] => existsSync(dir)
   : [];
 
 /** Builds the whole site. Only replaces or removes files it made before, and returns any others it found. */
-export function buildSite({ data, site, kit, library, episodes }: { data: string; site: string; kit: string; library?: string; episodes?: string }): { pages: number; notOurs: string[] } {
+export function buildSite({ data, site, kit, library, episodes, guide }: { data: string; site: string; kit: string; library?: string; episodes?: string; guide?: string }): { pages: number; notOurs: string[] } {
   const { errors } = validate(data);
   if (errors.length) throw new Error(`Fix these before building the site:\n${errors.join("\n")}`);
   const missing = KIT_FILES.filter((file) => !existsSync(join(kit, file)));
   if (missing.length) throw new Error(`The brand kit in ${kit} is missing ${missing.join(", ")}`);
 
-  const loaded = loadData(data, library, episodes);
+  const loaded = loadData(data, library, episodes, guide);
   const pages = allPages(loaded);
   const output = new Map<string, (target: string) => void>(pages.map((p) => [p.path, (target) => writeFileSync(target, pageText(p))]));
   // tokens.css looks for its fonts in a fonts folder next to it.
   for (const file of KIT_FILES) output.set(`${FOLDER}/${file.startsWith("fonts/") ? file : basename(file)}`, (target) => copyFileSync(join(kit, file), target));
-  for (const file of ["site.css", "site.js", "library.js"]) output.set(`${FOLDER}/${file}`, (target) => copyFileSync(join(OWN, file), target));
+  for (const file of ["site.css", "site.js", "library.js", "state.js"]) output.set(`${FOLDER}/${file}`, (target) => copyFileSync(join(OWN, file), target));
 
   for (const { preview } of loaded.library) {
     if (preview) output.set(`${FOLDER}/previews/${preview.name}`, (target) => { if (!existsSync(target) || statSync(target).size !== statSync(preview.from).size) copyFileSync(preview.from, target); });

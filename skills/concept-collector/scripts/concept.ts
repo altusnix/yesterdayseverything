@@ -1,9 +1,11 @@
-import { existsSync, renameSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { change } from "./change.ts";
-import { FOLDERS, SECTIONS, STEPS, WORKING } from "./schema.ts";
-import type { AssetTerm, Concept, Idea, SectionName, Step } from "./schema.ts";
+import { FOLDERS, SECTIONS, STATES, STEPS, WORKING } from "./schema.ts";
+import type { AssetTerm, Concept, Idea, SectionName, State, Step } from "./schema.ts";
 import { markChosen } from "./start.ts";
+import { stateOf } from "./state.ts";
 import { readJson, today, writeJson, writeText } from "./store.ts";
 
 type Folder = (typeof FOLDERS)[number];
@@ -32,7 +34,13 @@ function needWords(said: string, what: string): void {
 /** What each approval covers. Anything not listed is covered by the script approval. */
 const COVERS: Partial<Record<SectionName, Step>> = { direction: "pitch", uniqueness: "pitch", summary: "concept", plan: "concept" };
 /** What has to be written before Robyn can approve a step. Validation checks the rest of the script step. */
-const NEEDS: Record<Step, SectionName[]> = { pitch: ["uniqueness"], concept: ["summary", "plan"], script: [] };
+const NEEDS: Record<Step, SectionName[]> = { pitch: ["uniqueness"], concept: ["summary", "plan"], script: [...SECTIONS] };
+function needWritten(c: Concept, dir: string, step: Step): void {
+  const missing: string[] = NEEDS[step].filter((name) => !c.sections[name]);
+  if (step === "script") missing.push(...["script.md", "asset-search.json"].filter((file) => !existsSync(join(dir, file))));
+  if (missing.length) throw new Error(`The ${step} isn't written yet. Missing ${missing.join(", ")}`);
+  if (step === "script" && c.sections.factcheck!.result !== "pass") throw new Error("The script hasn't passed its fact-check yet");
+}
 
 export interface Write {
   title?: string; playlist?: string; alsoFits?: string[]; needsOk?: string[]; sections?: Partial<Concept["sections"]>;
@@ -63,7 +71,7 @@ export function writeSections(data: string, slug: string, input: Write): Concept
   });
 }
 
-/** Records Robyn's yes. The script approval also finishes the concept, so everything has to be in place. */
+/** Records Robyn's yes. The script approval also clears it for video, so everything has to be in place. */
 export function approve(data: string, slug: string, step: Step, said: string): Concept {
   if (!STEPS.includes(step)) throw new Error(`Approve one of ${STEPS.join(", ")}`);
   needWords(said, "An approval");
@@ -71,10 +79,10 @@ export function approve(data: string, slug: string, step: Step, said: string): C
     if (c.approvals[step]) throw new Error(`The ${step} is already approved`);
     const earlier = STEPS.slice(0, STEPS.indexOf(step)).find((s) => !c.approvals[s]);
     if (earlier) throw new Error(`The ${earlier} has to be approved before the ${step}`);
-    const missing = NEEDS[step].filter((name) => !c.sections[name]);
-    if (missing.length) throw new Error(`The ${step} isn't written yet. Missing ${missing.join(", ")}`);
+    needWritten(c, dir, step);
     if (step === "script" && c.needsOk.length) throw new Error(`Robyn still has to OK: ${c.needsOk.join("; ")}`);
     c.approvals[step] = { by: "Robyn", date: today() };
+    c.ready = null;
     if (step === "script") c.finished = today();
     if (step === "pitch") markChosen(join(dir, "../../.."), c.playlist);
   });
@@ -86,8 +94,44 @@ export const reopen = (data: string, slug: string, step: Step, why: string): Con
     if (!STEPS.includes(step) || !c.approvals[step]) throw new Error(`The ${step} isn't approved, so there's nothing to reopen`);
     if (!why.trim()) throw new Error("Say why it's being reopened");
     for (const s of STEPS.slice(STEPS.indexOf(step))) c.approvals[s] = null;
+    c.ready = null;
     c.finished = null;
   });
+
+/** Says the current step is ready for Robyn, or takes that back. It never approves anything. */
+export function markReady(data: string, slug: string, ready = true): Concept {
+  const { step, state } = stateOf(findConcept(data, slug).concept);
+  return edit(data, slug, ready ? `${capital(step)} needs approval` : `${capital(step)} moved back to created`, (c, dir) => {
+    if (state === "accepted") throw new Error("Every step is approved. Reopen one first");
+    if ((state === "needs-approval") === ready) throw new Error(`The ${step} is already ${ready ? "waiting for approval" : "at created"}`);
+    if (ready) needWritten(c, dir, step);
+    c.ready = ready ? step : null;
+  });
+}
+
+/** Changes whenever the concept does, so a click on an old page can't approve work Robyn hasn't seen. */
+export function stampOf(dir: string): string {
+  const hash = createHash("sha256");
+  for (const file of ["concept.json", "script.md", "asset-search.json"]) hash.update(existsSync(join(dir, file)) ? readFileSync(join(dir, file)) : "").update("\0");
+  return hash.digest("hex").slice(0, 16);
+}
+
+export interface Click { concept: string; step: Step; state: State; seen: string; note?: string }
+/** Saves Robyn's click on the site. Accepted is an approval, and moving back from it reopens that step. */
+export function setState(data: string, { concept: slug, step, state, seen, note = "" }: Click): { step: Step; state: State } {
+  if (!STATES.includes(state) || !STEPS.includes(step) || typeof slug !== "string" || typeof note !== "string") throw new Error("That isn't a state the site uses");
+  const { dir, folder, concept } = findConcept(data, slug);
+  if (folder !== "active") throw new Error("This concept is put away. Ask Claude to bring it back first");
+  if (stampOf(dir) !== seen) throw new Error("This concept changed after you opened the page. Reload it and look again");
+  const approved = Boolean(concept.approvals[step]);
+  if (!approved && stateOf(concept).step !== step) throw new Error(`The concept isn't on the ${step} step`);
+  if (state === "accepted") approve(data, slug, step, `Accepted on the site${note.trim() && `: ${note.trim()}`}`);
+  else {
+    if (approved) reopen(data, slug, step, note.trim());
+    if (!approved || state === "needs-approval") markReady(data, slug, state === "needs-approval");
+  }
+  return stateOf(findConcept(data, slug).concept);
+}
 
 /** Clears one thing that needed Robyn's OK, such as naming a living person. */
 export function okItem(data: string, slug: string, item: string, said: string): Concept {

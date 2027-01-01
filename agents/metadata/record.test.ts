@@ -10,6 +10,8 @@ import { writeJson } from "../../skills/concept-collector/scripts/store.ts";
 import type { VideoRecord } from "../../skills/concept-collector/scripts/video.ts";
 import { SLUG, data, here, root, setUp } from "../render/fixtures.ts";
 import { readProduction, writeProduction } from "../shared/production.ts";
+import { librarySite } from "../../skills/concept-collector/scripts/serve.ts";
+import { partStates, reopenPart, saveQa } from "./parts.ts";
 import { markUsed, record } from "./record.ts";
 
 beforeEach(setUp);
@@ -70,4 +72,51 @@ test("pictures in a saved video are marked Used in the library, and Robyn's othe
   const marks = readMarks(library)[SLUG]!;
   assert.ok(marks.one!.star && marks.one!.used && !marks.other);
   assert.equal(loadLibrary(library).filter((a) => a.mark.used).length, 1);
+});
+
+test("the site moves a storyboard through its states with video-producer's own commands", async (t) => {
+  const kit = tempDir(), site = tempDir();
+  for (const file of KIT_FILES) { mkdirSync(join(kit, file, ".."), { recursive: true }); writeFileSync(join(kit, file), "kit"); }
+  const on = process.env.PIPELINE_ENABLED;
+  process.env.PIPELINE_ENABLED = "true";
+  const server = librarySite({ data, site, kit, library: tempDir(), episodes: join(root, "episodes"), cache: join(root, "cache") });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  t.after(() => { server.close(); if (on === undefined) delete process.env.PIPELINE_ENABLED; else process.env.PIPELINE_ENABLED = on; });
+  const address = server.address();
+  const home = `http://127.0.0.1:${typeof address === "object" && address ? address.port : ""}`;
+  // The made-up episode was brought in after one approval, so its concept needs one too.
+  const file = join(data, "concepts/active", SLUG);
+  const concept = JSON.parse(readFileSync(join(file, "concept.json"), "utf8")) as { history: object[] };
+  concept.history.push({ date: "2026-01-04", event: "Script approved: “yes”" });
+  writeJson(file, "concept.json", concept);
+  record(root, SLUG, "Made the storyboard");
+  const page = async () => (await fetch(`${home}/housing/${SLUG}/storyboard.html`)).text();
+  const click = async (state: string, note = "", seen?: string) => {
+    const now = seen ?? /data-step="storyboard" data-seen="(\w+)"/.exec(await page())![1];
+    const answer = await fetch(`${home}/api/state`, { method: "POST", headers: { "content-type": "application/json", origin: home }, body: JSON.stringify({ concept: SLUG, step: "storyboard", state, seen: now, note }) });
+    return [answer.status, await answer.json()] as [number, { state?: string; error?: string }];
+  };
+  assert.match(await page(), /data-part="storyboard" data-state="accepted"/);
+  assert.match((await click("created"))[1].error!, /Say why/);
+  assert.match((await click("created", "x", "old"))[1].error!, /changed after you opened/);
+  assert.deepEqual(await click("created", "--too much zoom"), [200, { step: "storyboard", state: "created" }]);
+  assert.deepEqual(await click("needs-approval"), [200, { step: "storyboard", state: "needs-approval" }]);
+  assert.match(await page(), /Waiting on you/);
+  assert.deepEqual(await click("accepted", "love it"), [200, { step: "storyboard", state: "accepted" }]);
+  assert.equal(readProduction(root, SLUG)!.approvals.storyboard!.said, "Accepted on the site: love it");
+  assert.match(saved().log.map((e) => e.what).join(), /Reopened the storyboard: “--too much zoom”/);
+  process.env.PIPELINE_ENABLED = "false";
+  assert.match((await click("created", "again"))[1].error!, /switched off/);
+  assert.ok(readProduction(root, SLUG)!.approvals.storyboard, "nothing changes while it's off");
+});
+
+test("reopening the storyboard clears the video too, and QA needs a finished build", () => {
+  const production = readProduction(root, SLUG)!;
+  writeProduction(root, SLUG, { ...production, approvals: { ...production.approvals, video: { said: "yes", date: "2026-01-02" } } });
+  assert.throws(() => saveQa(root, SLUG, "pass", []), /isn't built yet/);
+  assert.throws(() => saveQa(root, SLUG, "fail", []), /--note/);
+  assert.throws(() => reopenPart(root, SLUG, "storyboard", " "), /Say why/);
+  reopenPart(root, SLUG, "storyboard", "New order");
+  assert.deepEqual(readProduction(root, SLUG)!.approvals, { storyboard: null, video: null });
+  assert.deepEqual(partStates(root, SLUG), { storyboard: "created", video: null });
 });

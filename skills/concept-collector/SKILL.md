@@ -22,9 +22,10 @@ Run it with no command to see them all. Add `--data <folder>` and `--site <folde
 
 **Approvals**
 - Robyn approves three things: the **pitch**, the **concept** and the **script**.
-- At each one, show the work, ask one clear question and end your turn.
+- At each one, save the work, run `concepts ready <slug>` so the site says it needs approval, show it, ask one clear question and end your turn.
 - Only Robyn's own reply to that question is a yes. Silence, an earlier yes, "looks good so far" on something else and "just go" in the questions step are not. If it's unclear, ask again.
 - Then record it in Robyn's words: `concepts approve <slug> <step> --said "<their words>"`. Never run it before they reply.
+- Robyn can also click Accepted on the concept's page. That counts as their yes, and it's recorded as "Accepted on the site". Run `concepts overview` before you ask again. Never click it, send a request to the site's `/api/state` or write those words yourself. That holds in a test too, unless it's a practice copy of the data.
 - Robyn can also ask for changes, save it for later or drop it. After changes, say what changed and ask again.
 - If approved work has to change, say why, run `concepts reopen`, and ask for that approval again.
 
@@ -48,7 +49,8 @@ Run it with no command to see them all. Add `--data <folder>` and `--site <folde
 ## Which job is it?
 
 - **A small job:** go to "Small jobs". Don't start a run.
-- **A concept is waiting** (`concepts overview` lists it under `waiting`) and Robyn wants to continue it: pick up at that step. `written` shows which sections exist. Read its `concept.json` before you go on.
+- **A concept is waiting** (`concepts overview` lists it under `waiting`) and Robyn wants to continue it: pick up at that step. `state` says whether it's still being worked on (`created`) or waiting on their yes (`needs-approval`). `written` shows which sections exist. Read its `concept.json` before you go on.
+- **Robyn pastes a concept's link**, such as `http://localhost:8796/sports/<slug>/index.html`: the folder name before the page is its slug. Pick up at the step it's on.
 - **Robyn names a topic:** do step 1, check it with `concepts compare "<title>"`, then go to step 3.
 - **Anything else:** start at step 1.
 
@@ -101,7 +103,7 @@ Read `references/script.md` first. Use only facts you've collected. Never pad. T
 Start the `fact-checker` agent, as `references/script.md` describes. It can't be the one that wrote the script. Fix or cut every line that isn't supported, then have those lines checked again. Save the result as `factcheck`. If any wording changes later, check it again.
 
 ### 9. Show the script: Robyn approves it
-Save the titles, description, `youtube` words and asset search list first. Then show the script, both Shorts, the fact-check result and everything that needs Robyn's eye: named living people, claims of wrongdoing and numbers. Ask, and say in the question that a yes also clears the script for video. Stop, then record the approval. That finishes the concept and counts as Gate 1, so no script pull request is needed. It doesn't approve the finished video or publishing.
+Save the titles, description, `youtube` words and asset search list first. Then show the script, both Shorts, the fact-check result and everything that needs Robyn's eye: named living people, claims of wrongdoing and numbers. Ask, and say in the question that a yes also clears the script for video. Stop, then record the approval. That clears the concept for video and counts as Gate 1. The storyboard and the video still get their own approvals, in `video-producer`, so no script pull request is needed. It doesn't approve the finished video or publishing.
 
 ### 10. Save and update the site
 Do this at the end of every run, and whenever Robyn stops early:

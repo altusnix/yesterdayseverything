@@ -6,6 +6,8 @@ import { CACHE, FITS, reviewAssets } from "../../../agents/intake/review.ts";
 import type { Mark, Review } from "../../../agents/intake/review.ts";
 import { credits } from "../../../agents/metadata/credits.ts";
 import { VIDEOS, approveVideo, packageVideo, saveVideo, videoStatus } from "../../../agents/metadata/package.ts";
+import { PARTS, markPart, reopenPart, saveQa } from "../../../agents/metadata/parts.ts";
+import type { Part } from "../../../agents/metadata/parts.ts";
 import { markUsed, record } from "../../../agents/metadata/record.ts";
 import { titles } from "../../../agents/metadata/titles.ts";
 import { defineAgent } from "../../../agents/shared/agent.ts";
@@ -45,6 +47,12 @@ const HELP = `Usage: videos <command>
                               --rule  what to do on every storyboard from now on. --only-here  it suits just this one
                               --replaces  the number of an older rule this one takes over from
   credits <slug>              write the YouTube description with every source and image credit
+  ready <slug> storyboard|video [--undo]
+                              say it needs Robyn's approval, or take that back
+  reopen <slug> storyboard|video --why "..."
+                              clear an approval so the work can change
+  qa <slug> --result pass|fail [--note "..."]...
+                              save what video-qa said about this build
   approve <slug> storyboard --said "..."
                               record Robyn's yes to the storyboard
   approve <slug> video --said "..." --thumb 1
@@ -149,6 +157,7 @@ try {
   const { positionals: [command, first = "", second = ""], values } = parseArgs({
     allowPositionals: true,
     options: {
+      why: { type: "string", default: "" }, undo: { type: "boolean", default: false }, result: { type: "string" }, note: { type: "string", multiple: true, default: [] },
       said: { type: "string", default: "" }, confirm: { type: "string", multiple: true, default: [] }, marks: { type: "string" }, draft: { type: "boolean", default: false }, lines: { type: "string" }, shots: { type: "string" }, stills: { type: "boolean", default: false }, sample: { type: "boolean", default: false }, rough: { type: "boolean", default: false }, cues: { type: "string" }, options: { type: "string" }, details: { type: "string" }, thumb: { type: "string" }, rule: { type: "string" }, "only-here": { type: "boolean", default: false }, replaces: { type: "string" }, pick: { type: "string", multiple: true, default: [] }, look: { type: "string" },
       root: { type: "string", default: ROOT }, data: { type: "string" }, assets: { type: "string", default: ASSETS }, cache: { type: "string", default: CACHE }, music: { type: "string", default: MUSIC }, videos: { type: "string", default: VIDEOS },
     },
@@ -159,6 +168,7 @@ try {
   let slug = first;
   let event: string | null = null;
   const extra: { missing?: string[]; saved?: string[] } = {};
+  const part = (): Part => { if (!PARTS.includes(second as Part)) throw new Error(HELP); return second as Part; };
   const jobs: Record<string, () => unknown> = {
     check: () => console.log(preview(check(first, root, values))),
     start: async () => {
@@ -240,6 +250,21 @@ try {
       event = `Saved the finished video to ${values.videos}`;
       const lost = markUsed(root, first, values.assets);
       console.log([...list("Saved:", extra.saved), ...list("Not found in the Library, so not marked Used:", lost)].join("\n").trim());
+    }),
+    ready: () => forEpisode("ready", first, root, () => {
+      markPart(root, first, part(), !values.undo, { data, cache });
+      event = values.undo ? `Moved the ${second} back to created` : `The ${second} needs Robyn's approval`;
+      console.log(event);
+    }),
+    reopen: () => forEpisode("reopen", first, root, () => {
+      reopenPart(root, first, part(), values.why);
+      event = `Reopened the ${second}: ${quoted(values.why.trim())}`;
+      console.log(`Reopened the ${second}. It needs Robyn's approval again`);
+    }),
+    qa: () => forEpisode("qa", first, root, () => {
+      saveQa(root, first, values.result, values.note);
+      event = values.result === "pass" ? "QA passed" : `QA found ${many(values.note.length, "thing")} to fix`;
+      console.log(event);
     }),
     approve: () => {
       if (second === "video") return forEpisode("approve", first, root, () => { approveVideo(root, first, values.said, Number(values.thumb), { data }); event = `Robyn approved the finished video and thumbnail ${values.thumb}: ${quoted(values.said)}`; console.log("Recorded Robyn's approval of the video. Publishing still needs its own yes"); });

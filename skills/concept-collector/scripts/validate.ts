@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { FIELDS, FOLDERS, IDEA_STATUSES, PURPOSES, SECTIONS, SOURCED_PARTS, STATUSES, STEPS, TAGS, TOPIC_PARTS, WORKING } from "./schema.ts";
 import type { AssetTerm, CalendarEntry, Concept, Correction, Fact, Idea, Playlist, Run, Source } from "./schema.ts";
+import { waitingStep } from "./state.ts";
 import { isDate, parseCsv, readJson } from "./store.ts";
 
 export interface Report { errors: string[]; warnings: string[] }
@@ -203,6 +204,7 @@ export function validate(data: string): Report {
       need(isDate(approval.date), `the ${step} approval has no date`);
       need(i === 0 || c.approvals[STEPS[i - 1]!], `the ${step} approval came before the ${STEPS[i - 1]} approval`);
     });
+    need(c.ready === null || c.ready === waitingStep(c), `ready has to be null or the step that comes next, not ${c.ready}`);
     for (const [name, section] of Object.entries(s)) {
       if (section && "by" in section) need(WRITERS.includes(section.by), `${name} doesn't say who wrote it`);
     }

@@ -54,6 +54,12 @@ To start a skill, ask for what you want or type its name, such as `/finance`. To
 | 7. Final look | `video-producer` | Watch it, approve it and pick a thumbnail |
 | 8. Check the paper trail | `auditor` agent | Read what's broken, if anything |
 
+**Each part has its own state.** The pitch, concept, script, storyboard and video are each Created while they're being worked on, Needs approval once they're ready for you, then Accepted. Change them at the top of a concept's page. Going back asks for a reason, and every part after it needs approval again. A concept is only finished once its video is accepted.
+
+**Checks come first.** The script can't need approval until the fact-check passes. The video can't until `video-qa` passes that exact build.
+
+Every concept's page on the site has a **Copy link** button. Paste that link to `concept-collector`, `asset-collector` or `video-producer` to say which concept you mean.
+
 Nothing is uploaded. That step isn't built yet, and publishing will need its own yes from you.
 
 `finance` runs on its own schedule. Use it any time money moves.
@@ -65,7 +71,7 @@ Nothing is uploaded. That step isn't built yet, and publishing will need its own
 Decides what a show is about, collects sourced facts and writes the script.
 
 - **Say:** "What should we make next?" or name a topic. It also does small jobs, like adding an idea or logging a correction.
-- **You approve:** the pitch, the concept and the script. Approving the script also clears it for video, so there's no second approval.
+- **You approve:** the pitch, the concept and the script. Approving the script also clears it for video, so there's no second approval. Say yes in the chat, or click **Accepted** on the concept's page.
 - **It makes:** a concept with its sources, a script of 3,000 to 4,000 words, two Shorts, titles, a description and a list of pictures to find.
 - **Saved in:** `concept-data/`, and shown on the Concept Collection site.
 - **It won't:** use a fact without a source it opened, or change work you approved unless it's reopened first.
@@ -166,5 +172,6 @@ Your approvals and progress are saved in files, not in the chat. In a new sessio
 
 1. Say what you want changed. Claude edits the files in `skills/` or `.claude/agents/`.
 2. `asset-collector` and `video-producer` each have a `references/maintaining.md`, which says what each file does.
-3. Update this guide if what it does, what it needs or where it saves has changed.
-4. Run `npm run check` and `npm test`. One test fails if a skill or agent is missing from this guide, or if a link or command here is wrong.
+3. The site's "How this works" page is made from this guide, so a change here shows up there too. Keep the headings it uses: How a video gets made, The skills, The agents and Picking up where you left off.
+4. Update this guide if what it does, what it needs or where it saves has changed.
+5. Run `npm run check` and `npm test`. One test fails if a skill or agent is missing from this guide, or if a link or command here is wrong.

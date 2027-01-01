@@ -284,5 +284,5 @@ export function approveStoryboard(root: string, slug: string, said: string, opti
   const production = readProduction(root, slug)!;
   if (production.approvals.storyboard) throw new Error("The storyboard is already approved");
   const inputs = sha256(readFileSync(join(episodeDir(root, slug), "storyboard.json")));
-  writeProduction(root, slug, { ...production, stages: { ...production.stages, storyboard: { inputs, at: today() } }, approvals: { ...production.approvals, storyboard: { said: said.trim(), date: today() } } });
+  writeProduction(root, slug, { ...production, stages: { ...production.stages, storyboard: { inputs, at: today() } }, ready: { ...production.ready, storyboard: undefined }, approvals: { ...production.approvals, storyboard: { said: said.trim(), date: today() } } });
 }

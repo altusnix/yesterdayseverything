@@ -9,6 +9,7 @@ import { readProduction } from "../shared/production.ts";
 import { makeThumbs } from "../thumbs/make.ts";
 import type { Job, Option } from "../thumbs/make.ts";
 import type { VideoTimeline } from "../timeline/timeline.ts";
+import { markPart, partStates, saveQa } from "./parts.ts";
 import { adBreaks, approveVideo, packageVideo, saveVideo, videoStatus } from "./package.ts";
 import { titles } from "./titles.ts";
 
@@ -64,6 +65,11 @@ test("a video is packaged, approved and saved once, and every shortcut is refuse
   writeJson(here, "timings.json", { ...timings, voice: "robyn" });
   assert.match(ready().blocking.join("\n"), /changed since the video was built/);
   assert.deepEqual((await go()).problems, []);
+  assert.match(ready().blocking.join("\n"), /video-qa hasn't checked this build/);
+  saveQa(root, SLUG, "fail", ["A label is cut off"]);
+  assert.match(ready().blocking.join("\n"), /found things to fix/);
+  assert.throws(() => markPart(root, SLUG, "video", true, { data }), /isn't ready to approve/);
+  saveQa(root, SLUG, "pass", []);
   const made = ready();
   assert.deepEqual(made.blocking.filter((b) => !/chapter|second line|doesn't list/.test(b)), []);
   const c = finishedConcept();
@@ -83,7 +89,10 @@ test("a video is packaged, approved and saved once, and every shortcut is refuse
   packageVideo(root, SLUG, { data });
   writeConcept(data, { ...c, sections: { ...c.sections, description: { ...c.sections.description!, text: c.sections.description!.text.replace("The letter", "The note") } } });
   assert.throws(approve("love it", 2), /changed since Robyn saw it/);
+  markPart(root, SLUG, "video", true, { data });
+  assert.equal(partStates(root, SLUG).video, "needs-approval");
   approve("love it", 2)();
+  assert.equal(partStates(root, SLUG).video, "accepted");
   assert.match(videoStatus(root, SLUG).next, /videos save/);
 
   mkdirSync(to);

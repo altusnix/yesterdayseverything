@@ -48,7 +48,7 @@ export function libraryPage(assets: Asset[], concepts: Concept[], playlists: Pla
   const options = (values: string[]) => [...new Set(values)].sort().map((v) => [slugify(v), v] as const);
   return {
     path: "library.html", title: "Library", description: "Every picture, film, document, graphic and sound found for a concept, with its rights and whether it’s been used.", heading: "Library",
-    left: `${saved} saved`, right: html`<span data-count="top">${plural(top, "top pick")}</span>, <span data-count="used">${used} used</span>`, script: "library.js",
+    left: `${saved} saved`, right: html`<span data-count="top">${plural(top, "top pick")}</span>, <span data-count="used">${used} used</span>`, scripts: ["library.js"],
     body: assets.length === 0 ? empty("No assets yet. They show up here after the first asset search.") : html`<h2 class="hide">All assets</h2>${readOnly}${filters("assets", [
       { name: "status", label: "Show", start: "active", options: [["active", "On topic"], ["top", "Top picks"], ["used", "Used"], ["saved", "Saved"], ["found", "Not saved yet"], ["off", "Off topic"], ["declined", "Declined"]] },
       { name: "concept", label: "Concept", options: [...names] },

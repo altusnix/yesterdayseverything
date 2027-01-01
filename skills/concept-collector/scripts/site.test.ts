@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFile
 import { dirname, join, relative } from "node:path";
 import { test } from "node:test";
 import { dataFolder, finishedConcept, idea, tempDir, writeConcept } from "./fixtures.ts";
+import { SHOWN } from "./guide.ts";
 import { KIT_FILES, buildSite } from "./site.ts";
 import { writeJson } from "./store.ts";
 
@@ -94,10 +95,11 @@ test("an unstarted concept shows placeholders and what it's waiting on", () => {
   writeJson(dir, "concept.json", concept);
   const { site } = build(data);
   for (const page of ["index", "facts", "sources", "script", "keywords"]) assert.match(read(site, `housing/a-made-up-house/${page}.html`), /Placeholder:/);
-  assert.match(read(site, "index.html"), /Waiting on your pitch approval/);
+  assert.match(read(site, "index.html"), /Pitch: created/);
   const overview = read(site, "housing/a-made-up-house/index.html");
-  assert.equal(overview.match(/Waiting on you</g)?.length, 1, "only the next approval waits on Robyn");
-  assert.equal(overview.match(/Comes later/g)?.length, 2);
+  assert.doesNotMatch(overview, /Waiting on you</, "nothing waits on Robyn until it's written");
+  assert.match(read(site, "index.html"), /0 waiting on you/);
+  assert.equal(overview.match(/data-state="later"/g)?.length, 4);
 });
 
 test("a saved concept isn't waiting on anyone, and working notes show up", () => {
@@ -174,4 +176,39 @@ test("nothing is built from data that doesn't pass", () => {
   const site = tempDir();
   assert.throws(() => build(data, site), /no playlist called nope/);
   assert.deepEqual(filesIn(site), []);
+});
+
+test("every page of a concept shows its state and a link to copy", () => {
+  const data = dataFolder();
+  const concept = finishedConcept();
+  concept.approvals.script = null;
+  concept.finished = null;
+  concept.ready = "script";
+  writeConcept(data, concept);
+  const { site } = build(data);
+  for (const page of pagesIn(site).filter((f) => f.startsWith("housing/a-made-up-house/"))) {
+    const html = read(site, page);
+    assert.match(html, /<b>Script:<\/b> Needs approval/, page);
+    assert.match(html, /Fact-check passed Jan 4, 2026/, page);
+    assert.match(html, /data-copy="http:\/\/localhost:8796\/housing\/a-made-up-house\/index\.html"/, page);
+    assert.match(html, /site-files\/state\.js/, page);
+  }
+  assert.match(read(site, "index.html"), /1 waiting on you/);
+  assert.match(read(site, "index.html"), /data-state="needs-approval"/);
+});
+
+test("the guide becomes a page that covers every skill, with no links to files the site doesn't have", () => {
+  const html = read(build(fullData()).site, "how-this-works.html");
+  for (const name of SHOWN) assert.ok(html.includes(`>${name}</h2>`), name);
+  for (const name of ["concept-collector", "asset-collector", "video-producer", "finance"]) assert.ok(html.includes(`<h3>${name}</h3>`), name);
+  assert.doesNotMatch(html, /\.md"|Full instructions|\*\*|`/);
+  assert.match(html, /href="how-this-works.html" aria-current="page"/);
+});
+
+test("accepting the script doesn't finish a concept: the storyboard and video come next", () => {
+  const { site } = build(fullData());
+  const html = read(site, "housing/a-made-up-house/index.html");
+  assert.match(read(site, "index.html"), /Storyboard: not started/);
+  assert.doesNotMatch(read(site, "index.html"), /Finished/);
+  assert.deepEqual([...html.matchAll(/data-part="(\w+)" data-state="([\w-]+)"/g)].map((m) => `${m[1]} ${m[2]}`), ["pitch accepted", "concept accepted", "script accepted", "storyboard not-started", "video later"]);
 });
