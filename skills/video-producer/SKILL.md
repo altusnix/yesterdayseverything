@@ -78,6 +78,8 @@ After new pictures are saved, run `videos start` again, then step 3 for the new 
 
 Read `references/storyboard.md` first. Run `videos lines <slug>`, write the shots, then run `videos storyboard <slug> --shots <file>`. It saves only when every check passes. Fix the shots, not the checks.
 
+When the story moves to a new state, country or part of the world, use a `drawn-map`. The guide's Maps section says how. Look up every position and save its link.
+
 Mark a gap when nothing fits. Never fill one with a weak match.
 
 ## 6. Credits

@@ -12,9 +12,11 @@ import { episodeDir } from "../shared/episode.ts";
 import { page } from "../shared/page.ts";
 import { putJson, readProduction, sha256, writeProduction } from "../shared/production.ts";
 import { readScript } from "../shared/script.ts";
+import { MAP_SOURCE, checkMap, mapWords } from "./geo.ts";
+import type { MapPlan } from "./geo.ts";
 
-const WITH_ASSET = ["photo", "film", "document"] as const;
-const DRAWN = ["map", "timeline", "comparison", "quote"] as const;
+const WITH_ASSET = ["photo", "film", "document", "map"] as const;
+const DRAWN = ["timeline", "comparison", "quote", "drawn-map"] as const;
 const CARDS = ["opening", "chapter", "end"] as const;
 export const TYPES = [...WITH_ASSET, ...DRAWN, ...CARDS, "gap"] as const;
 
@@ -26,6 +28,20 @@ export interface Shot {
   asset?: number | string;
   /** How it moves on screen, such as "slow zoom in on the rope". */
   move?: string;
+  /** The part of the picture to move toward or keep when it's cropped, from 0,0 at the top left to 1,1. */
+  focus?: [number, number];
+  /** Fills the frame and crops the edges. Without it, the whole picture shows. */
+  fill?: boolean;
+  /** Keeps a photo's color. Archive photos are black and white, so this is for museum objects. */
+  color?: boolean;
+  /** A box around part of a document: left, top, width and height, from 0 to 1. */
+  highlight?: [number, number, number, number];
+  /** Where each of a map's `text` names goes, from 0 to 1. */
+  pins?: [number, number][];
+  /** What a drawn map shows. */
+  map?: MapPlan;
+  /** Seconds into a film to start. */
+  start?: number;
   /** Words on screen, besides the label and captions. */
   text?: string[];
   /** Source id for a quote, number or drawn fact. */
@@ -118,9 +134,14 @@ function examine(shots: readonly Shot[], { lines, review, known, sources }: Load
     }
     last = { asset: item?.entry.file ?? "", video };
 
-    const text = shot.text ?? [];
+    if (shot.map && shot.type !== "drawn-map") say("only a drawn-map has a map");
+    if (shot.type === "drawn-map" && shot.text) say("a drawn map keeps its words in map, not text");
+    const text = shot.type === "drawn-map" ? (shot.map?.places ? mapWords(shot.map) : []) : shot.text ?? [];
     const source = sources.find((s) => s.id === shot.source);
-    if (has(DRAWN) && !text.length) say("needs the words it shows");
+    if ([...(shot.focus ?? []), ...(shot.highlight ?? []), ...(shot.pins ?? []).flat()].some((x) => !(x >= 0 && x <= 1))) say("focus, highlight and pins go from 0 to 1");
+    if (shot.type === "drawn-map") (shot.map ? checkMap(shot.map, video !== "Video", (words) => known.includes(plain(words))) : ["needs its map"]).forEach(say);
+    if (shot.type === "map" && shot.pins?.length !== text.length) say("needs one pin for each name in text");
+    if ((has(DRAWN) && shot.type !== "drawn-map" || shot.type === "map" || shot.type === "chapter") && !text.length) say("needs the words it shows");
     if (shot.source && !source) say(`${shot.source} isn't one of the concept's sources`);
     if (!has(CARDS) && !shot.source && (shot.type === "quote" || text.some((t) => numbers(t).length || /["“]/.test(t)))) say("shows a quote or number, so it needs its source id");
     for (const t of text) {
@@ -133,7 +154,7 @@ function examine(shots: readonly Shot[], { lines, review, known, sources }: Load
 
     const credit = item && onScreen(item.entry);
     if (item && !credit) say(`No. ${item.n} has no on-screen credit`);
-    const label = [credit, source && `Source: ${source.title}`].filter(Boolean).join(" · ") || null;
+    const label = [credit, source && `Source: ${source.title}`, shot.type === "drawn-map" && MAP_SOURCE, shot.map?.modern && "Modern borders"].filter(Boolean).join(" · ") || null;
     return { ...shot, ...(item && { asset: item.entry.file }), label, seconds };
   });
   if (next <= lines.length) problems.push(`Nothing covers lines ${next} to ${lines.length}`);
@@ -187,10 +208,10 @@ ${sections.map((s, i) => {
     const thumb = items.find((x) => x.entry.file === shot.asset)?.thumb;
     const start = clock(at);
     at += shot.seconds;
-    return html`<li>${thumb ? html`<img src="${pathToFileURL(thumb).href}" alt="${items.find((x) => x.entry.file === shot.asset)!.entry.title}" loading="lazy">` : html`<div class="blank">${shot.type === "gap" ? html`<strong>Gap:</strong> ${shot.need}` : shot.text?.map((t) => html`<p>${t}</p>`) ?? shot.type}</div>`}
+    return html`<li>${thumb ? html`<img src="${pathToFileURL(thumb).href}" alt="${items.find((x) => x.entry.file === shot.asset)!.entry.title}" loading="lazy">` : html`<div class="blank">${shot.type === "gap" ? html`<strong>Gap:</strong> ${shot.need}` : (shot.map ? mapWords(shot.map) : shot.text)?.map((t) => html`<p>${t}</p>`) ?? shot.type}</div>`}
 <h3>Shot ${n}: ${shot.type}, ${start}</h3>${shot.lines && html`<p>${lines.slice(shot.lines[0] - 1, shot.lines[1]).map((l) => l.text).join(" ")}</p>`}
 ${thumb && shot.text?.map((t) => html`<p><strong>On screen:</strong> ${t}</p>`)}${shot.search && html`<p><strong>Search:</strong> ${shot.search}</p>`}
-<p class="soft">${shot.why}</p>${shot.move && html`<p class="soft">Movement: ${shot.move}</p>`}${shot.label && html`<p class="soft">Label: ${shot.label}</p>`}</li>`;
+<p class="soft">${shot.why}</p>${shot.map && html`<p class="soft">Map: ${[shot.map.view ?? "places"].flat().join(" to ")}</p>`}${shot.move && html`<p class="soft">Movement: ${shot.move}</p>`}${shot.label && html`<p class="soft">Label: ${shot.label}</p>`}</li>`;
   })}</ol>`;
 })}`);
 }

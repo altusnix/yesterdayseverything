@@ -150,7 +150,9 @@ Claude looks at every picture, then writes `storyboard.json`. Each shot has its 
 | --- | --- |
 | Photo, film | The real thing, place or time |
 | Document | Patent, ad or report, with the quoted line highlighted |
-| Map, timeline, comparison, quote | Drawn in code from saved facts when no picture fits |
+| Map | A real old map with pins |
+| Drawn map | Moving to a new state, country or part of the world. It zooms, draws routes and names places as they're said. Built, waiting on Robyn's OK of the stills |
+| Timeline, comparison, quote | Drawn in code from saved facts when no picture fits |
 | Opening, chapter card, end screen | Brand kit pieces |
 
 `videos check <slug>` fails if:

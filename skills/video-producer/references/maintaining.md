@@ -12,6 +12,10 @@ The skill directs, and the modules in `agents/` do the work. `video-producer-pla
 | `agents/intake/assets.ts` | Rights rules, or how a saved file is matched to a concept. Keep the wording rules in step with `judge()` in `asset-collector` |
 | `agents/intake/review.ts` | The asset check and its page |
 | `agents/timeline/storyboard.ts` | Storyboard checks, limits and page |
+| `agents/timeline/geo.ts` | What a drawn map needs, its checks, or when places appear |
+| `render/src/geo.ts` | Map views, zooms and routes. The checks and the video both use it |
+| `render/src/Map.tsx` | How maps look. Colors come from the brand kit |
+| `render/geo/make.ts` | Which lakes and rivers maps include |
 | `agents/metadata/credits.ts` | Credits, licenses and the YouTube description |
 | `agents/voice/index.ts` | Takes, pauses, loudness or line times |
 | `agents/voice/say.ts` | How numbers, dates and money are read aloud |

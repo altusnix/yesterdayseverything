@@ -141,3 +141,16 @@ test("missing credit details are listed", () => {
   writeFileSync(join(here, "script.md"), `${SCRIPT}\nMore [S4].\n`);
   assert.deepEqual(credits(root, SLUG, { data }).problems, ["Picture 1: no link to where it came from", "Picture 2: CC BY needs the creator's name", "Picture 2: the license version is missing, so it can't be linked"]);
 });
+
+test("a drawn map is checked, labeled and credited", () => {
+  const map = { title: "The plan", places: [], regions: ["Ohio"], view: "Ohio" };
+  const withMap = (more: Partial<Shot>): Shot[] => good().map((s, i) => (i === 1 ? { type: "drawn-map", lines: [2, 2], map, why: "Where it was", ...more } : s));
+  assert.match(board(withMap({})).problems.join(), /Ohio isn't in the approved script/);
+  assert.match(board(withMap({ map: undefined })).problems.join(), /needs its map/);
+  assert.match(board(withMap({ map: { ...map, under: "In 1777" } })).problems.join(), /1777 isn't in the approved script/);
+  writeFileSync(join(here, "script.md"), SCRIPT.replace("It was built in 1920", "It was built in Ohio in 1920"));
+  const passed = board(withMap({ map: { ...map, modern: true } }));
+  assert.deepEqual(passed.problems, []);
+  assert.equal(passed.shots[1]!.label, "Source: Natural Earth and U.S. Census Bureau maps · Modern borders");
+  assert.match(credits(root, SLUG, { data }).description, /Maps made with Natural Earth/);
+});

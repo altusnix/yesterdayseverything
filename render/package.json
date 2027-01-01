@@ -1,1 +1,1 @@
-{ "name": "@yesterdays-everything/render", "private": true, "type": "module" }
+{"name":"@yesterdays-everything/render","private":true,"type":"module","dependencies":{"@remotion/bundler":"4.0.553","@remotion/renderer":"4.0.553","d3-geo":"^3.1.2","react":"19.3.1","react-dom":"19.3.1","remotion":"4.0.553","topojson-client":"^3.1.0","us-atlas":"^3.0.1","world-atlas":"^2.0.2"},"devDependencies":{"@types/react":"19.3.4"}}

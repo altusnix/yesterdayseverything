@@ -6,6 +6,7 @@ import { readJson } from "../../skills/concept-collector/scripts/store.ts";
 import type { AssetEntry } from "../intake/assets.ts";
 import { episodeDir } from "../shared/episode.ts";
 import { put, readProduction } from "../shared/production.ts";
+import { MAP_CREDIT } from "../timeline/geo.ts";
 
 /** YouTube's limit for a description, in bytes. It also refuses < and >. https://developers.google.com/youtube/v3/docs/videos */
 export const MOST_BYTES = 5000;
@@ -47,7 +48,7 @@ export function credits(root: string, slug: string, { data = join(root, "concept
   const production = readProduction(root, slug);
   const here = episodeDir(root, slug);
   if (!production || !existsSync(join(here, "storyboard.json"))) throw new Error("Credits come from the pictures the storyboard uses, so make the storyboard first");
-  const { shots } = readJson<{ shots: { asset?: string; move?: string }[] }>(here, "storyboard.json");
+  const { shots } = readJson<{ shots: { type?: string; asset?: string; move?: string }[] }>(here, "storyboard.json");
   const { concept } = findConcept(data, production.concept);
   const approved = concept.sections.description?.text;
   if (!approved) throw new Error("The concept has no description. That's a job for concept-collector");
@@ -72,15 +73,16 @@ export function credits(root: string, slug: string, { data = join(root, "concept
     return clean(at < 0 ? `${approved.trimEnd()}\n\n${block}\n` : `${approved.slice(0, at)}${block}\n\n${approved.slice(at)}`.trimEnd() + "\n");
   };
   const heading = "Image and film credits";
-  let description = lines.length ? place([heading, ...required, ...rest.map((l) => l.text)].join("\n")) : clean(approved);
+  const maps = shots.some((s) => s.type === "drawn-map") ? [MAP_CREDIT] : [];
+  let description = lines.length || maps.length ? place([heading, ...required, ...rest.map((l) => l.text), ...maps].join("\n")) : clean(approved);
   const shortened = bytes(description) > MOST_BYTES;
   if (shortened) {
     // Licensed work keeps its full credit. The rest is named by collection, and listed in full in credits.md.
     const groups = [...new Set(rest.map((l) => (l.entry.collection ?? "Unknown").split(",")[0]!))];
-    description = place([heading, ...required, groups.length && `Also from: ${groups.join(", ")}`].filter(Boolean).join("\n"));
+    description = place([heading, ...required, groups.length && `Also from: ${groups.join(", ")}`, ...maps].filter(Boolean).join("\n"));
     if (bytes(description) > MOST_BYTES) problems.push(`The description is ${bytes(description)} bytes and YouTube allows ${MOST_BYTES}. Ask Robyn what to shorten. Never drop a source or a licensed credit`);
   }
   put(join(here, "description.txt"), description);
-  put(join(here, "credits.md"), [`# Credits: ${concept.title}`, "## Must be credited", ...(required.length ? required.map((t) => `- ${t}`) : ["- None"]), "## Also used", ...(rest.length ? rest.map((l) => `- ${l.text}`) : ["- None"])].join("\n") + "\n");
+  put(join(here, "credits.md"), [`# Credits: ${concept.title}`, "## Must be credited", ...(required.length ? required.map((t) => `- ${t}`) : ["- None"]), "## Also used", ...(rest.length || maps.length ? [...rest.map((l) => l.text), ...maps].map((t) => `- ${t}`) : ["- None"])].join("\n") + "\n");
   return { description, bytes: bytes(description), required: required.length, others: rest.length, shortened, problems, files: [join(here, "description.txt"), join(here, "credits.md")] };
 }
