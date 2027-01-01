@@ -9,7 +9,7 @@ A history channel that tells the backstory of everyday things, places and events
 | Item | Plan |
 | --- | --- |
 | Format | One 20–30 minute episode a week, plus two Shorts cut from it |
-| Series | Homes, Old Crimes, Great Lakes, Machines and Megaprojects, Sports, Disasters, Places, Brands |
+| Series | Homes, Old Crimes, Great Lakes, Machines and Megaprojects, Sports, Disasters, Places, Brands, Ships, Tools, Clothing and Fashion, Medicine, Science |
 | Start-up cash | About $40–140 in month one (you already have the mic) |
 | Running cost | About $30–70 a month in new spending; your Claude Pro covers Claude Code |
 | Your time | About 3–5 hours a week: two reviews per episode, plus monthly planning |
@@ -52,6 +52,13 @@ The channel is Yesterday’s Everything, and its YouTube handle is @YesterdaysEv
 | Disasters | Accidents told from official reports | Strong watch time; public-domain sources |
 | Places | Borders, towns, odd geography | Search traffic |
 | Brands | Rise-and-fall business stories | Business-band ads |
+| Ships | Single vessels: how they were built, worked and were lost | Ship and wreck fans |
+| Tools | Everyday tools, who made them first and why | Makers and collectors |
+| Clothing and Fashion | What people wore, who made it and how styles began | Everyday things everyone owns |
+| Medicine | Treatments, devices and hospitals, told as history and never as health advice | Curiosity about how care used to work |
+| Science | Discoveries and experiments behind everyday things | “How did they work that out?” stories |
+
+These topics aren’t set in stone. New ones can be added at any time, and any topic can be renamed, paused or dropped. When one is added, give it a row here and a playlist description under “Channel copy”.
 
 ## Episode backlog
 
@@ -182,6 +189,11 @@ Sources and full notes: {episode page URL}. Spot an error? Reply here and I'll f
 | Disasters | What went wrong, in the investigators' own words. |
 | Places | Why maps look the way they do. |
 | Brands | The rise and fall of the names we know. |
+| Ships | The vessels, the people who built them and what became of them. |
+| Tools | Where the things in your toolbox came from. |
+| Clothing and Fashion | How we came to wear what we wear. |
+| Medicine | How people treated illness and injury, from the records. |
+| Science | The discoveries behind everyday things. |
 
 ## Money needed to start
 
