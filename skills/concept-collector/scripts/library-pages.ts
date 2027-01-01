@@ -8,10 +8,16 @@ import { slugify } from "./store.ts";
 const icon = (path: string) => html`<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
 const STAR = icon("M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z");
 const X = icon("M5 5l14 14M19 5L5 19");
+const BULB = icon("M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z");
 const RIGHTS: Record<string, string> = { use: "Free to use", check: "Check first" };
 
 /** Every filter value a find answers to. library.js works these out the same way after a click. */
 const statuses = (a: Asset) => [!isHidden(a) && "active", isTop(a) && "top", a.mark.used && "used", a.savedAs ? "saved" : "found", a.fit === "off" && "off", a.mark.declined && "declined"].filter(Boolean).join(" ");
+/** The concept a find belongs to. It's only a link when the site has that concept. */
+const conceptTag = (title: string, href?: string): Html => {
+  const inside = html`${BULB}<span><span class="hide">Concept: </span>${title}</span>`;
+  return href ? html`<a class="concept" href="${href}">${inside}</a>` : html`<p class="concept">${inside}</p>`;
+};
 const shownIf = (name: string, on: unknown, tag: Html) => html`<span data-when="${name}"${!on && html` hidden`}>${tag}</span> `;
 
 function card(a: Asset, up: string, concept: Html | null): Html {
@@ -25,7 +31,7 @@ function card(a: Asset, up: string, concept: Html | null): Html {
 <h3>${/^https?:\/\//.test(a.url) ? link(a.url, a.title) : a.title}</h3>
 <p class="labels">${shownIf("star", top && a.mark.star, label("Top pick", "coral"))}${shownIf("suggested", top && !a.mark.star, label("Top pick, suggested by AI", "ai"))}${shownIf("used", a.mark.used, label("Used", "navy"))}${shownIf("declined", a.mark.declined, label("Declined"))}
 ${label(a.type)} ${label(RIGHTS[a.status] ?? "Check first")} ${a.fit === "off" && label("Off topic")} ${!a.savedAs && label("Not saved yet")}</p>
-${a.fit_why && html`<p>${a.fit_why}</p>`}${concept && html`<p class="small">For ${concept}</p>`}${a.alsoUsedIn.length > 0 && html`<p class="small">Also used in ${plural(a.alsoUsedIn.length, "other concept")}</p>`}
+${a.fit_why && html`<p>${a.fit_why}</p>`}${concept}${a.alsoUsedIn.length > 0 && html`<p class="small">Also used in ${plural(a.alsoUsedIn.length, "other concept")}</p>`}
 <details><summary>Rights and file</summary><dl>${line("Rights", a.rights || "Not listed")}${line("On-screen credit", a.credit)}${line("Creator", a.creator)}${line("Date", a.date)}${line("Collection", a.collection)}
 ${line("Size", a.width > 0 && `${a.width.toLocaleString("en-US")} x ${a.height.toLocaleString("en-US")} px`)}${line("Good for", a.uses.join(", "))}${line("Saved in", a.savedAs && `Playlists Assets/${a.savedAs}`)}${line("Found by", [...new Set(a.found_by.map((h) => `${h.term} (${h.archive})`))].join(", "))}</dl></details>
 <div class="marks" hidden>${button("star", top, "Top pick", STAR)}${a.savedAs && button("used", Boolean(a.mark.used), "Used", "Used")}${button("declined", Boolean(a.mark.declined), "Decline", X)}</div></li>`;
@@ -49,7 +55,7 @@ export function libraryPage(assets: Asset[], concepts: Concept[], playlists: Pla
       { name: "playlist", label: "Playlist", options: playlists.filter((p) => assets.some((a) => slugify(a.playlistName) === slugify(p.name))).map((p) => [slugify(p.name), p.name]) },
       { name: "type", label: "Type", options: options(assets.map((a) => a.type)) },
       { name: "rights", label: "Rights", options: Object.entries(RIGHTS) },
-    ])}${grid(assets, "", (a) => (known.has(a.concept) ? link(`${known.get(a.concept)!.site}/assets.html`, names.get(a.concept)!) : html`${a.episode}`))}`,
+    ])}${grid(assets, "", (a) => (known.has(a.concept) ? conceptTag(names.get(a.concept)!, `${known.get(a.concept)!.site}/assets.html`) : conceptTag(a.episode)))}`,
   };
 }
 

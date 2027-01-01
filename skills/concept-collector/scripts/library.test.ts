@@ -55,6 +55,19 @@ test("the library and the concept's Assets tab show each find once, escaped, wit
   assert.ok(existsSync(join(f.site, "site-files/previews/run-1-001.jpg")));
 });
 
+test("a library card links to its concept's Assets tab, and only names a concept the site doesn't have", () => {
+  const f = folders();
+  buildSite(f);
+  assert.match(cardOf(read(f.site, "library.html"), "a:plan"), new RegExp(`<a class="concept" href="housing/${SLUG}/assets.html"><svg`));
+  assert.doesNotMatch(read(f.site, `housing/${SLUG}/assets.html`), /class="concept"/);
+  const run = join(f.library, "Search history/runs/run-1");
+  writeJson(run, "run.json", { ...JSON.parse(read(run, "run.json")), episode: "A lost barn" });
+  buildSite(f);
+  const card = cardOf(read(f.site, "library.html"), "a:plan");
+  assert.match(card, /<p class="concept">.*A lost barn/);
+  assert.doesNotMatch(card, /<a class="concept"/);
+});
+
 test("a find goes under its closest match on the asset list", () => {
   const item = (term: string, backup = "") => ({ term, backup, shows: "", fact: "", years: "", places: [], oldNames: [], avoid: [] });
   const list = [item("house"), item("house plan", "floor drawing"), item("barn")];

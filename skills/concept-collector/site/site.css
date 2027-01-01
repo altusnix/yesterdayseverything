@@ -105,6 +105,8 @@ blockquote { margin-top: 14px !important; padding-left: 16px; border-left: 6px s
 .assets .small { margin-bottom: 0; }
 .assets li[data-status~="top"] { border-color: var(--surface-alt); box-shadow: 0 0 0 2px var(--surface-alt); }
 .assets li[data-status~="declined"] .picture img { opacity: .35; }
+.concept { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.concept svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 details summary { min-height: 32px; padding: 4px 0; font-weight: 600; cursor: pointer; }
 .assets dl { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
 .assets dt { margin-top: 8px; font-weight: 600; }
