@@ -1,11 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { findConcept } from "../../skills/concept-collector/scripts/concept.ts";
 import { html } from "../../skills/concept-collector/scripts/html.ts";
-import type { Playlist } from "../../skills/concept-collector/scripts/schema.ts";
 import { readJson, today } from "../../skills/concept-collector/scripts/store.ts";
 import { openStudio } from "../../render/src/draw.ts";
 import type { Studio } from "../../render/src/draw.ts";
@@ -16,16 +13,17 @@ import { CACHE } from "../intake/review.ts";
 import { defineAgent } from "../shared/agent.ts";
 import { episodeDir } from "../shared/episode.ts";
 import { ffmpeg } from "../shared/ffmpeg.ts";
+import { KIT, THEME } from "../shared/kit.ts";
 import { page } from "../shared/page.ts";
 import { hashFile, put, putJson, readProduction, sha256, writeProduction } from "../shared/production.ts";
 import { GEO_PATHS } from "../timeline/geo.ts";
 import { storyboard } from "../timeline/storyboard.ts";
-import { buildTimeline, layAudio, lookFor, readTimings, slowSpots, srt } from "../timeline/timeline.ts";
+import { buildTimeline, layAudio, readTimings, slowSpots, srt } from "../timeline/timeline.ts";
 import type { Look, Media, VideoTimeline } from "../timeline/timeline.ts";
 import { checkVideo, probe } from "./check.ts";
 import { mixSound, musicNotes, readSound } from "./sound.ts";
 
-export const KIT = join(homedir(), "Desktop/Yesterdays Everything/Branding/yesterdays-everything-brand-kit");
+export { KIT };
 const KIT_FOLDERS: Record<Look, string> = { navy: "Navy-and-coral", torn: "Torn-posters", press: "Letterpress" };
 const WIDEST = 3840;
 const SAMPLE_SECONDS = 60;
@@ -138,11 +136,7 @@ export async function render(root: string, slug: string, { look: asked, data = j
   const gone = Object.values(timings.videos).filter((v) => !existsSync(v.audio));
   if (gone.length) throw new Error("The narration's sound files are gone. Run videos narrate again");
 
-  const { concept } = findConcept(data, production.concept);
-  const playlist = readJson<Playlist[]>(data, "playlists.json").find((p) => p.id === concept.playlist)?.name ?? concept.playlist ?? "";
-  const look = asked ?? production.look ?? lookFor(playlist);
-  if (!look) throw new Error(`The brand kit has no look for ${playlist} yet. Ask Robyn to pick navy, torn or press, then add --look`);
-  if (!Object.hasOwn(KIT_FOLDERS, look)) throw new Error("--look is navy, torn or press");
+  const look = asked ?? production.look ?? THEME;
   if (!existsSync(join(kit, "tokens.css"))) throw new Error(`The brand kit isn't at ${kit}`);
 
   const work = join(cache, slug, "render");

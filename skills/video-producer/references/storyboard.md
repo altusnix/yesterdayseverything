@@ -9,7 +9,7 @@ The shots file is a list, in order. Each shot covers one or more whole lines fro
 [
   {"type": "photo", "lines": [1, 2], "asset": 5, "move": "slow zoom in on the <detail>", "why": "<what it proves>"},
   {"type": "timeline", "lines": [3, 3], "text": ["<year>: <what happened>", "<year>: <what happened>"], "source": "<source id>", "why": "<why it's drawn>"},
-  {"type": "gap", "lines": [4, 4], "need": "<the picture that's missing>", "search": "<two or three search words>", "why": "<what the line says>"},
+  {"type": "gap", "media": "video", "lines": [4, 4], "need": "<the picture that's missing>", "search": "<two or three search words>", "why": "<what the line says>"},
   {"type": "chapter", "text": ["<the chapter's title>"], "why": "A new part starts"}
 ]
 ```
@@ -32,10 +32,20 @@ These are optional:
 - `fill`: fills the frame and crops the edges.
 - `color`: keeps a museum object in color. Photos are black and white without it.
 - `highlight`: a box on a document, as left, top, width and height from 0 to 1.
+- `size`: the shot size, for every photo, film and b-roll cut: `EWS`, `WS`, `FS`, `MS`, `MCU`, `CU`, `ECU` or `INSERT`. Name what the picture shows once it's framed.
+- `transition`: a short note for the editor about the join into this shot, such as what it should feel like. Write one whenever you use `into` or `beat`.
+- `media`: for a `gap` only, `video` or `image`. It draws a marked place in the storyboard for what's still to come.
 - `start`: seconds into a film to begin.
 - `crop`: a close-up. The part of a photo or document that fills the frame, as left, top, width and height from 0 to 1.
 - `into`: how it joins the shot before it: `dissolve`, `match` or `sound-first`. Leave it out for a hard cut. `playbook.md` says when to use each. `match` needs a `crop` on both shots, with the matching shape in the same place.
 - `beat`: 0.3 to 2 seconds of quiet before this shot's first line. The last picture holds and the music stops. Use it once or twice in a video.
+
+## The page Robyn sees
+It's laid out the way directors and producers work, six panels to a page, and it prints that way too. Each panel has its shot number, what goes in the frame (video, image, map, graphic or title card), shot size, start time and length. Under the frame come the action, narration, camera, sound and label. Red arrows show the camera. The foot of each panel says how it goes into the next one: CUT TO, DISSOLVE TO, MATCH CUT TO or SOUND BRIDGE TO, with your note.
+
+Every b-roll cut gets its own panel, such as 7A, 7B and 7C. `why` is printed as the action, so describe what the viewer sees happen and what it's for.
+
+Make one storyboard in one theme. It's Letterpress unless Robyn asks for another. Never make versions to compare.
 
 ## B-roll
 ```json

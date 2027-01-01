@@ -71,6 +71,28 @@ test("b-roll runs, close-ups and quiet sections are saved with every picture's l
   assert.match(credits(root, SLUG, { data }).description, /CC BY-SA 4\.0 \(.*\), panned and zoomed, shown in black and white/);
 });
 
+test("the storyboard reads like a director's: panels, arrows, sound, transitions and one theme", () => {
+  const [house, year, chapter, plan, short] = good();
+  board([{ ...house!, size: "WS", move: "zoom in" }, { ...year!, into: "dissolve", transition: "Years pass", beat: 1 }, chapter!, plan!, short!]);
+  const html = () => readFileSync(join(root, "cache", SLUG, "storyboard.html"), "utf8");
+  for (const words of [/data-theme="press"/, /Letterpress/, /Shot 1</, /Image, WS</, /class="move"/, /Push in/, /DISSOLVE TO: <span>Years pass\. 1 sec of quiet first/, /CUT TO:/, /END/, /class="sheet tall"/, /Page 1 of/]) assert.match(html(), words);
+  const gap = good();
+  gap[0] = { type: "gap", media: "video", lines: [1, 1], need: "The train", search: "boxcar 1920", why: "Nothing shows it" };
+  board(gap);
+  assert.match(html(), /Place for video: The train/);
+});
+
+test("the theme is Letterpress until it's changed here, and changing it needs a new yes", () => {
+  board(good());
+  const options = { data, cache: join(root, "cache") };
+  approveStoryboard(root, SLUG, "yes", options);
+  assert.equal(storyboard(root, SLUG, undefined, options).look, "press");
+  assert.ok(readProduction(root, SLUG)!.approvals.storyboard, "looking changes nothing");
+  storyboard(root, SLUG, undefined, { ...options, look: "torn" });
+  assert.deepEqual([readProduction(root, SLUG)!.look, readProduction(root, SLUG)!.approvals.storyboard], ["torn", null]);
+  assert.throws(() => storyboard(root, SLUG, undefined, { ...options, look: "pink" as "press" }), /themes are press/);
+});
+
 const faults: [string, (s: Shot[]) => void, RegExp][] = [
   ["a line has no shot", (s) => { s.splice(1, 1); }, /nothing covers lines 2 to 2/],
   ["the end has no shot", (s) => { s.pop(); }, /Nothing covers lines 4 to 4/],
@@ -102,6 +124,8 @@ const faults: [string, (s: Shot[]) => void, RegExp][] = [
   ["the first line has a beat", (s) => { s[0]!.beat = 1; }, /never the first one/],
   ["words go by too fast", (s) => { s[1]!.text = ["The house came by train. It was built in 1920. Two people drew it."]; }, /to read twice/],
   ["a gap says nothing", (s) => { s[0] = { type: "gap", lines: [1, 1], why: "x" }; }, /what picture is missing/],
+  ["a gap doesn't say what goes there", (s) => { s[0] = { type: "gap", lines: [1, 1], need: "The train", search: "train", why: "x" }; }, /media: video or image/],
+  ["a shot size is made up", (s) => { s[0]!.size = "HUGE" as "WS"; }, /isn't a shot size/],
 ];
 for (const [name, change, why] of faults) test(`it isn't saved when ${name}`, () => {
   const shots = good();
@@ -120,7 +144,7 @@ test("long stills, repeats and overuse are caught, and a Short counts on its own
 test("approval needs Robyn's words, no gaps and passing checks, and new shots clear it", () => {
   const approve = (said: string) => approveStoryboard(root, SLUG, said, { data, cache: join(root, "cache") });
   const gap = good();
-  gap[0] = { type: "gap", lines: [1, 1], need: "The train", search: "boxcar 1920", why: "Nothing shows it" };
+  gap[0] = { type: "gap", media: "image", lines: [1, 1], need: "The train", search: "boxcar 1920", why: "Nothing shows it" };
   assert.deepEqual(board(gap).gaps.length, 1);
   assert.throws(() => approve("yes"), /1 gaps/);
   board(good());

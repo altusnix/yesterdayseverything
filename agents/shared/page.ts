@@ -14,9 +14,9 @@ h1,h2,h3{line-height:1.2;text-wrap:balance}h3{font-size:1rem;margin:12px 0 4px;o
 nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;padding:0}nav a{display:inline-block;padding:4px 0}`;
 
 /** A whole page on its own, for looking at work on this Mac. */
-export const page = (title: string, body: Html): string => html`<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title><style>${CSS}</style></head><body><main>
+export const page = (title: string, body: Html, { head, theme }: { head?: Html; theme?: string } = {}): string => html`<!DOCTYPE html>
+<html lang="en"${theme && html` data-theme="${theme}"`}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title><style>${CSS}</style>${head}</head><body><main>
 <h1>${title}</h1>
 ${body}
 </main></body></html>`.text;

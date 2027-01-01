@@ -59,7 +59,7 @@ export function setUp(): void {
   writeJson(here, "assets-review.json", { "assets/1.pgm": { fit: "proves", why: "x" }, "assets/2.mp4": { fit: "scene", why: "x" } });
   writeProduction(root, SLUG, { concept: SLUG, link: "", script: { sha256: sha256(SCRIPT), approvedOn: "", approval: 1, said: "" }, confirmedAssets: [], stages: {}, approvals: { storyboard: null, video: null } });
   const options = { data, cache: join(root, "cache") };
-  assert.deepEqual(storyboard(root, SLUG, SHOTS, options).problems, []);
+  assert.deepEqual(storyboard(root, SLUG, SHOTS, { ...options, look: "navy" }).problems, []);
   approveStoryboard(root, SLUG, "yes", options);
   narrate(root, SLUG, {
     draft: true, cache: options.cache,

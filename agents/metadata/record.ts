@@ -10,6 +10,8 @@ import { episodeDir } from "../shared/episode.ts";
 import { putJson, readProduction } from "../shared/production.ts";
 import { numberLines, pictured } from "../timeline/storyboard.ts";
 import type { Shot } from "../timeline/storyboard.ts";
+import { THEME, THEMES } from "../shared/kit.ts";
+import { mediaOf, transitionInto } from "../timeline/board.ts";
 import { videoStatus } from "./package.ts";
 
 type Saved = AssetEntry & { source_url?: string; on_screen_credit?: string; creator?: string };
@@ -41,7 +43,7 @@ export function record(root: string, slug: string, what: string | null, { missin
   const now = new Date();
 
   const made: VideoRecord = {
-    concept: production.concept, episode: slug, updated: today(), done, next: step,
+    concept: production.concept, episode: slug, updated: today(), theme: THEMES[production.look ?? THEME], done, next: step,
     approvals: [
       ...(production.script.said ? [{ what: "Script", said: production.script.said, date: production.script.approvedOn }] : []),
       ...(storyboard ? [{ what: "Storyboard", ...storyboard }] : []), ...(video ? [{ what: "Finished video", ...video }] : []),
@@ -53,8 +55,8 @@ export function record(root: string, slug: string, what: string | null, { missin
       credit: r.on_screen_credit ?? r.creator ?? "", rights: r.rights_statement,
     })),
     missing: missing ?? before.missing ?? [],
-    shots: shots.map((s) => ({
-      type: s.type, lines: s.lines ? lines.slice(s.lines[0] - 1, s.lines[1]).map((l) => l.text).join(" ") : "",
+    shots: shots.map((s, i) => ({
+      type: s.type, media: [...new Set(s.cuts ? s.cuts.map((c) => mediaOf(s, c.asset)) : [mediaOf(s)])].join(" and "), transition: [i ? transitionInto(s) : "", s.transition].filter(Boolean).join(" "), lines: s.lines ? lines.slice(s.lines[0] - 1, s.lines[1]).map((l) => l.text).join(" ") : "",
       shows: [...assetsIn(s).map((f) => nameOf.get(f) ?? f), ...(s.text ?? []), ...(s.map?.places ?? []).map((p) => p.name)].join(", "), why: s.why,
     })),
     gaps: shots.filter((s) => s.type === "gap").map((s) => `Lines ${s.lines?.join(" to ")}: ${s.need}`),

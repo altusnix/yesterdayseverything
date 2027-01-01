@@ -36,8 +36,9 @@ const HELP = `Usage: videos <command>
   titles <slug> [--pick "<title>" --pick "<title>" --pick "<title>" --said "..."]
                               check the approved titles, and save the three Robyn wants to test, main one first
   lines <slug>                the script as numbered lines, for writing shots
-  storyboard <slug> [--shots <file.json>]
-                              check the shots, and save them if they pass
+  storyboard <slug> [--shots <file.json>] [--look press|navy|torn]
+                              check the shots, save them if they pass, and make the page for Robyn
+                              --look  change the video's one theme. It's press (Letterpress) unless Robyn says otherwise
   credits <slug>              write the YouTube description with every source and image credit
   approve <slug> storyboard --said "..."
                               record Robyn's yes to the storyboard
@@ -48,7 +49,7 @@ const HELP = `Usage: videos <command>
                               --draft  use the stand-in voice. --lines  try the voice on a few lines
   music <slug> [--cues <file.json>]
                               list the music Robyn downloaded, or save where each track starts
-  render <slug> [--stills | --rough | --sample] [--look navy|torn|press]
+  render <slug> [--stills | --rough | --sample]
                               build the video and Shorts, then check them. Run it again to redo only what changed
                               --stills  one frame of every shot. --rough  those frames with the sound, to find slow spots
                               --sample  the first minute, and a time estimate
@@ -98,8 +99,8 @@ function assetReport({ title, items, wanted, parts, page, waiting }: Review): st
   ].join("\n");
 }
 
-const boardReport = ({ title, shots, problems, notes, gaps, page }: Storyboard, saving: boolean): string => [
-  `${title}: ${shots.length} shots, ${gaps.length} gaps`,
+const boardReport = ({ title, shots, problems, notes, gaps, page, look }: Storyboard, saving: boolean): string => [
+  `${title}: ${shots.length} shots, ${gaps.length} gaps. Theme: ${look}`,
   problems.length ? `${saving ? "Not saved. " : ""}${problems.length} to fix` : "Passes its checks",
   ...list("Fix these:", problems), ...list("Too much like a recent video:", notes), ...list("Gaps:", gaps.map((g) => `Lines ${g.lines?.join(" to ")}: ${g.need} Search: ${g.search}`)),
   ...(problems.length ? [] : [`\nPage: ${page}`]),
@@ -132,7 +133,7 @@ const length = (s: number) => `${Math.floor(Math.round(s) / 60)}:${String(Math.r
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const quoted = (said: string) => `“${said}”`;
 /** These only look, so they leave no record. */
-const LOOKS = ["check", "lines", "status"];
+const READS = ["check", "lines", "status"];
 /** Keeps the video's page up to date. A problem here never undoes the work it's logging. */
 function log(...args: Parameters<typeof record>): void {
   try { record(...args); } catch (error) { console.error(`The work is saved, but it isn't on the concept's page: ${error instanceof Error ? error.message : error}`); }
@@ -174,7 +175,7 @@ try {
       }
     },
     storyboard: () => forEpisode("storyboard", first, root, () => {
-      const board = storyboard(root, first, json<Shot[]>(values.shots), { data, cache });
+      const board = storyboard(root, first, json<Shot[]>(values.shots), { data, cache, look: values.look as Storyboard["look"] | undefined });
       console.log(boardReport(board, !!values.shots));
       if (values.shots) event = board.problems.length ? `Tried a storyboard with ${many(board.shots.length, "shot")}. Not saved, ${board.problems.length} to fix` : `Saved the storyboard: ${many(board.shots.length, "shot")}, ${many(board.gaps.length, "gap")}`;
       if (board.problems.length) process.exitCode = 1;
@@ -194,7 +195,7 @@ try {
     }),
     render: () => forEpisode("render", first, root, async () => {
       const mode = values.stills ? "stills" : values.rough ? "rough" : values.sample ? "sample" : "full";
-      const made = await render(root, first, { mode, look: values.look as RenderOptions["look"], data, cache, music: values.music, log: console.log });
+      const made = await render(root, first, { mode, data, cache, music: values.music, log: console.log });
       event = `${{ stills: "Drew a still of every shot", rough: "Made the rough version", sample: "Made the first-minute sample", full: "Built the video and Shorts" }[mode]} in the ${made.look} look, ${length(made.seconds)} long with Shorts. ${made.problems.length ? `${made.problems.length} to fix` : made.notes.length ? `${made.notes.length} worth a look` : "Nothing to fix"}`;
       console.log(renderReport(made, mode));
       if (made.problems.length) process.exitCode = 1;
@@ -214,7 +215,7 @@ try {
     }),
     thumbs: () => forEpisode("thumbs", first, root, () => {
       if (!values.options) throw new Error("thumbs needs --options with three ideas");
-      const made = makeThumbs(root, first, json<Option[]>(values.options)!, { data, cache, kit: KIT, look: values.look as RenderOptions["look"] });
+      const made = makeThumbs(root, first, json<Option[]>(values.options)!, { data, cache, kit: KIT });
       event = "Made three thumbnails to choose from";
       console.log([...list("Thumbnails:", made.files), `\nPage: ${made.page}`].join("\n").trim());
     }),
@@ -235,13 +236,14 @@ try {
       return forEpisode("approve", first, root, () => { approveStoryboard(root, first, values.said, { data, cache }); event = `Robyn approved the storyboard: ${quoted(values.said)}`; console.log("Recorded Robyn's approval of the storyboard"); });
     },
   };
+  if (values.look && command !== "storyboard") throw new Error("A video has one theme. Change it with videos storyboard --look");
   const job = command && Object.hasOwn(jobs, command) ? jobs[command] : undefined;
   if (!job || !first) throw new Error(HELP);
   try { await job(); } catch (error) {
-    if (!LOOKS.includes(command!) && pipelineEnabled()) log(root, slug, `${command} stopped: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]!.replace(/:$/, "")}`, extra);
+    if (!READS.includes(command!) && pipelineEnabled()) log(root, slug, `${command} stopped: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]!.replace(/:$/, "")}`, extra);
     throw error;
   }
-  if (!LOOKS.includes(command!)) log(root, slug, event, extra);
+  if (!READS.includes(command!)) log(root, slug, event, extra);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;

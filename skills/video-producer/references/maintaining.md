@@ -14,12 +14,14 @@ The skill directs, and the modules in `agents/` do the work. `video-producer-pla
 | `agents/intake/assets.ts` | Rights rules, or how a saved file is matched to a concept. Keep the wording rules in step with `judge()` in `asset-collector` |
 | `agents/intake/review.ts` | The asset check and its page |
 | `agents/timeline/storyboard.ts` | Storyboard checks, limits and page |
+| `agents/timeline/board.ts` | The storyboard page: panels, arrows, places to fill and transition words. It follows the usual director's format, so keep it that way |
+| `agents/shared/kit.ts` | The default theme |
 | `agents/timeline/pacing.ts` | How long things stay on screen, or how alike two videos can be |
 | `agents/timeline/geo.ts` | What a drawn map needs, its checks, or when places appear |
 | `render/src/geo.ts` | Map views, zooms and routes. The checks and the video both use it |
 | `render/src/Map.tsx` | How maps look. Colors come from the brand kit |
 | `render/geo/make.ts` | Which lakes and rivers maps include |
-| `agents/timeline/timeline.ts` | Frame times, captions, card lengths or which look a playlist gets |
+| `agents/timeline/timeline.ts` | Frame times, captions or card lengths |
 | `agents/render/index.ts` | How the video is put together, or what's drawn again after a change |
 | `agents/render/sound.ts` | Music levels, the voice's clean-up, or how loud the video is |
 | `agents/render/check.ts` | What a finished video has to pass |

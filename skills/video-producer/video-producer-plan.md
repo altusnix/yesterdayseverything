@@ -175,6 +175,7 @@ Then `videos preview <slug>` opens a local page on port 8796: narration, shots t
 ### 4. The look, in Remotion
 - Pin one Remotion version, 4.0.553 or newer in 4.x. It's free for teams of up to three. Read the license again before installing, and ask before it downloads its browser.
 - 1920x1080 at 30 fps. Shorts are 1080x1920.
+- **Changed January 1, 2027:** every video uses Letterpress unless Robyn asks for another theme.
 - One look per video, chosen from the kit's README by playlist. It doesn't cover the newer playlists (Ships, Tools, Clothing and Fashion, Medicine, Science), so ask Robyn for those.
 - Build reusable parts: photo with slow pan and zoom, film, document highlight, map, timeline, comparison, quote, chapter card, label, captions, end screen. Read colors and fonts from the kit at run time.
 - The cold open plays first, then the look's `*-opening.mp4`.

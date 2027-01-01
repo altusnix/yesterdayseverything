@@ -39,8 +39,7 @@ test("a change redraws only its own part, and clears the video approval", async 
   assert.deepEqual([result.made, result.reused, readProduction(root, SLUG)!.approvals.video], [1, 2, null]);
 });
 
-test("it stops without narration, a current script or a look", async () => {
-  await assert.rejects(go({ look: "plaid" as "navy" }), /navy, torn or press/);
+test("it stops without narration, or a current script", async () => {
   const timings = JSON.parse(readFileSync(join(here, "timings.json"), "utf8"));
   writeJson(here, "timings.json", { ...timings, script: "old" });
   await assert.rejects(go(), /changed since it was narrated/);

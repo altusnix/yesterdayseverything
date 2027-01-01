@@ -89,7 +89,9 @@ When the story moves to a new state, country or part of the world, use a `drawn-
 
 Use b-roll runs to keep things moving, and close-ups to get more from a good picture. If the check says the board is too much like a recent video, change its structure.
 
-Mark a gap when nothing fits. Never fill one with a weak match.
+Make one storyboard, in one theme. That's Letterpress unless Robyn asks for another, which you set with `--look`. Never make the same thing in several themes.
+
+Mark a gap when nothing fits, and say if it's a place for video or an image. Never fill one with a weak match.
 
 ## 6. Credits
 
@@ -122,8 +124,6 @@ Do these in order. Each one needs the approved storyboard and the full narration
 5. **Full build:** after Robyn's yes, run `videos render <slug>` in the background. It makes the video, each Short and their captions, then checks size, length, sound, silence, black frames and captions.
 
 Fix anything it lists, then run it again. Only the parts that changed are drawn again. A draft voice puts DRAFT on screen, so that version is never the final one.
-
-If the playlist has no look yet, ask Robyn to pick one, then add `--look navy`, `torn` or `press`.
 
 ## 10. Thumbnails and publishing list
 

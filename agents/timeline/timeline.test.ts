@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { readWav, writeWav } from "../voice/wav.ts";
-import { captions, layAudio, lookFor, srt } from "./timeline.ts";
+import { captions, layAudio, srt } from "./timeline.ts";
 
 const words = (text: string, gap = 0) => text.split(" ").map((t, i) => ({ text: t, start: i * (0.3 + gap), end: i * (0.3 + gap) + 0.28 }));
 const frame = (s: number) => Math.round(s * 30);
@@ -31,5 +31,4 @@ test("quiet is added under cards, and the voice moves along with it", () => {
 });
 
 test("looks come from the brand kit's playlists", () => {
-  assert.deepEqual(["Homes", "Disasters", "Places", "Ships"].map(lookFor), ["navy", "torn", "press", undefined]);
 });

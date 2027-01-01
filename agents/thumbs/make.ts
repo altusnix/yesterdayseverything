@@ -6,14 +6,13 @@ import { pathToFileURL } from "node:url";
 import { findConcept } from "../../skills/concept-collector/scripts/concept.ts";
 import { html } from "../../skills/concept-collector/scripts/html.ts";
 import { readJson } from "../../skills/concept-collector/scripts/store.ts";
-import type { Playlist } from "../../skills/concept-collector/scripts/schema.ts";
 import { CACHE, reviewAssets } from "../intake/review.ts";
 import { KIT } from "../render/index.ts";
 import { probe } from "../render/check.ts";
 import { episodeDir } from "../shared/episode.ts";
 import { page } from "../shared/page.ts";
 import { putJson, readProduction } from "../shared/production.ts";
-import { lookFor } from "../timeline/timeline.ts";
+import { THEME } from "../shared/kit.ts";
 import type { Look } from "../timeline/timeline.ts";
 
 /** The thumbnail tools live outside the repo, in their own Python folder. */
@@ -53,9 +52,7 @@ export function makeThumbs(root: string, slug: string, options: readonly Option[
   const production = readProduction(root, slug);
   if (!production) throw new Error(`${slug} hasn't been started. Run videos start first`);
   const { concept } = findConcept(data, production.concept);
-  const playlist = readJson<Playlist[]>(data, "playlists.json").find((p) => p.id === concept.playlist)?.name ?? "";
-  const look = asked ?? production.look ?? lookFor(playlist);
-  if (!look) throw new Error(`The brand kit has no look for ${playlist} yet. Ask Robyn to pick navy, torn or press, then add --look`);
+  const look = asked ?? production.look ?? THEME;
   const here = episodeDir(root, slug);
   const { items } = reviewAssets(root, slug, { data, cache });
   const title = new Set(words(production.titles?.main ?? concept.title));

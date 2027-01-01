@@ -8,13 +8,13 @@ import type { Html } from "./html.ts";
 export const RECORD = "record.json";
 export interface VideoEvent { date: string; time: string; what: string }
 export interface VideoRecord {
-  concept: string; episode: string; updated: string; done: string[]; next: string;
+  concept: string; episode: string; updated: string; theme: string; done: string[]; next: string;
   approvals: { what: string; said: string; date: string }[];
   titles: string[];
   lengths: { name: string; seconds: number; draft: boolean }[];
   pictures: { title: string; url: string; fit: string; why: string; shots: number; credit: string; rights: string }[];
   missing: string[];
-  shots: { type: string; lines: string; shows: string; why: string }[];
+  shots: { type: string; media: string; transition: string; lines: string; shows: string; why: string }[];
   gaps: string[];
   music: { line: number; track: string; credit: string; why: string }[];
   /** File names inside the episode folder. */
@@ -52,12 +52,12 @@ export function videoPage(v: Video | undefined, up: string): Html {
   const pictures = (list: Video["pictures"]) => table("Pictures", ["Picture", "How it fits", "Shots", "Credit", "Rights"], list.map((p) => [
     /^https?:\/\//.test(p.url) ? link(p.url, p.title) : p.title, html`${FIT[p.fit] ?? "Not checked yet"}${p.why && html`<br><span class="small">${p.why}</span>`}`, p.shots, p.credit, p.rights]));
   return html`
-${section("video-status", "Where it is", html`<p><b>Next:</b> ${v.next}</p>${v.done.length > 0 && bullets(v.done)}<p class="small">Updated ${day(v.updated)}</p>`)}
+${section("video-status", "Where it is", html`<p><b>Next:</b> ${v.next}</p><p><b>Theme:</b> ${v.theme}</p>${v.done.length > 0 && bullets(v.done)}<p class="small">Updated ${day(v.updated)}</p>`)}
 ${section("video-approvals", "Your approvals", v.approvals.length ? entries(v.approvals.map((a) => ({ title: a.what, tags: labels(label(`Approved by Robyn, ${day(a.date)}`, "navy")), body: html`<blockquote><p>“${a.said}”</p></blockquote>` }))) : empty("Nothing approved yet. The storyboard comes first, then the finished video."))}
 ${v.titles.length > 0 && section("video-titles", "Titles to test", bullets(v.titles.map((t, i) => html`${t}${i === 0 && " (main title)"}`)))}
 ${v.thumbs.length > 0 && section("video-thumbs", "Thumbnails", html`<ul class="cards assets">${v.thumbs.map((t, i) => html`<li><div class="picture">${images.has(join(v.folder, t.file)) ? html`<img src="${up}site-files/videos/${images.get(join(v.folder, t.file))!}" alt="Thumbnail that says ${t.words}">` : html`<p>No preview</p>`}</div><h3>${i + 1}. ${t.words}</h3>${t.picked && labels(label("Picked", "coral"))}<p>${t.why}</p></li>`)}</ul>`)}
 ${section("video-pictures", "Pictures", html`<p>${plural(used.length, "picture")} used of ${v.pictures.length}. ${link("assets.html", "See the assets")}</p>${v.missing.length > 0 && html`<h3>Still missing</h3>${bullets(v.missing)}`}${v.pictures.length > 0 && fold("Show every picture", pictures(v.pictures))}`)}
-${section("video-storyboard", "Storyboard", v.shots.length ? html`<p>${plural(v.shots.length, "shot")}, ${plural(v.gaps.length, "gap")}</p>${v.gaps.length > 0 && bullets(v.gaps)}${fold("Show every shot", table("Shots", ["Shot", "Kind", "Said", "Shows", "Why"], v.shots.map((s, i) => [i + 1, s.type, s.lines, s.shows, s.why])))}` : empty("Not made yet."))}
+${section("video-storyboard", "Storyboard", v.shots.length ? html`<p>${plural(v.shots.length, "shot")}, ${plural(v.gaps.length, "gap")}</p>${v.gaps.length > 0 && bullets(v.gaps)}${fold("Show every shot", table("Shots", ["Shot", "Frame", "Transition in", "Said", "Shows", "Why"], v.shots.map((s, i) => [i + 1, s.media, s.transition, s.lines, s.shows, s.why])))}` : empty("Not made yet."))}
 ${v.lengths.length > 0 && section("video-voice", "Narration", html`${v.lengths.some((l) => l.draft) && labels(label("Stand-in voice, not Robyn’s", "coral"))}${table("Narration", ["Part", "Length"], v.lengths.map((l) => [l.name, length(l.seconds)]))}`)}
 ${v.music.length > 0 && section("video-music", "Music", table("Music", ["Starts at line", "Track", "Credit", "Why"], v.music.map((m) => [m.line, m.track, m.credit, m.why])))}
 ${v.description && section("video-description", "YouTube description with credits", paragraphs(v.description), copyButton("description", v.description))}

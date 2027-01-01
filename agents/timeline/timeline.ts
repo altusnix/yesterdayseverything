@@ -4,17 +4,12 @@ import { FPS } from "../../render/src/types.ts";
 import type { Caption, Clip, Cut } from "../../render/src/types.ts";
 import { readWav, writeWav } from "../voice/wav.ts";
 import type { Timings, Word } from "../voice/index.ts";
+import type { Look } from "../shared/kit.ts";
 import { planMap } from "./geo.ts";
 import { LIMITS, pace } from "./pacing.ts";
 import type { Cutaway, Storyboard } from "./storyboard.ts";
 
-export type Look = Cut["look"];
-/** From the brand kit's README. The other playlists don't have a look yet, so Robyn picks. */
-const LOOKS: Record<string, Look> = {
-  Homes: "navy", Housing: "navy", "Machines and Megaprojects": "navy", Sports: "navy", Brands: "navy",
-  Crimes: "torn", "Old Crimes": "torn", Disasters: "torn", "Great Lakes": "press", Places: "press",
-};
-export const lookFor = (playlist: string): Look | undefined => LOOKS[playlist];
+export type { Look } from "../shared/kit.ts";
 
 /** Frames a dissolve takes, and seconds the next voice leads its picture by. */
 export const DISSOLVE = 15;
@@ -35,7 +30,7 @@ export interface VideoTimeline extends Omit<Cut, "css"> {
   stops: Record<number, number>;
 }
 
-const readMove = (move = ""): Clip["move"] => (/\b(still|hold|no movement)\b/i.test(move) ? "still" : /\bout\b/i.test(move) ? "out" : /\bleft\b/i.test(move) ? "left" : /\bright\b/i.test(move) ? "right" : "in");
+export const readMove = (move = ""): Clip["move"] => (/\b(still|hold|no movement)\b/i.test(move) ? "still" : /\bout\b/i.test(move) ? "out" : /\bleft\b/i.test(move) ? "left" : /\bright\b/i.test(move) ? "right" : "in");
 
 /** Groups words into captions of two lines at most, breaking at the end of a sentence or a natural pause. */
 export function captions(words: readonly Word[], frame: (seconds: number) => number, line: number): Caption[] {
