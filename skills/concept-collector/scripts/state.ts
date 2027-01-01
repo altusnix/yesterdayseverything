@@ -12,7 +12,7 @@ export function stateOf(concept: Concept): { step: Step; state: State } {
   return step ? { step, state: concept.ready === step ? "needs-approval" : "created" } : { step: "script", state: "accepted" };
 }
 
-/** Everything Robyn approves on the way to a finished video. The last two belong to video-producer. */
+/** Everything Robyn approves on the way to a finished video. The last two belong to storyboard-producer and video-producer. */
 export const PARTS = [...STEPS, "storyboard", "video"] as const;
 export type Part = (typeof PARTS)[number];
 export const PART_STATES = [...STATES, "not-started", "later"] as const;

@@ -222,8 +222,9 @@
  },
  "made": {
   "narration, captions and transcript": "video-producer",
+  "storyboards and titles": "storyboard-producer",
   "maps, motion graphics and the finished video and Shorts": "video-producer",
-  "thumbnails, titles, description, credits and chapters": "video-producer",
+  "thumbnails, description, credits and chapters": "video-producer",
   "scripts, outlines and hooks": "concept-collector",
   "AI images": "Only when no archive picture covers the scene, and always labeled. Robyn makes Midjourney ones by hand",
   "social posts, carousels, stories, banners, polls and ads": "Nothing makes these yet. They're made for the channel, not found",

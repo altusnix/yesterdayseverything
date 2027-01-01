@@ -1,15 +1,15 @@
-# Changing this skill
+# Changing these skills
 
-The skill directs, and the modules in `agents/` do the work. `video-producer-plan.md` has the full build plan and what comes next.
+This covers `storyboard-producer` and `video-producer`. They split at Robyn's storyboard approval and share the same commands, episode files and log. The skills direct, and the modules in `agents/` do the work. `video-producer-plan.md` has the original build plan, from before the split.
 
 | File | Change it when |
 | --- | --- |
-| `SKILL.md` | The steps, approvals or rules change |
-| `references/storyboard.md` | Shot types, pacing or how to choose a picture change |
-| `references/playbook.md` | YouTube advice or rules change. Say which are YouTube's own |
-| `references/finishing.md` | Music, thumbnails, the publishing list or the final look change |
-| `scripts/videos.ts` | A command is added or its report changes |
-| `scripts/run.sh` | How it's started changes. `concept-collector`'s `run.sh` finds Node |
+| Each `SKILL.md` | The steps, approvals or rules change. Some rules are in both, so change both |
+| `storyboard-producer/references/storyboard.md` | Shot types, pacing or how to choose a picture change |
+| `storyboard-producer/references/playbook.md` | YouTube advice on titles, pace and pictures changes. Say which are YouTube's own |
+| `video-producer/references/finishing.md` | YouTube advice on sound, thumbnails and descriptions, or music, thumbnails, the publishing list or the final look change |
+| `video-producer/scripts/videos.ts` | A command is added or its report changes |
+| Each `scripts/run.sh` | How it's started changes. `storyboard-producer` runs the one in `video-producer`, and `concept-collector`'s `run.sh` finds Node |
 | `agents/intake/index.ts` | What a concept needs before it can start, or the episode files |
 | `agents/intake/assets.ts` | Rights rules, or how a saved file is matched to a concept. Keep the wording rules in step with `judge()` in `asset-collector` |
 | `agents/intake/review.ts` | The asset check and its page |
@@ -39,7 +39,7 @@ The skill directs, and the modules in `agents/` do the work. `video-producer-pla
 | `agents/voice/speak.py` | How Chatterbox is called |
 
 - Run `npm run check` and `npm test`. The tests use made-up concepts in temporary folders, never `concept-data/`, `episodes/` or the Desktop.
-- No concept's name goes in the code or in `SKILL.md`.
+- No concept's name goes in the code or in either `SKILL.md`.
 - For a practice run, add `--root`, `--data`, `--assets` and `--cache`.
 
 ## The thumbnail tools

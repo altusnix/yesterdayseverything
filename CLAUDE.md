@@ -15,7 +15,8 @@ Skills in `skills/`, linked from `.claude/skills/` so Claude Code finds them:
 
 - `concept-collector`: helps Robyn pick a topic, collects sourced facts and writes the script. Robyn approves the pitch, the concept and the script. It saves to `concept-data/`, and it's the step before any asset work.
 - `asset-collector`: takes the link to a concept chosen with `concept-collector`, searches free archives for its asset list and saves picks to Playlists Assets on Robyn's Desktop. It doesn't touch `episodes/`.
-- `video-producer`: takes a finished concept's link, checks its saved pictures against the script, says what's missing, then makes the storyboard. After Robyn approves that, it narrates and builds the video and Shorts, then makes thumbnails, the YouTube description and a publishing list. It never uploads.
+- `storyboard-producer`: takes a finished concept's link, checks its saved pictures against the script, says what's missing, settles the titles and makes the storyboard. It saves the changes Robyn asks for as rules for later ones, and ends when Robyn approves the storyboard.
+- `video-producer`: starts from an approved storyboard. It narrates and builds the video and Shorts, then makes thumbnails, the YouTube description and a publishing list. It never uploads.
 - `finance`: keeps the channel's ledger and receipts in the Finance folder on Robyn's Desktop, never in git. Its script does the math.
 
-All but `video-producer` are separate from the TypeScript pipeline in `agents/`, which the plan's prompts build. `video-producer` runs that pipeline. Both follow the same rules and write the same episode files.
+All but `storyboard-producer` and `video-producer` are separate from the TypeScript pipeline in `agents/`, which the plan's prompts build. Those two run that pipeline and share its `videos` commands. All of them follow the same rules and write the same episode files.

@@ -200,7 +200,7 @@ test("every page of a concept shows its state and a link to copy", () => {
 test("the guide becomes a page that covers every skill, with no links to files the site doesn't have", () => {
   const html = read(build(fullData()).site, "how-this-works.html");
   for (const name of SHOWN) assert.ok(html.includes(`>${name}</h2>`), name);
-  for (const name of ["concept-collector", "asset-collector", "video-producer", "finance"]) assert.ok(html.includes(`<h3>${name}</h3>`), name);
+  for (const name of ["concept-collector", "asset-collector", "storyboard-producer", "video-producer", "finance"]) assert.ok(html.includes(`<h3>${name}</h3>`), name);
   assert.doesNotMatch(html, /\.md"|Full instructions|\*\*|`/);
   assert.match(html, /href="how-this-works.html" aria-current="page"/);
 });
@@ -208,6 +208,7 @@ test("the guide becomes a page that covers every skill, with no links to files t
 test("accepting the script doesn't finish a concept: the storyboard and video come next", () => {
   const { site } = build(fullData());
   const html = read(site, "housing/a-made-up-house/index.html");
+  assert.match(read(site, "housing/a-made-up-house/storyboard.html"), /The script is approved, so it’s ready/);
   assert.match(read(site, "index.html"), /Storyboard: not started/);
   assert.doesNotMatch(read(site, "index.html"), /Finished/);
   assert.deepEqual([...html.matchAll(/data-part="(\w+)" data-state="([\w-]+)"/g)].map((m) => `${m[1]} ${m[2]}`), ["pitch accepted", "concept accepted", "script accepted", "storyboard not-started", "video later"]);

@@ -23,7 +23,7 @@ Run these from the project folder. They need Node 22.18 or newer.
 - `npm run episode:new -- <id>`: start an episode folder from `backlog/backlog.csv`
 - `npm run episode:move -- <slug> <status>`: move an episode one step. It can't set the two approval statuses
 - `npm run agent -- <name> <slug>`: run a pipeline agent. It stops unless `PIPELINE_ENABLED=true`
-- `npm run videos`: list the video commands. `npm run videos -- check "<concept link>"` shows the concept and changes nothing. `npm run videos -- start "<concept link>"` turns a finished concept into an episode folder, and `npm run videos -- assets <slug>` checks its pictures against the script. Run `npm run videos -- status <slug>` to see what comes next. All but `check` and `lines` also needs `PIPELINE_ENABLED=true`
+- `npm run videos`: list the commands that `storyboard-producer` and `video-producer` share. `npm run videos -- check "<concept link>"` shows the concept and changes nothing. `npm run videos -- start "<concept link>"` turns a finished concept into an episode folder, and `npm run videos -- assets <slug>` checks its pictures against the script. Run `npm run videos -- status <slug>` to see what comes next. All but `check` and `lines` also needs `PIPELINE_ENABLED=true`
 - `npm run concepts -- overview`: show the concepts waiting on Robyn
 - `npm run qa -- <slug>`: list measured problems in a finished video, with frames to look at
 - `npm run audit`: list broken approvals, rights and sources in every episode. Add `-- <slug>` for just one

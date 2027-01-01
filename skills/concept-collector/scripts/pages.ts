@@ -207,7 +207,7 @@ ${section("assets", "Asset search list", assets?.length ? html`${labels(madeByAi
     })))}` : placeholder("the list comes after the research."), assets?.length ? copyButton("asset list", assetText) : null)}`);
     const collected: Page = { ...make("assets", "Assets", "Pictures, film, documents, graphics and sounds collected", conceptAssets(mine, assets, up)), scripts: ["state.js", "library.js"] };
     const videoTab = make("video", "Video", "Where the video has got to, with its pictures, credits and log", videoPage(video, up));
-    const boardTab = make("storyboard", "Storyboard", "Every shot in order, with its picture, narration, sound and transition", boardPage(video, up));
+    const boardTab = make("storyboard", "Storyboard", "Every shot in order, with its picture, narration, sound and transition", boardPage(video, up, c.approvals.script !== null));
     return [overview, facts, sources, scriptPage, keywords, collected, boardTab, videoTab];
   });
 

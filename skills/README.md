@@ -48,7 +48,7 @@ To start a skill, ask for what you want or type its name, such as `/finance`. To
 | 1. Pick a topic, research it and write the script | `concept-collector` | Approve the pitch and the concept |
 | 2. Check every claim | `fact-checker` agent | Look at what it flags, then approve the script |
 | 3. Find pictures, film and sound | `asset-collector` | Pick what to save |
-| 4. Make the storyboard | `video-producer` | Pick three titles and approve the storyboard |
+| 4. Check the pictures and make the storyboard | `storyboard-producer` | Pick three titles and approve the storyboard |
 | 5. Narrate and build it | `video-producer` | Listen to a few lines, then OK the first minute |
 | 6. Look over the finished video | `video-qa` agent | Listen to the moments it lists |
 | 7. Final look | `video-producer` | Watch it, approve it and pick a thumbnail |
@@ -58,7 +58,7 @@ To start a skill, ask for what you want or type its name, such as `/finance`. To
 
 **Checks come first.** The script can't need approval until the fact-check passes. The video can't until `video-qa` passes that exact build.
 
-Every concept's page on the site has a **Copy link** button. Paste that link to `concept-collector`, `asset-collector` or `video-producer` to say which concept you mean.
+Every concept's page on the site has a **Copy link** button. Paste that link to `concept-collector`, `asset-collector`, `storyboard-producer` or `video-producer` to say which concept you mean.
 
 Nothing is uploaded. That step isn't built yet, and publishing will need its own yes from you.
 
@@ -88,16 +88,31 @@ Finds the pictures, maps, documents, film, graphics and sounds a concept needs.
 - **It won't:** pick for you, make AI images, or save anything with unclear rights until you OK that item.
 - **Full instructions:** [SKILL.md](asset-collector/SKILL.md)
 
+### storyboard-producer
+
+Turns a finished concept and its saved pictures into a storyboard: every shot in order, before any video is made.
+
+- **Say:** "Storyboard this" and give it the concept's link.
+- **You do:** pick three titles to test, then ask for changes until the storyboard is right.
+- **You approve:** the storyboard. Say yes in the chat, or click **Accepted** on the concept's page.
+- **It makes:** a check of every picture against the script, a list of what's missing, and a storyboard with each shot's picture, narration, camera, sound, length and transition. Anything still missing gets a marked place for video or an image.
+- **It remembers:** each change you ask for, in your words, with a rule for next time. Every later storyboard starts from those rules.
+- **Saved in:** `episodes/`, and shown on the concept's Storyboard tab.
+- **It needs:** `PIPELINE_ENABLED=true` in `.env`, which only you turn on.
+- **It won't:** reword the script, look for pictures or make any video.
+- **Full instructions:** [SKILL.md](storyboard-producer/SKILL.md)
+
 ### video-producer
 
-Turns a finished concept and its saved pictures into a video and Shorts, ready to upload.
+Turns an approved storyboard into a video and Shorts, ready to upload.
 
-- **Say:** "Make this into a video" and give it the concept's link.
-- **You approve:** the storyboard, then the finished video. You also pick the titles and thumbnail, and OK a one-minute sample before the full build.
-- **It makes:** the video, Shorts, captions, three thumbnails, the YouTube description, credits and an upload day list.
-- **Saved in:** `episodes/`, then copied to `Videos/` once you approve.
+- **Say:** "Make the video" and give it the concept's link. The storyboard has to be approved first.
+- **You do:** listen to a few lines, OK a one-minute sample before the full build, and pick a thumbnail.
+- **You approve:** the finished video.
+- **It makes:** the narration, the video, Shorts, captions, three thumbnails, the YouTube description, credits and an upload day list.
+- **Saved in:** `episodes/`, and shown on the concept's Video tab. It's copied to `Videos/` once you approve.
 - **It needs:** `PIPELINE_ENABLED=true` in `.env`, which only you turn on, and a recording of your voice. Without the recording it uses a stand-in voice and marks the video DRAFT.
-- **It won't:** reword the script, look for pictures, download music, upload or publish.
+- **It won't:** start without an approved storyboard, reword the script, look for pictures, download music, upload or publish.
 - **Full instructions:** [SKILL.md](video-producer/SKILL.md)
 
 ### finance
@@ -164,6 +179,7 @@ Your approvals and progress are saved in files, not in the chat. In a new sessio
 
 - **A concept:** "What concepts are waiting on me?"
 - **A search:** "Resume the asset search for" and the concept's link.
+- **A storyboard:** "Continue the storyboard for" and the concept's link.
 - **A video:** "Where are we on this video?" and the concept's link.
 - **The books:** "Check the books."
 - **The whole project:** read `ROADMAP.md`. It has what's next and every decision you've made.
@@ -171,7 +187,7 @@ Your approvals and progress are saved in files, not in the chat. In a new sessio
 ## Changing a skill or agent
 
 1. Say what you want changed. Claude edits the files in `skills/` or `.claude/agents/`.
-2. `asset-collector` and `video-producer` each have a `references/maintaining.md`, which says what each file does.
+2. `asset-collector` and `video-producer` each have a `references/maintaining.md`, which says what each file does. The one in `video-producer` covers `storyboard-producer` too, because they share the same commands.
 3. The site's "How this works" page is made from this guide, so a change here shows up there too. Keep the headings it uses: How a video gets made, The skills, The agents and Picking up where you left off.
 4. Update this guide if what it does, what it needs or where it saves has changed.
 5. Run `npm run check` and `npm test`. One test fails if a skill or agent is missing from this guide, or if a link or command here is wrong.

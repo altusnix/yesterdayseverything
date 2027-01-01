@@ -2,6 +2,8 @@
 
 Written Dec 30, 2026. Phases 0 to 6 are built as of January 1, 2027, and tried on a made-up episode. Still to do: a recording of Robyn's voice, a spot check of 20 word times, and one real concept from link to finished files.
 
+**Changed January 1, 2027:** this is now two skills. `storyboard-producer` does everything up to Robyn's storyboard approval, and `video-producer` does the rest. Where this plan says `video-producer`, steps before that approval now belong to `storyboard-producer`.
+
 ## Paste this to start
 
 ```text

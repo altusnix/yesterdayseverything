@@ -7,7 +7,7 @@ import { partsOf } from "./state.ts";
 import type { Part } from "./state.ts";
 import { loadVideos } from "./video.ts";
 
-// A click on a storyboard or video. video-producer's own commands save it, so its checks and its log work the same as in the chat.
+// A click on a storyboard or video. The commands those two skills share save it, so its checks and its log work the same as in the chat.
 
 const VIDEOS = join(import.meta.dirname, "../../video-producer/scripts/videos.ts");
 export interface PartClick extends Omit<Click, "step"> { step: Part; thumb?: number }

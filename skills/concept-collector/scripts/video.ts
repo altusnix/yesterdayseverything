@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Html, bullets, copyButton, day, empty, entries, html, label, labels, link, paragraphs, plural, section, table } from "./html.ts";
 import type { State } from "./schema.ts";
 
-// What the video-producer skill has done with a concept. It writes record.json in the episode's folder, and the site only reads it.
+// What the storyboard-producer and video-producer skills have done with a concept. It writes record.json in the episode's folder, and the site only reads it.
 
 export const RECORD = "record.json";
 /** The storyboard, as a piece of a page with its pictures next to it. */
@@ -55,8 +55,8 @@ export const boardFiles = (v: Video): { from: string; name: string }[] =>
   v.board === null ? [] : readdirSync(join(v.folder, BOARD)).filter((f) => /^\d+\.png$/.test(f)).map((f) => ({ from: join(v.folder, BOARD, f), name: `${v.episode}-board-${f}` }));
 
 /** The body of a concept's Storyboard tab. */
-export function boardPage(v: Video | undefined, up: string): Html {
-  if (!v?.board) return empty("No storyboard yet. It comes after the script is approved and the pictures are checked.");
+export function boardPage(v: Video | undefined, up: string, scriptApproved: boolean): Html {
+  if (!v?.board) return empty(scriptApproved ? "No storyboard yet. The script is approved, so it’s ready for one. Give storyboard-producer this concept’s link." : "No storyboard yet. The script comes first, and it isn’t approved yet.");
   const yes = v.approvals.find((a) => a.what === "Storyboard");
   const state = yes ? label(`Approved by Robyn, ${day(yes.date)}`, "navy") : v.gaps.length ? label(`${plural(v.gaps.length, "place")} to fill first`, "coral") : v.states?.storyboard === "needs-approval" ? label("Waiting on you", "coral") : label("Created");
   return section("storyboard", "Storyboard", html`${labels(state)}${new Html(v.board.replaceAll(`src="${BOARD}/`, `src="${up}site-files/videos/${v.episode}-board-`))}
@@ -70,7 +70,7 @@ const fold = (summary: string, body: Html) => html`<details class="more"><summar
 const qaLabel = ({ qa }: Video) => labels(!qa!.current ? label("The video changed, so it needs another check", "coral") : qa!.result === "pass" ? label("Passed", "navy") : label("Fix first", "coral"));
 /** The body of a concept's Video tab. */
 export function videoPage(v: Video | undefined, up: string): Html {
-  if (!v) return empty("No video started yet. Once the script is approved and the pictures are saved, give Claude this concept’s link.");
+  if (!v) return empty("No video started yet. It starts once the storyboard is approved.");
   const images = new Map(thumbFiles(v).map((t) => [t.from, t.name]));
   const used = v.pictures.filter((p) => p.shots > 0);
   const pictures = (list: Video["pictures"]) => table("Pictures", ["Picture", "How it fits", "Shots", "Credit", "Rights"], list.map((p) => [

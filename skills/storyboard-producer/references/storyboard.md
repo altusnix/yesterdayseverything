@@ -1,6 +1,6 @@
 # Storyboard
 
-Read this before step 5.
+Read this before the storyboard step.
 
 ## A shot
 The shots file is a list, in order. Each shot covers one or more whole lines from `videos lines`.

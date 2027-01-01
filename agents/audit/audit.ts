@@ -66,7 +66,7 @@ export function audit(root: string, slug: string, { data = join(root, "concept-d
       gate(files.every((f) => existsSync(f)) && filesHash(files) === production.stages.render?.inputs, "The video files aren't the ones Robyn approved");
     }
     if (reached(episode.status, "produced")) gate(video, `It's ${episode.status}, but Robyn hasn't approved the video`);
-  } else skipped.push("Storyboard and video approvals: it wasn't made with video-producer");
+  } else skipped.push("Storyboard and video approvals: it wasn't made with storyboard-producer");
 
   // Rights
   const right = add("Rights", true);

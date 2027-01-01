@@ -1,6 +1,6 @@
 # Music, thumbnails and publishing
 
-Read this before steps 9 to 11.
+Read this before steps 4 to 6.
 
 ## Music
 Robyn downloads tracks, usually from YouTube Audio Library, into `~/Desktop/Yesterdays Everything/Music/`. Never download, buy or generate one. Each track needs an entry in the `rights.json` in that folder:
@@ -55,3 +55,24 @@ Give Robyn the video, each Short, the thumbnails page and `publish.md`, with thi
 4. Where did you get bored?
 
 If Robyn names a slow spot, fix the shots there. That means a new storyboard approval and a new build of that part.
+
+## From the playbook
+"The YouTube producer's playbook" is what Robyn shared on January 1, 2027. The parts on titles, pace and pictures are in `storyboard-producer`. **YouTube rule** means it's on YouTube's own help pages. Check those again before a big upload. The rest is craft advice.
+
+### Sound
+- Music sits about 20 dB under the voice, and comes up between parts. That's done for you.
+- Change the track when the story turns. One loop for ten minutes tires people out.
+- It drops out for any shot with a `beat`, so save that for the line that matters most.
+- The finished mix is -14 LUFS. That's common practice, not a YouTube rule.
+
+### Thumbnails
+- One subject, one feeling, one clear background. Four words at most.
+- Don't repeat the title. The picture asks and the title frames.
+- Look at it at phone size and in gray. Nothing important goes in the bottom right corner, where YouTube puts the running time.
+
+### Description and publishing
+- The first two lines say what the viewer gets.
+- YouTube rule: chapters start at 0:00, with at least three, each 10 seconds or longer.
+- YouTube rule: mid-roll ads need a video of 8 minutes or more, and breaks at natural pauses are more likely to get an ad.
+- YouTube rule: the altered content setting is for realistic scenes that didn't happen or real people doing things they didn't. A clone of your own voice doesn't need it.
+- Point to one next video. Ask one real question in the pinned comment.
